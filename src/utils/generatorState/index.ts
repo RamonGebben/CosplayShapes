@@ -17,6 +17,7 @@ import {
   isShown,
   resolveChoices,
   resolveDims,
+  resolveOptions,
   type RoundMeasure,
   type ShapeSlug,
 } from '~/utils/shapes';
@@ -38,6 +39,8 @@ export interface GeneratorState {
   diameters: Record<string, string>;
   /** Which of a round field's pair was typed last, so the pattern is built from it. */
   measuredBy: Record<string, RoundMeasure>;
+  /** Fields the maker or a link has typed into, which nothing fills in over. */
+  typed: Record<string, boolean>;
   options: Record<string, boolean>;
   choices: Record<string, string>;
   material: MaterialId;
@@ -166,6 +169,7 @@ export const initialState = (
         ]),
     ),
     measuredBy: {},
+    typed: {},
     options: getExampleOptions(shape),
     choices: getExampleChoices(shape),
     material: material.id,
@@ -199,13 +203,14 @@ const lengthsInMm = (state: GeneratorState) =>
 
 /**
  * The fields an option shows that follow the other measurements while it's
- * off, filled in from them so turning it on starts where the shape was.
+ * off, filled in from them so turning it on starts where the shape was. A
+ * field already typed into keeps what was typed.
  */
 const derivedDims = (state: GeneratorState, option: string) => {
   const mm = lengthsInMm(state);
   return Object.fromEntries(
     getShape(state.slug)
-      .fields.filter(field => field.when === option)
+      .fields.filter(field => field.when === option && !state.typed[field.key])
       .flatMap(field => {
         const value = followedValue(field, mm);
         return value !== undefined && Number.isFinite(value)
@@ -240,6 +245,7 @@ export const generatorReducer = (
       return {
         ...state,
         dims: { ...state.dims, [action.key]: action.value },
+        typed: { ...state.typed, [action.key]: true },
         ...(action.key in state.diameters && {
           diameters: {
             ...state.diameters,
@@ -352,7 +358,7 @@ export const toBuildInput = (
   return {
     input: {
       dims,
-      options: state.options,
+      options: resolveOptions(shape, state.options),
       choices,
       material,
       thicknessMm: state.compensate ? (thickness ?? 0) : 0,

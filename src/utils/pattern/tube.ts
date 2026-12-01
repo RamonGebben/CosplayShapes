@@ -121,7 +121,7 @@ const slantedCap = (
     name: 'Top cap',
     cut: 1,
     outline,
-    edges: [{ keys: ['top'], points: loop }],
+    edges: [{ keys: ['top'], points: loop, join: 3 }],
     notches: [0, 0.25, 0.5, 0.75].map(at => notchAlong(loop, at, outline)),
     seamMm: input.seamMm,
   });
@@ -159,10 +159,18 @@ export const angledCylinder = (input: BuildInput): BuildResult => {
     cut: 1,
     outline,
     edges: [
-      { keys: ['top'], points: top },
-      { keys: ['circumference'], points: bottom },
-      { keys: ['short', 'seam'], points: [top[top.length - 1], bottom[0]] },
-      { keys: ['short', 'seam'], points: [bottom[1], top[0]] },
+      { keys: ['top'], points: top, ...(ends ? { join: 3 } : {}) },
+      {
+        keys: ['circumference'],
+        points: bottom,
+        ...(ends ? { join: 2 } : {}),
+      },
+      {
+        keys: ['short', 'seam'],
+        points: [top[top.length - 1], bottom[0]],
+        join: 1,
+      },
+      { keys: ['short', 'seam'], points: [bottom[1], top[0]], join: 1 },
       {
         keys: ['tall'],
         points: [
@@ -199,7 +207,14 @@ export const angledCylinder = (input: BuildInput): BuildResult => {
           ? [
               ...caps(
                 input,
-                [{ radius, key: 'circumference', name: 'Bottom cap' }],
+                [
+                  {
+                    radius,
+                    key: 'circumference',
+                    name: 'Bottom cap',
+                    join: 2,
+                  },
+                ],
                 1,
               ),
               slantedCap(input, radius, slope, letter(2)),
@@ -281,12 +296,15 @@ export const elbow = (input: BuildInput): BuildResult => {
   const slant = Math.tan(half);
   const width = TAU * midRadius;
   const endLength = bendRadius * slant;
+  // Each section closes on its own seam, then the joints go together.
+  const JOINT = 3;
   const piece = (
     id: string,
     name: string,
     cut: number,
     length: number,
     topSlant: number,
+    seamJoin: number,
   ) => {
     const { top, bottom, outline } = sectionOutline(
       width,
@@ -302,10 +320,22 @@ export const elbow = (input: BuildInput): BuildResult => {
       cut,
       outline,
       edges: [
-        { keys: topKeys, points: top },
-        { keys: ['joint'], points: bottom },
-        { keys: ['seam'], points: [top[top.length - 1], bottom[0]] },
-        { keys: ['seam'], points: [bottom[bottom.length - 1], top[0]] },
+        {
+          keys: topKeys,
+          points: top,
+          ...(topSlant === 0 ? {} : { join: JOINT }),
+        },
+        { keys: ['joint'], points: bottom, join: JOINT },
+        {
+          keys: ['seam'],
+          points: [top[top.length - 1], bottom[0]],
+          join: seamJoin,
+        },
+        {
+          keys: ['seam'],
+          points: [bottom[bottom.length - 1], top[0]],
+          join: seamJoin,
+        },
       ],
       notches: [
         ...(topSlant === 0
@@ -319,9 +349,9 @@ export const elbow = (input: BuildInput): BuildResult => {
   };
   const middles = sections - 2;
   const pieces = [
-    piece('A', 'End section', 2, endLength, 0),
+    piece('A', 'End section', 2, endLength, 0, 1),
     ...(middles > 0
-      ? [piece('B', 'Middle section', middles, 2 * endLength, slant)]
+      ? [piece('B', 'Middle section', middles, 2 * endLength, slant, 2)]
       : []),
   ];
   // The bend turns about a centre bendRadius to the right of the start, so
@@ -583,14 +613,28 @@ export const curvedHorn = (input: BuildInput): BuildResult => {
       name: name(index),
       cut: 1,
       outline,
+      // Seams first, one per section, then the joints between them in order.
       edges: [
-        { keys: index === 0 ? ['base'] : ['joint'], points: top },
+        {
+          keys: index === 0 ? ['base'] : ['joint'],
+          points: top,
+          ...(index === 0 ? {} : { join: sections + index }),
+        },
         {
           keys: index === sections - 1 ? ['tip'] : ['joint'],
           points: bottom,
+          ...(index === sections - 1 ? {} : { join: sections + index + 1 }),
         },
-        { keys: ['seam'], points: [top[top.length - 1], bottom[0]] },
-        { keys: ['seam'], points: [bottom[bottom.length - 1], top[0]] },
+        {
+          keys: ['seam'],
+          points: [top[top.length - 1], bottom[0]],
+          join: index + 1,
+        },
+        {
+          keys: ['seam'],
+          points: [bottom[bottom.length - 1], top[0]],
+          join: index + 1,
+        },
       ],
       notches: [
         ...quarterNotches(top, outline),

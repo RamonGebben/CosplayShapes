@@ -1,5 +1,6 @@
 'use client';
 
+import { assemblySteps } from '~/utils/assembly';
 import { useState } from 'react';
 import { ShapeRail } from '~/organisms/ShapeRail';
 import { downloadBlob, patternFileName } from '~/utils/download';
@@ -72,6 +73,7 @@ export const Generator = ({ slug, search = NO_SEARCH }: GeneratorProps) => {
           link: `${SITE.url}${shapePath(slug)}`,
           share: shareUrl(state),
           notes: pattern.notes,
+          assembly: assemblySteps(pattern.pieces),
         },
         headingFont,
       );

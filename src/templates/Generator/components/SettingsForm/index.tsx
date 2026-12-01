@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, type Dispatch, type ReactNode } from 'react';
+import type { Dispatch } from 'react';
 import { Input } from '~/atoms/Input';
 import { Select } from '~/atoms/Select';
 import { FieldRow, describedBy } from '~/molecules/FieldRow';
@@ -13,21 +13,14 @@ import type {
 } from '~/utils/generatorState';
 import { MATERIALS, getMaterial, type MaterialId } from '~/utils/materials';
 import type { Fact } from '~/utils/pattern';
-import {
-  hasRoundFields,
-  isRoundField,
-  type Shape,
-  type ShapeChoice,
-  type ShapeField,
-  type ShapeOption,
-} from '~/utils/shapes';
+import { hasRoundFields, type Shape } from '~/utils/shapes';
 import type { Unit } from '~/utils/units';
 import { Column } from './components/Column';
 import { Intro } from './components/Intro';
 import { MeasureHelp } from './components/MeasureHelp';
 import { Readout } from './components/Readout';
-import { RoundPair } from './components/RoundPair';
 import { Section } from './components/Section';
+import { SizeControls } from './components/SizeControls';
 
 const UNIT_NAMES: Record<Unit, string> = {
   cm: 'centimetres',
@@ -60,101 +53,6 @@ export const SettingsForm = ({
     'aria-invalid': errors[key] ? true : undefined,
     'aria-describedby': describedBy(`field-${key}`, errors[key]),
   });
-  const renderField = (item: ShapeField) => {
-    if (isRoundField(item))
-      return (
-        <RoundPair
-          key={item.key}
-          field={item}
-          state={state}
-          errors={errors}
-          dispatch={dispatch}
-          unitName={UNIT_NAMES[state.unit]}
-          onFocus={() => onEdge(item.edge)}
-        />
-      );
-    return (
-      <FieldRow
-        key={item.key}
-        id={`field-${item.key}`}
-        label={item.label}
-        unit={item.kind === 'length' ? state.unit : (item.unit ?? '')}
-        unitName={
-          item.kind === 'length' ? UNIT_NAMES[state.unit] : item.unitName
-        }
-        error={errors[item.key]}
-        hint={item.hint}
-      >
-        <Input
-          {...field(item.key)}
-          aria-describedby={describedBy(
-            `field-${item.key}`,
-            errors[item.key],
-            item.hint,
-          )}
-          inputMode={item.kind === 'count' ? 'numeric' : 'decimal'}
-          autoComplete="off"
-          value={state.dims[item.key]}
-          onFocus={() => onEdge(item.edge)}
-          onChange={event =>
-            dispatch({
-              type: 'dim',
-              key: item.key,
-              value: event.target.value,
-            })
-          }
-        />
-      </FieldRow>
-    );
-  };
-  const renderChoice = (choice: ShapeChoice) => {
-    const id = `field-${choice.key}`;
-    const value = state.choices[choice.key] ?? choice.example;
-    const picked = choice.values.find(item => item.value === value);
-    return (
-      <FieldRow
-        key={choice.key}
-        id={id}
-        label={choice.label}
-        hint={picked?.hint}
-        group
-      >
-        <SegmentedControl
-          label={choice.label}
-          labelledBy={`${id}-label`}
-          describedBy={picked ? `${id}-hint` : undefined}
-          options={choice.values}
-          value={value}
-          onChange={next =>
-            dispatch({ type: 'choice', key: choice.key, value: next })
-          }
-        />
-      </FieldRow>
-    );
-  };
-  const renderOption = (option: ShapeOption): ReactNode => (
-    <Fragment key={option.key}>
-      <ToggleField
-        label={option.label}
-        hint={option.hint}
-        checked={Boolean(state.options[option.key])}
-        onChange={value => dispatch({ type: 'option', key: option.key, value })}
-      />
-      {state.options[option.key] && (
-        <>
-          {shape.fields
-            .filter(item => item.when === option.key)
-            .map(renderField)}
-          {(shape.choices ?? [])
-            .filter(item => item.when === option.key)
-            .map(renderChoice)}
-          {shape.options
-            .filter(item => item.when === option.key)
-            .map(renderOption)}
-        </>
-      )}
-    </Fragment>
-  );
   return (
     <Column
       aria-label="Pattern settings"
@@ -172,13 +70,14 @@ export const SettingsForm = ({
       />
       <Section title="Size" aside={`Example: ${shape.example.toLowerCase()}`}>
         {hasRoundFields(shape) && <MeasureHelp />}
-        {shape.fields.filter(item => item.when === undefined).map(renderField)}
-        {(shape.choices ?? [])
-          .filter(item => item.when === undefined)
-          .map(renderChoice)}
-        {shape.options
-          .filter(option => option.when === undefined)
-          .map(renderOption)}
+        <SizeControls
+          shape={shape}
+          state={state}
+          errors={errors}
+          dispatch={dispatch}
+          unitName={UNIT_NAMES[state.unit]}
+          onEdge={onEdge}
+        />
       </Section>
       <Section title="Material" aside={material.name}>
         <FieldRow id="field-material" label="Material">

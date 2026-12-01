@@ -126,20 +126,28 @@ export const uniqueGores = (
 ): Array<UniqueGore> => {
   const width = perimeter / gores;
   const seams = seamPositions(perimeter, gores, at);
-  // Round from above, every gore is the same.
-  const all = seams.map(from => ({
-    from,
-    to: from + width,
-    key: round ? 0 : Math.round(folded(from + width / 2, perimeter) * 1e6),
-  }));
-  const keys = [...new Set(all.map(gore => gore.key))].sort((a, b) => a - b);
-  return keys.map(key => {
-    const group = all.filter(gore => gore.key === key);
-    // The one that sits in the front-to-side quarter, centre at or past the front.
+  // Mirror images fold onto the same spot; allow for rounding in the sum.
+  const tolerance = width * 1e-6;
+  const all = seams
+    .map(from => ({
+      from,
+      to: from + width,
+      // Round from above, every gore is the same.
+      spot: round ? 0 : folded(from + width / 2, perimeter),
+    }))
+    .sort((a, b) => a.spot - b.spot);
+  const groups = all.reduce<Array<typeof all>>((found, gore) => {
+    const last = found[found.length - 1];
+    if (last && Math.abs(last[0].spot - gore.spot) < tolerance) last.push(gore);
+    else found.push([gore]);
+    return found;
+  }, []);
+  return groups.map(group => {
+    // The one in the front-to-side quarter, its centre at or past the front.
     const pick =
       group.find(gore => {
         const centre = (gore.from + gore.to) / 2;
-        return centre >= -1e-9 && centre <= perimeter / 4 + 1e-9;
+        return centre >= -tolerance && centre <= perimeter / 4 + tolerance;
       }) ?? group[0];
     return { from: pick.from, to: pick.to, count: group.length };
   });
@@ -415,7 +423,7 @@ const SEAM_KEYS = ['seam', 'height'];
 const ROUND_MM = 1e-6;
 
 const FLIP_NOTE =
-  'Where a gore is cut 4 times, cut 2 as drawn and 2 with the pattern flipped over, so they mirror each other round the shape.';
+  'Cut the flipped copies with the pattern turned over, so they mirror the others round the shape.';
 
 /** The gored pattern and model of an oval shape. */
 export const ovalPattern = (input: BuildInput, spec: OvalSpec): BuildResult => {
@@ -424,19 +432,50 @@ export const ovalPattern = (input: BuildInput, spec: OvalSpec): BuildResult => {
   const round = Math.abs(middle.across - middle.deep) < ROUND_MM;
   const unique = uniqueGores(perimeter, gores, seamAt, round);
   const flat = unique.map(gore => flattenGore(middle, gore, angleAt));
+  // Seams are numbered from the front round to the side; a seam and its
+  // mirror images share a number. Round from above, every seam is alike.
+  const tolerance = (perimeter / gores) * 1e-6;
+  const spots = seamPositions(perimeter, gores, seamAt)
+    .map(at => folded(at, perimeter))
+    .sort((a, b) => a - b)
+    .reduce<Array<number>>(
+      (found, spot) =>
+        found.length > 0 && spot - found[found.length - 1] < tolerance
+          ? found
+          : [...found, spot],
+      [],
+    );
+  const seamJoin = (at: number) =>
+    round
+      ? 1
+      : 1 +
+        spots.findIndex(
+          spot => Math.abs(spot - folded(at, perimeter)) < tolerance,
+        );
+  const rimJoin = (round ? 1 : spots.length) + 1;
+  const capJoin = spec.cap && rimKeys ? { join: rimJoin } : {};
   const pieces: Array<Piece> = flat.map((gore, index) => {
     const { right, left, outline } = gore;
     const open = rimKeys !== undefined;
+    const { from, to, count } = unique[index];
     return makePiece({
       id: letter(index),
       name: unique.length === 1 ? 'Gore' : `Gore ${letter(index)}`,
-      cut: unique[index].count,
+      cut: count,
+      // Off the axes, half the copies sit mirrored round the shape.
+      ...(!round && count > 2 ? { flipped: count / 2 } : {}),
       outline,
       edges: [
-        { keys: SEAM_KEYS, points: right },
-        { keys: SEAM_KEYS, points: left },
+        { keys: SEAM_KEYS, points: right, join: seamJoin(from) },
+        { keys: SEAM_KEYS, points: left, join: seamJoin(to) },
         ...(open
-          ? [{ keys: rimKeys, points: [right[right.length - 1], left[0]] }]
+          ? [
+              {
+                keys: rimKeys,
+                points: [right[right.length - 1], left[0]] as Polyline,
+                ...capJoin,
+              },
+            ]
           : []),
       ],
       notches: [
@@ -460,7 +499,7 @@ export const ovalPattern = (input: BuildInput, spec: OvalSpec): BuildResult => {
         name: 'Cap',
         cut: 1,
         outline,
-        edges: [{ keys: rimKeys, points: closed }],
+        edges: [{ keys: rimKeys, points: closed, ...capJoin, hub: true }],
         notches: [0, 0.25, 0.5, 0.75].map(at =>
           notchAlong(closed, at, outline),
         ),

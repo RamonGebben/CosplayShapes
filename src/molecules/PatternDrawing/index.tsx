@@ -1,5 +1,7 @@
 'use client';
 
+import { MARK_RADIUS } from './components/PieceShape';
+import { TAIL, edgeMarks } from '~/utils/assembly';
 import { useRef } from 'react';
 import { useTheme } from 'styled-components';
 import type { Layout } from '~/utils/layout';
@@ -18,6 +20,8 @@ export interface PatternDrawingProps {
   /** The measurement whose edges are lit. */
   highlight?: string;
   showPages?: boolean;
+  /** Number each joining edge, so matching numbers show what goes together. */
+  showMarks?: boolean;
   unit?: Unit;
   materialLabel?: string;
   /**
@@ -56,6 +60,7 @@ export const PatternDrawing = ({
   title,
   highlight,
   showPages = false,
+  showMarks = false,
   unit = 'cm',
   materialLabel = '',
   detailed = false,
@@ -78,6 +83,8 @@ export const PatternDrawing = ({
         };
   const showDetail = detailed && fitted !== undefined;
   const labelSize = showDetail ? 13 / view.scale : undefined;
+  // Join numbers read at 10 px however far the stage is zoomed.
+  const markSize = showDetail && showMarks ? 10 / view.scale : undefined;
   return (
     <Surface ref={surface}>
       <Svg
@@ -161,6 +168,16 @@ export const PatternDrawing = ({
             line={hairline}
             highlight={highlight}
             labelSize={labelSize}
+            marks={
+              markSize === undefined
+                ? []
+                : // Far enough in that the bubble's tail stops just short.
+                  edgeMarks(
+                    piece,
+                    markSize * MARK_RADIUS * (1 + TAIL) + 1.5 / view.scale,
+                  )
+            }
+            markSize={markSize}
             materialLabel={materialLabel}
             others={layout.placed
               .filter(other => other.piece.id !== piece.id)

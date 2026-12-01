@@ -9,6 +9,16 @@ export type Polyline = Array<Point>;
 export interface PatternEdge {
   keys: Array<string>;
   points: Polyline;
+  /**
+   * Which join this edge is part of. Every edge with the same number, on
+   * this piece or another, is glued or stitched to it.
+   */
+  join?: number;
+  /**
+   * This edge meets every other edge of its join, and they meet only it:
+   * a cap that closes several gores at once.
+   */
+  hub?: boolean;
 }
 
 export interface Piece {
@@ -16,6 +26,8 @@ export interface Piece {
   name: string;
   /** How many of this piece to cut. */
   cut: number;
+  /** How many of those are cut with the pattern turned over, as mirror images. */
+  flipped?: number;
   /** The finished edge: where foam butts, fabric is stitched, card is folded. */
   outline: Polyline;
   /** Where the knife goes: the outline plus tabs and seam allowance. */

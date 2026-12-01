@@ -36,6 +36,7 @@ import {
 } from '~/utils/layout';
 import { bounds, pieceSize, type Piece, type Polyline } from '~/utils/pattern';
 import type { LabelPlacement } from '~/utils/patternText';
+import { TAIL, bubblePath, edgeMarks } from '~/utils/assembly';
 import { pieceLabel, toPath } from '~/utils/svgExport';
 
 /** PDF points per millimetre: the whole reason the print comes out true. */
@@ -64,6 +65,8 @@ export interface PdfMeta {
   share: string;
   /** Shape-specific assembly advice for the guide page. */
   notes?: Array<string>;
+  /** Which pieces join where, in order, for the guide page. */
+  assembly?: Array<string>;
 }
 
 interface Fonts {
@@ -252,6 +255,10 @@ const wordmark = (
 
 /** Piece labels: bold title over a detail line, in points; the gap in mm. */
 const LABEL = { title: 10, detail: 9, gap: 5 };
+
+/** Join numbers, in points, and the circle round them, in mm. */
+const MARK_SIZE = 7;
+const MARK_RADIUS_MM = 2.3;
 
 /** How far a label reaches above and below its title's centre, in mm. */
 const REACH = { before: 2, after: LABEL.gap + 2 };
@@ -493,6 +500,7 @@ const STEPS = [
   'Snip each page corner off through its crosshair.',
   'Lay the pages out as in the page map, overlap them so the crosshairs line up, then tape.',
   'Cut on the solid black lines. Blue dashed lines are folds and stitch lines.',
+  'Edges with the same number in a blue circle go together. Join them in number order, as listed below.',
 ];
 
 /** Section heading on the guide page. */
@@ -775,9 +783,11 @@ const guidePage = (
   // How to put it together: the fixed steps, then the shape's own notes.
   const stepsTop = 50 + side + 16;
   sectionHeading(page, fonts, 'HOW TO ASSEMBLE', left, stepsTop);
-  const stepLines = [...STEPS, ...(meta.notes ?? [])].map(step =>
-    wrap(fonts.regular, step, 10, width - 7),
-  );
+  const stepLines = [
+    ...STEPS,
+    ...(meta.assembly ?? []),
+    ...(meta.notes ?? []),
+  ].map(step => wrap(fonts.regular, step, 10, width - 7));
   const stepsEnd = stepLines.reduce((top, lines, index) => {
     text(page, fonts.bold, `${index + 1}`, left, top, { size: 10 });
     lines.forEach((line, row) =>
@@ -855,7 +865,27 @@ const tilePage = (
       }),
     );
   });
-  // Labels go on after every line, so no other piece's line crosses a halo.
+  // Join numbers, then labels, go on after every line, so none crosses them.
+  here.forEach(({ piece, x, y }) =>
+    // In far enough that the bubble's tail stops just short of the edge.
+    edgeMarks(piece, MARK_RADIUS_MM * (1 + TAIL) + 0.6).forEach(mark => {
+      const cx = mark.at[0] + x + dx;
+      const cy = mark.at[1] + y + dy;
+      page.drawSvgPath(bubblePath([cx, cy], mark.toward, MARK_RADIUS_MM), {
+        x: 0,
+        y: page.getHeight(),
+        scale: PT,
+        color: rgb(1, 1, 1),
+        borderColor: GUIDE,
+        borderWidth: 0.6 / PT,
+      });
+      text(page, fonts.bold, `${mark.join}`, cx, cy, {
+        size: MARK_SIZE,
+        align: 'centre',
+        color: GUIDE,
+      });
+    }),
+  );
   plan.forEach(({ placed, parts }) => {
     const label = parts.find(part => part.tile === tile)?.label;
     if (!label) return;

@@ -48,6 +48,42 @@ const toVector = ([x, y, z]: readonly [number, number, number]) =>
   new THREE.Vector3(x, y, z);
 
 /** A grid of rings, stitched round and down, with smooth shading. */
+const POLE_MM = 1e-6;
+
+/** Whether a ring has shrunk to a single point: a pole. */
+const isPole = (row: Array<readonly [number, number, number]>) =>
+  row.every(
+    point =>
+      Math.hypot(
+        point[0] - row[0][0],
+        point[1] - row[0][1],
+        point[2] - row[0][2],
+      ) < POLE_MM,
+  );
+
+/**
+ * Gives every copy of a pole's point one normal, the average of theirs, so
+ * the tip shades as one point rather than a star of slivers.
+ */
+const smoothPole = (
+  normals: THREE.BufferAttribute,
+  from: number,
+  count: number,
+) => {
+  const sum = Array.from({ length: count }, (_, index) =>
+    new THREE.Vector3().fromBufferAttribute(normals, from + index),
+  )
+    .reduce((total, normal) => total.add(normal), new THREE.Vector3())
+    .normalize();
+  Array.from({ length: count }, (_, index) =>
+    normals.setXYZ(from + index, sum.x, sum.y, sum.z),
+  );
+};
+
+/**
+ * A grid of rings, stitched round and down, with smooth shading. A flat cap
+ * gets its own copy of the rim so the edge between them stays crisp.
+ */
 const surfaceGeometry = (
   rows: Array<Array<readonly [number, number, number]>>,
   capped: boolean,
@@ -59,7 +95,9 @@ const surfaceGeometry = (
     .divideScalar(around);
   const positions = [
     ...rows.flatMap(row => row.flatMap(point => [...point])),
-    ...(capped ? [centre.x, centre.y, centre.z] : []),
+    ...(capped
+      ? [...last.flatMap(point => [...point]), centre.x, centre.y, centre.z]
+      : []),
   ];
   const at = (row: number, index: number) => row * around + (index % around);
   const quads = rows
@@ -74,11 +112,12 @@ const surfaceGeometry = (
         at(row + 1, index),
       ]).flat(),
     );
-  const middle = rows.length * around;
+  const capRim = rows.length;
+  const middle = (rows.length + 1) * around;
   const cap = capped
     ? Array.from({ length: around }, (_, index) => [
-        at(rows.length - 1, index),
-        at(rows.length - 1, index + 1),
+        at(capRim, index),
+        at(capRim, index + 1),
         middle,
       ]).flat()
     : [];
@@ -89,6 +128,9 @@ const surfaceGeometry = (
   );
   geometry.setIndex([...quads, ...cap]);
   geometry.computeVertexNormals();
+  const normals = geometry.getAttribute('normal') as THREE.BufferAttribute;
+  if (isPole(rows[0])) smoothPole(normals, 0, around);
+  if (isPole(last)) smoothPole(normals, at(rows.length - 1, 0), around);
   return geometry;
 };
 

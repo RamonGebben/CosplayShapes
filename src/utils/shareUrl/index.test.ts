@@ -3,6 +3,7 @@ import {
   generatorReducer,
   initialState,
   toBuildInput,
+  type GeneratorAction,
 } from '~/utils/generatorState';
 import { SHAPES, isRoundField } from '~/utils/shapes';
 import { hasSettings, shareUrl, stateFromSearch, toSearch } from '.';
@@ -139,6 +140,43 @@ describe('dome links from before the height could follow the base', () => {
       value: true,
     });
     expect(set.dims.height).toBe('12.7');
+  });
+});
+
+describe('fields an option reveals', () => {
+  it('keep what was typed when the option goes off and on again', () => {
+    const toggle = (value: boolean) =>
+      ({ type: 'option', key: 'setHeight', value }) as const;
+    const state = [
+      toggle(true),
+      { type: 'dim', key: 'height', value: '12' } as const,
+      toggle(false),
+      toggle(true),
+    ].reduce(generatorReducer, initialState('dome'));
+    expect(state.dims.height).toBe('12');
+  });
+
+  it('follow the link’s own measurements when the link leaves them out', () => {
+    const state = stateFromSearch(
+      'dome',
+      new URLSearchParams('v=1&unit=cm&circumference=100&setHeight=1'),
+    );
+    expect(state.dims.height).toBe('15.9');
+  });
+
+  it('are off, and written off, while the option above them is', () => {
+    const state = [
+      { type: 'option', key: 'open', value: true },
+      { type: 'option', key: 'ends', value: true },
+      { type: 'option', key: 'open', value: false },
+    ]
+      .map(action => action as GeneratorAction)
+      .reduce(generatorReducer, initialState('ellipsoid'));
+    expect(toBuildInput(state).input.options).toEqual({
+      open: false,
+      ends: false,
+    });
+    expect(parse(toSearch(state)).ends).toBe('0');
   });
 });
 

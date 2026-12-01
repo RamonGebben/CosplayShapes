@@ -205,6 +205,7 @@ interface PieceInput {
   id: string;
   name: string;
   cut: number;
+  flipped?: number;
   outline: Polyline;
   edges: Array<PatternEdge>;
   folds?: Array<Polyline>;
@@ -222,6 +223,7 @@ export const makePiece = ({
   id,
   name,
   cut,
+  flipped,
   outline,
   edges,
   folds = [],
@@ -240,6 +242,7 @@ export const makePiece = ({
     id,
     name,
     cut,
+    ...(flipped ? { flipped } : {}),
     outline: move(outline),
     cutLine: move(cutLine),
     // Card tabs fold on their own lines; the rest of the outline is a cut.

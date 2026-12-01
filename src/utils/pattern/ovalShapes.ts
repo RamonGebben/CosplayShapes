@@ -49,7 +49,12 @@ export const ellipsoid = (input: BuildInput): BuildResult => {
     gores,
     seamAt: seamAt(input),
     poleAtTop: true,
-    rimKeys: whole ? undefined : ['cut'],
+    // Cut above its widest slice, the rim is the widest part left.
+    rimKeys: whole
+      ? undefined
+      : equator === undefined
+        ? ['cut', 'width', 'depth']
+        : ['cut'],
     cap: !whole && Boolean(input.options.ends),
     across:
       equator === undefined

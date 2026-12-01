@@ -872,6 +872,18 @@ export const resolveDims = (
   );
 };
 
+/** The options a shape is built with: off while the option showing it is. */
+export const resolveOptions = (
+  shape: Shape,
+  options: Record<string, boolean>,
+): Record<string, boolean> =>
+  Object.fromEntries(
+    shape.options.map(option => [
+      option.key,
+      Boolean(options[option.key]) && isShown(option, options),
+    ]),
+  );
+
 /** The choices a shape is built with: the example for a hidden one. */
 export const resolveChoices = (
   shape: Shape,

@@ -22,15 +22,23 @@ type Vertex = readonly [number, number, number];
 
 const isTabbed = (input: BuildInput) => input.material.join === 'tabbed';
 
-/** Tags every edge of a polygon with the key for that edge. */
+/**
+ * Tags every edge of a polygon with the key for that edge and, where it is
+ * glued to another, its join number. Both lists repeat round the polygon.
+ */
 const tagEdges = (
   polygon: Polyline,
   keys: Array<Array<string>>,
+  joins: Array<number | undefined> = [],
 ): Array<PatternEdge> =>
-  polygon.map((point, index) => ({
-    keys: keys[index % keys.length],
-    points: [point, polygon[(index + 1) % polygon.length]],
-  }));
+  polygon.map((point, index) => {
+    const join = joins.length > 0 ? joins[index % joins.length] : undefined;
+    return {
+      keys: keys[index % keys.length],
+      points: [point, polygon[(index + 1) % polygon.length]],
+      ...(join === undefined ? {} : { join }),
+    };
+  });
 
 const midNotches = (polygon: Polyline) =>
   polygon.map((point, index) =>
@@ -42,17 +50,19 @@ interface FacePiece {
   cut: number;
   outline: Polyline;
   keys: Array<Array<string>>;
+  /** Join numbers edge by edge, like keys; leave out an edge left free. */
+  joins?: Array<number | undefined>;
   tabs?: Array<number>;
 }
 
 const facePieces = (input: BuildInput, faces: Array<FacePiece>) =>
-  faces.map(({ name, cut, outline, keys, tabs }, index): Piece =>
+  faces.map(({ name, cut, outline, keys, joins, tabs }, index): Piece =>
     makePiece({
       id: letter(index),
       name,
       cut,
       outline,
-      edges: tagEdges(outline, keys),
+      edges: tagEdges(outline, keys, joins),
       notches: midNotches(outline),
       tabs,
       seamMm: input.seamMm,
@@ -85,23 +95,29 @@ export const box = (input: BuildInput): BuildResult => {
   const pieces = isTabbed(input)
     ? [boxNet(input, w, d, h, lid)]
     : facePieces(input, [
+        // Edges run top, right, bottom, left. Going round the box, a
+        // front's right meets a side's left and that side's right the back's
+        // left, so 1 and 2 cover all four corners.
         {
           name: 'Front and back',
           cut: 2,
           outline: rect(w, h),
           keys: [['width'], ['height']],
+          joins: [lid ? 3 : undefined, 2, 3, 1],
         },
         {
           name: 'Sides',
           cut: 2,
           outline: rect(d, h),
           keys: [['depth'], ['height']],
+          joins: [lid ? 4 : undefined, 1, 4, 2],
         },
         {
           name: lid ? 'Bottom and lid' : 'Bottom',
           cut: lid ? 2 : 1,
           outline: rect(w, d),
           keys: [['width'], ['depth']],
+          joins: [3, 4],
         },
       ]);
   const [x, z] = [width / 2, depth / 2];
@@ -200,6 +216,7 @@ const boxNet = (
       ? [indexOf(h + w, backEnd), indexOf(h + w, end), indexOf(h, end)]
       : []),
   ];
+  const lidJoin = (join: number) => (lid ? { join } : {});
   const folds: Array<Polyline> = [
     [
       [h, h],
@@ -231,6 +248,7 @@ const boxNet = (
     name: 'Box net',
     cut: 1,
     outline,
+    // Corners 1 to 4 close the walls; with a lid, 5 to 7 close it on top.
     edges: [
       {
         keys: ['width'],
@@ -238,6 +256,7 @@ const boxNet = (
           [h, 0],
           [h + w, 0],
         ],
+        ...lidJoin(5),
       },
       {
         keys: ['width'],
@@ -245,6 +264,7 @@ const boxNet = (
           [h, end],
           [h + w, end],
         ],
+        ...lidJoin(5),
       },
       {
         keys: ['depth'],
@@ -252,6 +272,7 @@ const boxNet = (
           [0, h],
           [0, h + d],
         ],
+        ...lidJoin(6),
       },
       {
         keys: ['depth'],
@@ -259,6 +280,7 @@ const boxNet = (
           [2 * h + w, h],
           [2 * h + w, h + d],
         ],
+        ...lidJoin(7),
       },
       {
         keys: ['height'],
@@ -266,6 +288,7 @@ const boxNet = (
           [h, 0],
           [h, h],
         ],
+        join: 1,
       },
       {
         keys: ['height'],
@@ -273,6 +296,7 @@ const boxNet = (
           [h + w, 0],
           [h + w, h],
         ],
+        join: 2,
       },
       {
         keys: ['height'],
@@ -280,6 +304,7 @@ const boxNet = (
           [0, h],
           [h, h],
         ],
+        join: 1,
       },
       {
         keys: ['height'],
@@ -287,7 +312,60 @@ const boxNet = (
           [h + w, h],
           [2 * h + w, h],
         ],
+        join: 2,
       },
+      {
+        keys: [],
+        points: [
+          [h, h + d],
+          [h, backEnd],
+        ],
+        join: 3,
+      },
+      {
+        keys: [],
+        points: [
+          [0, h + d],
+          [h, h + d],
+        ],
+        join: 3,
+      },
+      {
+        keys: [],
+        points: [
+          [h + w, h + d],
+          [h + w, backEnd],
+        ],
+        join: 4,
+      },
+      {
+        keys: [],
+        points: [
+          [h + w, h + d],
+          [2 * h + w, h + d],
+        ],
+        join: 4,
+      },
+      ...(lid
+        ? [
+            {
+              keys: [],
+              points: [
+                [h, backEnd],
+                [h, end],
+              ] as Polyline,
+              join: 6,
+            },
+            {
+              keys: [],
+              points: [
+                [h + w, backEnd],
+                [h + w, end],
+              ] as Polyline,
+              join: 7,
+            },
+          ]
+        : []),
     ],
     folds,
     tabs,
@@ -311,6 +389,9 @@ export const pyramid = (input: BuildInput): BuildResult => {
   const sideAltitude = Math.hypot(h, w / 2);
   const slantEdge = Math.hypot(h, w / 2, d / 2);
   const square = Math.abs(w - d) < 0.01;
+  // Faces meet each other along 1 (and 2 when front and sides differ),
+  // then sit on the base.
+  const baseJoins = square ? [2] : [3, 4];
   const base: Array<FacePiece> = withBase
     ? [
         {
@@ -318,12 +399,17 @@ export const pyramid = (input: BuildInput): BuildResult => {
           cut: 1,
           outline: rect(w, d),
           keys: [['width'], ['depth']],
+          joins: baseJoins,
           tabs: isTabbed(input) ? [0, 1, 2, 3] : [],
         },
       ]
     : [];
+  const onBase = (join: number) => (withBase ? join : undefined);
   const pieces = isTabbed(input)
-    ? [pyramidFan(input, w, d, slantEdge), ...facePieces(input, base)]
+    ? [
+        pyramidFan(input, w, d, slantEdge, withBase ? baseJoins : []),
+        ...facePieces(input, base),
+      ]
     : facePieces(input, [
         ...(square
           ? [
@@ -332,6 +418,7 @@ export const pyramid = (input: BuildInput): BuildResult => {
                 cut: 4,
                 outline: triangle(w, frontAltitude),
                 keys: [['height'], ['height'], ['width', 'depth']],
+                joins: [1, 1, onBase(2)],
               },
             ]
           : [
@@ -340,12 +427,14 @@ export const pyramid = (input: BuildInput): BuildResult => {
                 cut: 2,
                 outline: triangle(w, frontAltitude),
                 keys: [['height'], ['height'], ['width']],
+                joins: [1, 2, onBase(3)],
               },
               {
                 name: 'Sides',
                 cut: 2,
                 outline: triangle(d, sideAltitude),
                 keys: [['height'], ['height'], ['depth']],
+                joins: [2, 1, onBase(4)],
               },
             ]),
         ...base,
@@ -403,6 +492,7 @@ const pyramidFan = (
   w: number,
   d: number,
   slantEdge: number,
+  baseJoins: Array<number>,
 ): Piece => {
   const chords = [w, d, w, d];
   const angles = chords.map(chord => 2 * Math.asin(chord / (2 * slantEdge)));
@@ -421,12 +511,19 @@ const pyramidFan = (
     cut: 1,
     outline,
     edges: [
-      { keys: ['height'], points: [apex, rim[0]] },
-      { keys: ['height'], points: [rim[rim.length - 1], apex] },
-      ...chords.map((_, index) => ({
-        keys: [index % 2 === 0 ? 'width' : 'depth'],
-        points: [rim[index], rim[index + 1]],
-      })),
+      { keys: ['height'], points: [apex, rim[0]], join: 1 },
+      { keys: ['height'], points: [rim[rim.length - 1], apex], join: 1 },
+      ...chords.map((_, index) => {
+        const join =
+          baseJoins.length > 0
+            ? baseJoins[index % baseJoins.length]
+            : undefined;
+        return {
+          keys: [index % 2 === 0 ? 'width' : 'depth'],
+          points: [rim[index], rim[index + 1]],
+          ...(join === undefined ? {} : { join }),
+        };
+      }),
     ],
     folds: rim.slice(1, -1).map(point => [apex, point]),
     notches: chords.map((_, index) =>
@@ -449,11 +546,12 @@ export const prism = (input: BuildInput): BuildResult => {
     cut: 2,
     outline: regularPolygon(sides, capSide),
     keys: [['face']],
+    joins: [2],
     tabs: isTabbed(input) ? range(sides) : [],
   };
   const pieces = isTabbed(input)
     ? [
-        prismStrip(input, sides, midFace, length),
+        prismStrip(input, sides, midFace, length, ends),
         ...(ends ? facePieces(input, [cap]) : []),
       ]
     : facePieces(input, [
@@ -462,6 +560,8 @@ export const prism = (input: BuildInput): BuildResult => {
           cut: sides,
           outline: rect(midFace, length),
           keys: [['face'], ['length', 'seam']],
+          // Faces join side to side along 1; the caps go on along 2.
+          joins: [ends ? 2 : undefined, 1],
         },
         ...(ends ? [cap] : []),
       ]);
@@ -535,7 +635,9 @@ const prismStrip = (
   sides: number,
   face: number,
   length: number,
+  ends: boolean,
 ): Piece => {
+  const capJoin = ends ? { join: 2 } : {};
   const xs = range(sides + 1).map(index => index * face);
   const top = xs.map(x => [x, 0] as const);
   const bottom = [...xs].reverse().map(x => [x, length] as const);
@@ -547,14 +649,19 @@ const prismStrip = (
     outline,
     edges: [
       ...range(sides).flatMap(index => [
-        { keys: ['face'], points: [top[index], top[index + 1]] },
+        { keys: ['face'], points: [top[index], top[index + 1]], ...capJoin },
         {
           keys: ['face'],
           points: shift([top[index], top[index + 1]], 0, length),
+          ...capJoin,
         },
       ]),
-      { keys: ['length', 'seam'], points: [top[0], [0, length]] },
-      { keys: ['length', 'seam'], points: [top[sides], [xs[sides], length]] },
+      { keys: ['length', 'seam'], points: [top[0], [0, length]], join: 1 },
+      {
+        keys: ['length', 'seam'],
+        points: [top[sides], [xs[sides], length]],
+        join: 1,
+      },
     ],
     folds: xs.slice(1, -1).map(x => [
       [x, 0],
@@ -593,6 +700,8 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
   const wideKey = wideIsBottom ? 'bottom' : 'top';
   const narrowKey = wideIsBottom ? 'top' : 'bottom';
   const insideCap = input.material.join === 'butt';
+  // Faces join side to side along 1; the top cap goes on along 2, the bottom 3.
+  const capJoin = (key: string) => (ends ? (key === 'top' ? 2 : 3) : undefined);
   const capFor = (
     face: number,
     midFace: number,
@@ -603,6 +712,7 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
     cut: 1,
     outline: regularPolygon(sides, insideCap ? face : midFace),
     keys: [[key]],
+    joins: [capJoin(key)],
     tabs: isTabbed(input) ? range(sides) : [],
   });
   const caps: Array<FacePiece> = ends
@@ -627,6 +737,8 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
         taperedStrip(input, sides, midWide, midNarrow, faceHeight, {
           wideKey,
           narrowKey,
+          wideJoin: capJoin(wideKey),
+          narrowJoin: capJoin(narrowKey),
         }),
         ...facePieces(input, caps),
       ]
@@ -642,6 +754,7 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
             [wideKey],
             ['height', 'seam'],
           ],
+          joins: [capJoin(narrowKey), 1, capJoin(wideKey), 1],
         },
         ...caps,
       ]);
@@ -732,8 +845,19 @@ const taperedStrip = (
   wide: number,
   narrow: number,
   faceHeight: number,
-  { wideKey, narrowKey }: { wideKey: string; narrowKey: string },
+  {
+    wideKey,
+    narrowKey,
+    wideJoin,
+    narrowJoin,
+  }: {
+    wideKey: string;
+    narrowKey: string;
+    wideJoin?: number;
+    narrowJoin?: number;
+  },
 ): Piece => {
+  const joinOn = (join?: number) => (join === undefined ? {} : { join });
   // Each face is the bottom of an isosceles triangle with its tip at the apex.
   const halfDiff = (wide - narrow) / 2;
   const outerCorner =
@@ -753,13 +877,26 @@ const taperedStrip = (
     outline,
     edges: [
       ...range(sides).flatMap(index => [
-        { keys: [wideKey], points: [outerRim[index], outerRim[index + 1]] },
-        { keys: [narrowKey], points: [innerRim[index], innerRim[index + 1]] },
+        {
+          keys: [wideKey],
+          points: [outerRim[index], outerRim[index + 1]],
+          ...joinOn(wideJoin),
+        },
+        {
+          keys: [narrowKey],
+          points: [innerRim[index], innerRim[index + 1]],
+          ...joinOn(narrowJoin),
+        },
       ]),
-      { keys: ['height', 'seam'], points: [innerRim[0], outerRim[0]] },
+      {
+        keys: ['height', 'seam'],
+        points: [innerRim[0], outerRim[0]],
+        join: 1,
+      },
       {
         keys: ['height', 'seam'],
         points: [outerRim[sides], innerRim[sides]],
+        join: 1,
       },
     ],
     folds: range(sides - 1).map(index => [

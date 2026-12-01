@@ -2,6 +2,7 @@
 
 import { useTheme } from 'styled-components';
 import { bounds, type Piece } from '~/utils/pattern';
+import { bubblePath, type EdgeMark } from '~/utils/assembly';
 import { besideSpot, labelPlacement } from '~/utils/patternText';
 import { pieceLabel, round, toPath } from '~/utils/svgExport';
 
@@ -20,6 +21,9 @@ export interface PieceShapeProps {
   materialLabel: string;
   /** The other pieces' boxes, relative to this piece, for a label set beside it. */
   others?: Array<{ minX: number; minY: number; width: number; height: number }>;
+  /** Each joining edge's number; edges with the same number go together. */
+  marks?: Array<EdgeMark>;
+  markSize?: number;
 }
 
 /**
@@ -29,6 +33,9 @@ export interface PieceShapeProps {
 const CUT_LINE_PX = 1;
 const NOTCH_LINE_PX = 2;
 const LIT_LINE_PX = 3;
+
+/** A join mark's circle, as a share of its number's size. */
+export const MARK_RADIUS = 0.75;
 
 /** One piece: its paper, or its cut line, guides, notches, lit edges and label. */
 export const PieceShape = ({
@@ -41,6 +48,8 @@ export const PieceShape = ({
   labelSize,
   materialLabel,
   others = [],
+  marks = [],
+  markSize,
 }: PieceShapeProps) => {
   const theme = useTheme();
   const translate = `translate(${round(x)} ${round(y)})`;
@@ -122,6 +131,30 @@ export const PieceShape = ({
           }}
         />
       ))}
+      {markSize &&
+        marks.map((mark, index) => (
+          <g key={`mark-${index}`}>
+            <path
+              d={bubblePath(mark.at, mark.toward, markSize * MARK_RADIUS)}
+              strokeLinejoin="round"
+              style={{
+                fill: theme.color('background', 'emphasis'),
+                stroke: guide,
+                strokeWidth: line,
+                vectorEffect: 'non-scaling-stroke',
+              }}
+            />
+            <text
+              x={mark.at[0]}
+              y={mark.at[1]}
+              textAnchor="middle"
+              dominantBaseline="central"
+              style={{ fontSize: markSize, fontWeight: 700, fill: guide }}
+            >
+              {mark.join}
+            </text>
+          </g>
+        ))}
       {labelSize && placement && (
         <text
           x={lx}

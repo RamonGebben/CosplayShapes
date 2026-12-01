@@ -9,6 +9,7 @@ import type { Layout } from '~/utils/layout';
 import type { ModelSpec } from '~/utils/pattern';
 import type { Unit } from '~/utils/units';
 import { Field } from './components/Field';
+import { Footer } from './components/Footer';
 import { FlatHeader } from './components/FlatHeader';
 import { FlatPane } from './components/FlatPane';
 import { Legend } from './components/Legend';
@@ -17,6 +18,7 @@ import { StageFrame } from './components/StageFrame';
 import { StaleNote } from './components/StaleNote';
 import { Summary } from './components/Summary';
 import { TitleBlock } from './components/TitleBlock';
+import { Toggles } from './components/Toggles';
 
 const ModelView = dynamic(
   () => import('~/organisms/ModelView').then(module => module.ModelView),
@@ -52,6 +54,7 @@ export const Stage = ({
   stale,
 }: StageProps) => {
   const [showPages, setShowPages] = useState(false);
+  const [showMarks, setShowMarks] = useState(false);
   const [webgl, setWebgl] = useState(true);
   const onUnavailable = useCallback(() => setWebgl(false), []);
   const guides = layout.placed.some(
@@ -91,11 +94,6 @@ export const Stage = ({
         <DisplayTitle as="h2" $size="l">
           Flat pattern
         </DisplayTitle>
-        <ToggleField
-          label="Show page edges"
-          checked={showPages}
-          onChange={setShowPages}
-        />
       </FlatHeader>
       <FlatPane $alone={!webgl}>
         {stale && (
@@ -109,18 +107,33 @@ export const Stage = ({
           title={`Flat pattern for the ${shapeName.toLowerCase()}, drawn to scale`}
           highlight={highlight}
           showPages={showPages}
+          showMarks={showMarks}
           unit={unit}
           materialLabel={materialLabel}
           detailed
           padding={28}
         />
       </FlatPane>
-      <Legend
-        guides={guides}
-        pages={showPages}
-        litLabel={highlightLabel}
-        unit={unit}
-      />
+      <Footer>
+        <Legend
+          guides={guides}
+          pages={showPages}
+          litLabel={highlightLabel}
+          unit={unit}
+        />
+        <Toggles>
+          <ToggleField
+            label="Show page edges"
+            checked={showPages}
+            onChange={setShowPages}
+          />
+          <ToggleField
+            label="Show edge markers"
+            checked={showMarks}
+            onChange={setShowMarks}
+          />
+        </Toggles>
+      </Footer>
     </StageFrame>
   );
 };
