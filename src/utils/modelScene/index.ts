@@ -47,7 +47,54 @@ const celRamp = () => {
 const toVector = ([x, y, z]: readonly [number, number, number]) =>
   new THREE.Vector3(x, y, z);
 
-const bodyGeometry = (model: ModelSpec) => {
+/** A grid of rings, stitched round and down, with smooth shading. */
+const surfaceGeometry = (
+  rows: Array<Array<readonly [number, number, number]>>,
+  capped: boolean,
+) => {
+  const around = rows[0].length;
+  const last = rows[rows.length - 1];
+  const centre = last
+    .reduce((sum, point) => sum.add(toVector(point)), new THREE.Vector3())
+    .divideScalar(around);
+  const positions = [
+    ...rows.flatMap(row => row.flatMap(point => [...point])),
+    ...(capped ? [centre.x, centre.y, centre.z] : []),
+  ];
+  const at = (row: number, index: number) => row * around + (index % around);
+  const quads = rows
+    .slice(1)
+    .flatMap((_, row) =>
+      Array.from({ length: around }, (__, index) => [
+        at(row, index),
+        at(row, index + 1),
+        at(row + 1, index),
+        at(row, index + 1),
+        at(row + 1, index + 1),
+        at(row + 1, index),
+      ]).flat(),
+    );
+  const middle = rows.length * around;
+  const cap = capped
+    ? Array.from({ length: around }, (_, index) => [
+        at(rows.length - 1, index),
+        at(rows.length - 1, index + 1),
+        middle,
+      ]).flat()
+    : [];
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setIndex([...quads, ...cap]);
+  geometry.computeVertexNormals();
+  return geometry;
+};
+
+export const bodyGeometry = (model: ModelSpec) => {
+  if (model.kind === 'surface')
+    return surfaceGeometry(model.rows, model.capped);
   if (model.kind === 'lathe')
     return new THREE.LatheGeometry(
       model.profile.map(

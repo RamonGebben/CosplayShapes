@@ -100,6 +100,48 @@ describe('stateFromSearch', () => {
   });
 });
 
+describe('dome links from before the height could follow the base', () => {
+  const old = new URLSearchParams(
+    'v=1&unit=cm&circumference=60&height=4&gores=8&material=eva&thickness=6&compensate=1&seam=0&seamAmount=1&paper=a4',
+  );
+
+  it('keep their own height, as a slice of a ball', () => {
+    const state = stateFromSearch('dome', old);
+    expect(state.options.setHeight).toBe(true);
+    expect(state.dims.height).toBe('4');
+    const { input } = toBuildInput(state);
+    expect(input.dims.height).toBeCloseTo(40, 9);
+    expect(input.choices).toEqual({ profile: 'slice' });
+  });
+
+  it('open an old oval dome link stretched, as the redirect asks', () => {
+    const redirected = new URLSearchParams(old);
+    redirected.set('profile', 'stretch');
+    const { input } = toBuildInput(stateFromSearch('dome', redirected));
+    expect(input.choices).toEqual({ profile: 'stretch' });
+    expect(input.dims.height).toBeCloseTo(40, 9);
+  });
+
+  it('start a clean dome as half a ball that follows the base', () => {
+    const { input } = toBuildInput(initialState('dome'));
+    expect(input.dims.height).toBeCloseTo(600 / (2 * Math.PI), 9);
+  });
+
+  it('start the height where the dome was when the maker sets it', () => {
+    const wider = generatorReducer(initialState('dome'), {
+      type: 'dim',
+      key: 'circumference',
+      value: '80',
+    });
+    const set = generatorReducer(wider, {
+      type: 'option',
+      key: 'setHeight',
+      value: true,
+    });
+    expect(set.dims.height).toBe('12.7');
+  });
+});
+
 describe('shareUrl', () => {
   it('uses the given origin instead of the live site', () => {
     expect(shareUrl(initialState('dome'), 'http://localhost:3000')).toMatch(

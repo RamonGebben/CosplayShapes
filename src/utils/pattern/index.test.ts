@@ -242,12 +242,15 @@ describe('buildPattern', () => {
     expect(width * 6).toBeCloseTo(circumference, 6);
   });
 
-  it('makes an oval dome of a hemisphere when the height is the radius', () => {
+  it('stretches a dome into the same hemisphere when the height is the radius', () => {
     const circumference = 600;
     const radius = circumference / (2 * Math.PI);
     const oval = build(
-      'oval-dome',
-      input({ circumference, height: radius, gores: 6 }),
+      'dome',
+      input(
+        { circumference, height: radius, gores: 6 },
+        { choices: { profile: 'stretch' } },
+      ),
     );
     const round = build(
       'dome',
@@ -263,11 +266,14 @@ describe('buildPattern', () => {
     );
   });
 
-  it('runs an oval dome gore as long as the quarter ellipse', () => {
+  it('runs a stretched dome gore as long as the quarter ellipse', () => {
     const [across, up] = [100, 40];
     const pattern = build(
-      'oval-dome',
-      input({ circumference: 2 * Math.PI * across, height: up, gores: 8 }),
+      'dome',
+      input(
+        { circumference: 2 * Math.PI * across, height: up, gores: 8 },
+        { choices: { profile: 'stretch' } },
+      ),
     );
     // Ramanujan's perimeter, a quarter of it, is good to well under 0.01 mm here.
     const h = ((across - up) / (across + up)) ** 2;
@@ -548,5 +554,218 @@ describe('notchAlong', () => {
     const over = notchAlong(curve, 0.5 + 1e-15, square);
     expect(under[1][0]).toBeCloseTo(over[1][0], 9);
     expect(under[1][1]).toBeCloseTo(over[1][1], 9);
+  });
+});
+
+/** Ramanujan's ellipse perimeter, good to well under 0.01 mm at these sizes. */
+const ellipsePerimeter = (a: number, b: number) => {
+  const h = ((a - b) / (a + b)) ** 2;
+  return Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+};
+
+/** Straight across a gore at its widest, seam to seam at the same height. */
+const goreWidth = (piece: ReturnType<typeof build>['pieces'][number]) => {
+  const [right, left] = piece.edges.map(edge => edge.points);
+  const across = [...left].reverse();
+  return Math.max(
+    ...right.map(([x, y], index) =>
+      Math.hypot(x - across[index][0], y - across[index][1]),
+    ),
+  );
+};
+
+const seamLengths = (pattern: ReturnType<typeof build>) =>
+  pattern.pieces.flatMap(piece =>
+    piece.edges
+      .filter(edge => edge.keys.includes('seam'))
+      .map(edge => pathLength(edge.points)),
+  );
+
+describe('oval gores', () => {
+  const ellipsoid = (
+    dims: Record<string, number>,
+    overrides: Partial<BuildInput> = {},
+  ) => build('ellipsoid', input({ gores: 8, cut: 0, ...dims }, overrides));
+
+  it('makes a round ellipsoid of one gore, the same as a sphere’s', () => {
+    const size = 200;
+    const pattern = ellipsoid({ width: size, depth: size, height: size });
+    const sphere = build(
+      'sphere',
+      input({ circumference: Math.PI * size, gores: 8 }),
+    );
+    expect(pattern.pieces).toHaveLength(1);
+    expect(pattern.pieces[0].cut).toBe(8);
+    const ours = bounds(pattern.pieces[0].outline);
+    const theirs = bounds(sphere.pieces[0].outline);
+    expect(ours.height).toBeCloseTo(theirs.height, 1);
+    expect(ours.width).toBeCloseTo(theirs.width, 1);
+  });
+
+  it('keeps the seams at the front and the side at least as long as on the shape', () => {
+    const [width, depth, height] = [150, 200, 120];
+    const lengths = seamLengths(ellipsoid({ width, depth, height }));
+    const front = ellipsePerimeter(depth / 2, height / 2) / 2;
+    const side = ellipsePerimeter(width / 2, height / 2) / 2;
+    // Like a sphere gore's, the seams run a little long to take up the curve.
+    const near = (target: number) =>
+      lengths.some(length => length >= target && length < target * 1.08);
+    expect(near(front)).toBe(true);
+    expect(near(side)).toBe(true);
+  });
+
+  it('closes every gore of a whole ellipsoid in a point at both ends', () => {
+    const pattern = ellipsoid({ width: 150, depth: 200, height: 120 });
+    pattern.pieces.forEach(piece => {
+      const [right, left] = piece.edges.map(edge => edge.points);
+      expect(right[0][0]).toBeCloseTo(left[left.length - 1][0], 6);
+      expect(right[0][1]).toBeCloseTo(left[left.length - 1][1], 6);
+      expect(right[right.length - 1][0]).toBeCloseTo(left[0][0], 6);
+      expect(right[right.length - 1][1]).toBeCloseTo(left[0][1], 6);
+    });
+  });
+
+  it('draws a seam the same on both gores that meet at it', () => {
+    const pattern = ellipsoid({ width: 150, depth: 200, height: 120 });
+    // Seam at the front: A's far seam is B's near one, mirrored.
+    const [a, b] = pattern.pieces.map(piece =>
+      piece.edges.filter(edge => edge.keys.includes('seam')),
+    );
+    expect(pathLength(a[1].points)).toBeCloseTo(pathLength(b[0].points), 6);
+  });
+
+  it('makes each gore as wide as its share of the widest slice', () => {
+    const [width, depth] = [150, 200];
+    const pattern = ellipsoid({ width, depth, height: 120 });
+    const around = pattern.pieces.reduce(
+      (sum, piece) => sum + goreWidth(piece) * piece.cut,
+      0,
+    );
+    expect(around / ellipsePerimeter(width / 2, depth / 2)).toBeCloseTo(1, 2);
+  });
+
+  it.each([
+    ['seam', 8, [4, 4]],
+    ['gore', 8, [2, 4, 2]],
+    ['seam', 4, [4]],
+    ['gore', 12, [2, 4, 4, 2]],
+  ] as const)(
+    'with a %s at the front, mirrors %i gores into the fewest shapes',
+    (seamAt, gores, cuts) => {
+      const pattern = ellipsoid(
+        { width: 150, depth: 200, height: 120, gores },
+        { choices: { seamAt } },
+      );
+      expect(pattern.pieces.map(piece => piece.cut)).toEqual(cuts);
+    },
+  );
+
+  it('draws a gore centred on the front as its own mirror image', () => {
+    const pattern = ellipsoid(
+      { width: 150, depth: 200, height: 150, cut: 75 },
+      { options: { open: true }, choices: { seamAt: 'gore' } },
+    );
+    const [right, left] = pattern.pieces[0].edges.map(edge => edge.points);
+    const across = [...left].reverse();
+    const middle = (right[0][0] + across[0][0]) / 2;
+    right.forEach(([x, y], index) => {
+      expect(x - middle).toBeCloseTo(middle - across[index][0], 6);
+      expect(y).toBeCloseTo(across[index][1], 6);
+    });
+  });
+
+  it('matches every seam where two gores meet, gore at the front too', () => {
+    const pattern = ellipsoid(
+      { width: 150, depth: 200, height: 150 },
+      { choices: { seamAt: 'gore' } },
+    );
+    // Front, between and side gores, each one's far seam the next one's near.
+    const seams = pattern.pieces.map(piece =>
+      piece.edges.slice(0, 2).map(edge => pathLength(edge.points)),
+    );
+    expect(seams[0][1]).toBeCloseTo(seams[1][0], 6);
+    expect(seams[1][1]).toBeCloseTo(seams[2][0], 6);
+  });
+
+  it('asks for a multiple of 4 gores', () => {
+    const result = buildPattern(
+      'ellipsoid',
+      input({ width: 150, depth: 200, height: 120, cut: 0, gores: 6 }),
+    );
+    expect(result).toMatchObject({ ok: false, field: 'gores' });
+  });
+
+  it('cuts an ellipsoid open with a rim, and caps it on request', () => {
+    const open = ellipsoid(
+      { width: 150, depth: 200, height: 120, cut: 60 },
+      { options: { open: true, ends: true } },
+    );
+    expect(open.pieces[0].edges.some(edge => edge.keys.includes('cut'))).toBe(
+      true,
+    );
+    const cap = open.pieces[open.pieces.length - 1];
+    expect(cap.name).toBe('Cap');
+    const { width, height } = bounds(cap.outline);
+    expect(width).toBeCloseTo(150, 0);
+    expect(height).toBeCloseTo(200, 0);
+  });
+
+  it('refuses a cut taller than the ellipsoid', () => {
+    const result = buildPattern(
+      'ellipsoid',
+      input(
+        { width: 150, depth: 200, height: 120, cut: 130, gores: 8 },
+        { options: { open: true } },
+      ),
+    );
+    expect(result).toMatchObject({ ok: false, field: 'cut' });
+  });
+
+  it('draws foam at the middle of the material, inside the outside size', () => {
+    const [width, depth] = [150, 200];
+    const pattern = ellipsoid(
+      { width, depth, height: 120 },
+      { thicknessMm: 6 },
+    );
+    const around = pattern.pieces.reduce(
+      (sum, piece) => sum + goreWidth(piece) * piece.cut,
+      0,
+    );
+    expect(around / ellipsePerimeter(width / 2 - 3, depth / 2 - 3)).toBeCloseTo(
+      1,
+      2,
+    );
+  });
+
+  it('refuses material too thick for the shape', () => {
+    const result = buildPattern(
+      'paraboloid-dish',
+      input({ width: 20, depth: 20, height: 5, gores: 8 }, { thicknessMm: 6 }),
+    );
+    expect(result).toMatchObject({ ok: false, field: 'thickness' });
+  });
+
+  it('closes a dish at the bottom and leaves its rim open', () => {
+    const [width, depth, height] = [160, 140, 70];
+    const pattern = build(
+      'paraboloid-dish',
+      input({ width, depth, height, gores: 8 }),
+    );
+    const piece = pattern.pieces[0];
+    const rim = piece.edges.find(edge => edge.keys.includes('width'));
+    expect(rim).toBeDefined();
+    // A paraboloid's meridian from the pole to the rim, x = r·s, y = h·s².
+    const meridian = (r: number) => {
+      const n = 4000;
+      return Array.from({ length: n }, (_, i) => {
+        const [s1, s2] = [i / n, (i + 1) / n];
+        return Math.hypot(r * (s2 - s1), height * (s2 ** 2 - s1 ** 2));
+      }).reduce((a, b) => a + b, 0);
+    };
+    const lengths = seamLengths(pattern);
+    const near = (target: number) =>
+      lengths.some(length => length >= target && length < target * 1.08);
+    expect(near(meridian(depth / 2))).toBe(true);
+    expect(near(meridian(width / 2))).toBe(true);
   });
 });

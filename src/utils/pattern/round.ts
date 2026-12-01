@@ -455,7 +455,8 @@ const segmentJoins = (segments: Array<ProfileSegment>) =>
 
 const QUARTER = Math.PI / 2;
 
-export const dome = (input: BuildInput): BuildResult => {
+/** A slice off the top of a ball, as low or tall as the height makes it. */
+const sliceDome = (input: BuildInput): BuildResult => {
   const { circumference, height, gores } = input.dims;
   const baseRadius = radiusOf(circumference);
   const sphereRadius = (baseRadius ** 2 + height ** 2) / (2 * height);
@@ -478,11 +479,13 @@ export const dome = (input: BuildInput): BuildResult => {
       { label: 'Gore length', lengths: [length] },
       { label: 'Widest point', lengths: [widest] },
       { label: 'Width at the base', lengths: [right[right.length - 1][0] * 2] },
+      { label: 'Height', lengths: [height] },
     ],
   });
 };
 
-export const ovalDome = (input: BuildInput): BuildResult => {
+/** Half a ball stretched or squashed upwards: the sides leave the rim straight up. */
+const stretchDome = (input: BuildInput): BuildResult => {
   const { circumference, height, gores } = input.dims;
   const baseRadius = radiusOf(circumference);
   return goredPattern(input, {
@@ -494,9 +497,13 @@ export const ovalDome = (input: BuildInput): BuildResult => {
       { label: 'Gore length', lengths: [length] },
       { label: 'Width at the base', lengths: [widest] },
       { label: 'Diameter', lengths: [baseRadius * 2] },
+      { label: 'Height', lengths: [height] },
     ],
   });
 };
+
+export const dome = (input: BuildInput): BuildResult =>
+  input.choices?.profile === 'stretch' ? stretchDome(input) : sliceDome(input);
 
 export const pointedDome = (input: BuildInput): BuildResult => {
   const { circumference, height, gores } = input.dims;
@@ -506,7 +513,7 @@ export const pointedDome = (input: BuildInput): BuildResult => {
       ok: false,
       field: 'height',
       message:
-        'A pointed dome is at least half as tall as it is wide. For a lower dome use the Oval dome.',
+        'A pointed dome is at least half as tall as it is wide. For a lower dome use the Dome and set its height.',
     };
   // A tangent ogive: one arc that leaves the rim straight up and meets the
   // axis in a point.

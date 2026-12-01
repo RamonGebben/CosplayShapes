@@ -6,10 +6,11 @@ export type ShapeSlug =
   | 'cone'
   | 'truncated-cone'
   | 'dome'
-  | 'oval-dome'
   | 'pointed-dome'
   | 'sphere'
+  | 'ellipsoid'
   | 'capsule'
+  | 'paraboloid-dish'
   | 'box'
   | 'pyramid'
   | 'prism'
@@ -32,6 +33,14 @@ export interface LengthField {
   diameterLabel?: string;
   /** How to take the measurement, where the label alone is ambiguous. */
   hint?: string;
+  /** The option that shows this field; while it's off the field isn't used. */
+  when?: string;
+  /**
+   * While its option is off, the field is the radius of this round field.
+   * Turning the option on starts the field from that value. Kept as data,
+   * not a function, so shapes can be handed to client components.
+   */
+  radiusOf?: string;
 }
 
 export interface CountField {
@@ -47,6 +56,9 @@ export interface CountField {
   unit?: string;
   /** Spoken unit name, when the visible one is a symbol. */
   unitName?: string;
+  /** Only multiples of this are allowed. */
+  step?: number;
+  when?: string;
 }
 
 export type ShapeField = LengthField | CountField;
@@ -59,6 +71,23 @@ export interface ShapeOption {
   label: string;
   hint: string;
   example: boolean;
+  /**
+   * The value for a shared link that leaves it out because the option didn't
+   * exist when the link was made. Defaults to the example.
+   */
+  linkDefault?: boolean;
+  /** The option that shows this one; while that's off this one is off too. */
+  when?: string;
+}
+
+/** A pick between a shape's ways of doing something, as a segmented control. */
+export interface ShapeChoice {
+  key: string;
+  label: string;
+  values: Array<{ value: string; label: string; hint: string }>;
+  example: string;
+  /** The option that shows this choice; while it's off the example is used. */
+  when?: string;
 }
 
 export interface Shape {
@@ -71,6 +100,12 @@ export interface Shape {
   intro: string;
   fields: Array<ShapeField>;
   options: Array<ShapeOption>;
+  choices?: Array<ShapeChoice>;
+  /**
+   * The maker measures the outside of the finished piece and thickness goes
+   * inwards, rather than measuring what it goes round.
+   */
+  measuresOutside?: boolean;
 }
 
 const SLOPE_HINT = 'Straight up from the base, not along the slope.';
@@ -94,6 +129,63 @@ const baseCircumference = (example: number): LengthField => ({
   example,
   edge: 'circumference',
 });
+
+const goresByFour = (noun: string): CountField => ({
+  ...goresField(noun),
+  min: 4,
+  step: 4,
+  hint: `A multiple of 4, so the gores mirror evenly. More make a rounder ${noun} with more seams.`,
+});
+
+const ovalSize = (
+  width: number,
+  depth: number,
+  heightHint: string,
+  height: number,
+): Array<LengthField> => [
+  {
+    kind: 'length',
+    key: 'width',
+    label: 'Width',
+    example: width,
+    edge: 'width',
+    hint: 'Side to side, across the widest part.',
+  },
+  {
+    kind: 'length',
+    key: 'depth',
+    label: 'Depth',
+    example: depth,
+    edge: 'depth',
+    hint: 'Front to back, across the widest part.',
+  },
+  {
+    kind: 'length',
+    key: 'height',
+    label: 'Height',
+    example: height,
+    edge: 'height',
+    hint: heightHint,
+  },
+];
+
+const seamAtChoice: ShapeChoice = {
+  key: 'seamAt',
+  label: 'At the front',
+  values: [
+    {
+      value: 'seam',
+      label: 'Seam',
+      hint: 'A seam runs down the middle of the front.',
+    },
+    {
+      value: 'gore',
+      label: 'Gore',
+      hint: 'A whole gore sits across the middle of the front.',
+    },
+  ],
+  example: 'seam',
+};
 
 const endsOption = (hint: string): ShapeOption => ({
   key: 'ends',
@@ -343,7 +435,7 @@ export const SHAPES: Array<Shape> = [
     category: 'domes',
     example: 'Helmet crown',
     intro:
-      'A rounded cap built from gores, the long pointed panels that meet at the top. Use it for helmet crowns, pauldrons and shield bosses. Measure around the head or form and how high the dome should rise.',
+      'A rounded cap built from gores, the long pointed panels that meet at the top. Use it for helmet crowns, pauldrons, shield bosses and knee cops. It starts as half a ball; set your own height for a low cap or a tall, egg-shaped dome.',
     fields: [
       {
         kind: 'length',
@@ -353,6 +445,7 @@ export const SHAPES: Array<Shape> = [
         example: 600,
         edge: 'circumference',
       },
+      goresField('dome'),
       {
         kind: 'length',
         key: 'height',
@@ -360,31 +453,40 @@ export const SHAPES: Array<Shape> = [
         example: 95,
         edge: 'height',
         hint: 'From the rim straight up to the top, not over the curve.',
+        when: 'setHeight',
+        radiusOf: 'circumference',
       },
-      goresField('dome'),
     ],
-    options: [],
-  },
-  {
-    slug: 'oval-dome',
-    name: 'Oval dome',
-    category: 'shaped-domes',
-    example: 'Shield boss',
-    intro:
-      'A dome with a taller, egg-shaped profile: a low one rolls over smoothly, a tall one turns into an egg. Built from gores, for shield bosses, egg-shaped helmets and rounded knee and elbow cops.',
-    fields: [
-      baseCircumference(450),
+    options: [
       {
-        kind: 'length',
-        key: 'height',
-        label: 'Height',
-        example: 45,
-        edge: 'height',
-        hint: 'From the rim straight up to the top. The sides always leave the rim straight up, so a low dome rolls over smoothly and a tall one is egg-shaped.',
+        key: 'setHeight',
+        label: 'Set the height',
+        hint: 'Off, the dome is half a ball: as tall as half its diameter.',
+        example: false,
+        // Links from before this option always carried their own height.
+        linkDefault: true,
       },
-      goresField('dome'),
     ],
-    options: [],
+    choices: [
+      {
+        key: 'profile',
+        label: 'Shape',
+        values: [
+          {
+            value: 'slice',
+            label: 'Slice',
+            hint: 'A slice off a ball: a low dome leans in at the rim, like a helmet crown.',
+          },
+          {
+            value: 'stretch',
+            label: 'Stretch',
+            hint: 'Half a ball stretched or squashed: the sides rise straight up from the rim, and a tall dome turns egg-shaped.',
+          },
+        ],
+        example: 'slice',
+        when: 'setHeight',
+      },
+    ],
   },
   {
     slug: 'pointed-dome',
@@ -428,6 +530,38 @@ export const SHAPES: Array<Shape> = [
     options: [],
   },
   {
+    slug: 'ellipsoid',
+    name: 'Ellipsoid',
+    category: 'domes',
+    example: 'Oval orb',
+    intro:
+      'A ball stretched or squashed three ways, so it can be oval from above as well as from the side. Built from gores, for oval orbs, gems, pods and, cut open, helmet shells and armour cups that are longer front to back. Measure the outside of the finished piece.',
+    fields: [
+      ...ovalSize(150, 200, 'Top to bottom of the whole ellipsoid.', 150),
+      {
+        kind: 'length',
+        key: 'cut',
+        label: 'Cut height',
+        example: 75,
+        edge: 'cut',
+        hint: 'How much to keep, from the top down. Half the height makes a dome.',
+        when: 'open',
+      },
+      goresByFour('ellipsoid'),
+    ],
+    options: [
+      {
+        key: 'open',
+        label: 'Cut it open',
+        hint: 'Keep only the top, for a helmet shell or a cup.',
+        example: false,
+      },
+      { ...endsOption('Adds a flat oval cap on the cut edge.'), when: 'open' },
+    ],
+    choices: [seamAtChoice],
+    measuresOutside: true,
+  },
+  {
     slug: 'capsule',
     name: 'Capsule',
     category: 'shaped-domes',
@@ -454,6 +588,26 @@ export const SHAPES: Array<Shape> = [
       goresField('capsule'),
     ],
     options: [],
+  },
+  {
+    slug: 'paraboloid-dish',
+    name: 'Paraboloid dish',
+    category: 'shaped-domes',
+    example: 'Breastplate cup',
+    intro:
+      'A deep, rounded bowl that narrows smoothly to its bottom, round or oval across the rim. Built from gores, for breastplate cups, dishes, nose cones and lamp shades. Measure the outside of the finished piece: across the rim both ways and how deep it is.',
+    fields: [
+      ...ovalSize(
+        160,
+        140,
+        'From the rim straight down to the bottom of the dish.',
+        70,
+      ),
+      goresByFour('dish'),
+    ],
+    options: [endsOption('Adds a flat oval cap across the rim.')],
+    choices: [seamAtChoice],
+    measuresOutside: true,
   },
   {
     slug: 'box',
@@ -673,6 +827,17 @@ export const getExampleDims = (shape: Shape) =>
 export const getExampleOptions = (shape: Shape) =>
   Object.fromEntries(shape.options.map(option => [option.key, option.example]));
 
+export const getExampleChoices = (shape: Shape) =>
+  Object.fromEntries(
+    (shape.choices ?? []).map(choice => [choice.key, choice.example]),
+  );
+
+/** Whether a field or choice is in use: always, or while its option is on. */
+export const isShown = (
+  item: { when?: string },
+  options: Record<string, boolean>,
+) => item.when === undefined || Boolean(options[item.when]);
+
 /** A length around a circle, which the maker can also give across. */
 export type RoundField = LengthField & { diameterLabel: string };
 
@@ -680,3 +845,44 @@ export const isRoundField = (field: ShapeField): field is RoundField =>
   field.kind === 'length' && field.diameterLabel !== undefined;
 
 export const hasRoundFields = (shape: Shape) => shape.fields.some(isRoundField);
+
+/** What a hidden field follows from the other measurements, in mm. */
+export const followedValue = (field: ShapeField, mm: Record<string, number>) =>
+  field.kind === 'length' && field.radiusOf
+    ? mm[field.radiusOf] / (2 * Math.PI)
+    : undefined;
+
+/**
+ * The measurements a shape is built from: what was read for each field in
+ * use, and for a hidden one the value it follows or else its example.
+ */
+export const resolveDims = (
+  shape: Shape,
+  read: Record<string, number>,
+  options: Record<string, boolean>,
+) => {
+  const examples = getExampleDims(shape);
+  return Object.fromEntries(
+    shape.fields.map(field => {
+      if (isShown(field, options)) return [field.key, read[field.key]];
+      const follows = followedValue(field, read);
+      if (follows !== undefined) return [field.key, follows];
+      return [field.key, examples[field.key]];
+    }),
+  );
+};
+
+/** The choices a shape is built with: the example for a hidden one. */
+export const resolveChoices = (
+  shape: Shape,
+  choices: Record<string, string>,
+  options: Record<string, boolean>,
+) =>
+  Object.fromEntries(
+    (shape.choices ?? []).map(choice => [
+      choice.key,
+      isShown(choice, options)
+        ? (choices[choice.key] ?? choice.example)
+        : choice.example,
+    ]),
+  );

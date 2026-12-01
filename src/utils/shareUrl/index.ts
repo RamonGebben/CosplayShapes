@@ -49,6 +49,7 @@ export const toSearch = (state: GeneratorState) => {
         : [key, state.dims[key]],
     ),
     ...shape.options.map(({ key }) => [key, flag(state.options[key])]),
+    ...(shape.choices ?? []).map(({ key }) => [key, state.choices[key]]),
     ['material', state.material],
     ...TEXT_KEYS.map(key => [key, state[key]]),
     ...FLAG_KEYS.map(key => [key, flag(state[key])]),
@@ -87,7 +88,24 @@ export const stateFromSearch = (
     value: T | undefined,
     action: (value: T) => GeneratorAction,
   ) => (value === undefined ? [] : [action(value)]);
+  // Options first: turning one on fills in the fields it shows, which the
+  // link's own values then replace.
   const actions: Array<GeneratorAction> = [
+    // An option the link predates takes the value links had before it.
+    ...shape.options.flatMap(({ key, linkDefault }) =>
+      when(parseFlag(get(key)) ?? linkDefault, value => ({
+        type: 'option',
+        key,
+        value,
+      })),
+    ),
+    ...(shape.choices ?? []).flatMap(({ key, values }) =>
+      when(values.find(item => item.value === get(key))?.value, value => ({
+        type: 'choice',
+        key,
+        value,
+      })),
+    ),
     ...shape.fields.flatMap(field => {
       const { key } = field;
       const across = get(`${key}${DIAMETER_SUFFIX}`);
@@ -95,9 +113,6 @@ export const stateFromSearch = (
         return [{ type: 'diameter', key, value: across } as const];
       return when(get(key), value => ({ type: 'dim', key, value }));
     }),
-    ...shape.options.flatMap(({ key }) =>
-      when(parseFlag(get(key)), value => ({ type: 'option', key, value })),
-    ),
     ...TEXT_KEYS.flatMap(type => when(get(type), value => ({ type, value }))),
     ...FLAG_KEYS.flatMap(type =>
       when(parseFlag(get(type)), value => ({ type, value })),

@@ -15,6 +15,11 @@ export interface FieldRowProps {
   hint?: string;
   /** Leaves off the rule below, so this row reads as one with the next. */
   joined?: boolean;
+  /**
+   * For a control that can't take a label, such as a group of buttons: the
+   * label is plain text, which the control names itself after.
+   */
+  group?: boolean;
   children: ReactNode;
 }
 
@@ -33,13 +38,20 @@ export const FieldRow = ({
   error,
   hint,
   joined = false,
+  group = false,
   children,
 }: FieldRowProps) => (
   <Row $wide={unit === undefined} $joined={joined}>
-    <Label htmlFor={id}>
-      {label}
-      {unitName && <VisuallyHidden> in {unitName}</VisuallyHidden>}
-    </Label>
+    {group ? (
+      <Label as="span" id={`${id}-label`}>
+        {label}
+      </Label>
+    ) : (
+      <Label htmlFor={id}>
+        {label}
+        {unitName && <VisuallyHidden> in {unitName}</VisuallyHidden>}
+      </Label>
+    )}
     {children}
     {unit !== undefined && <Unit aria-hidden="true">{unit}</Unit>}
     {hint && !error && (

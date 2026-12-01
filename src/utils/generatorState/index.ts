@@ -8,10 +8,15 @@ import {
 } from '~/utils/materials';
 import type { BuildInput } from '~/utils/pattern';
 import {
+  getExampleChoices,
   getExampleDims,
   getExampleOptions,
   getShape,
   isRoundField,
+  followedValue,
+  isShown,
+  resolveChoices,
+  resolveDims,
   type RoundMeasure,
   type ShapeSlug,
 } from '~/utils/shapes';
@@ -34,6 +39,7 @@ export interface GeneratorState {
   /** Which of a round field's pair was typed last, so the pattern is built from it. */
   measuredBy: Record<string, RoundMeasure>;
   options: Record<string, boolean>;
+  choices: Record<string, string>;
   material: MaterialId;
   /** Always in mm: foam and Worbla are sold by the millimetre everywhere. */
   thickness: string;
@@ -49,6 +55,7 @@ export type GeneratorAction =
   | { type: 'dim'; key: string; value: string }
   | { type: 'diameter'; key: string; value: string }
   | { type: 'option'; key: string; value: boolean }
+  | { type: 'choice'; key: string; value: string }
   | { type: 'material'; material: MaterialId }
   | { type: 'thickness'; value: string }
   | { type: 'compensate'; value: boolean }
@@ -160,6 +167,7 @@ export const initialState = (
     ),
     measuredBy: {},
     options: getExampleOptions(shape),
+    choices: getExampleChoices(shape),
     material: material.id,
     thickness: formatThickness(material.thicknessMm),
     compensate: material.compensate,
@@ -178,6 +186,32 @@ const convertDims = (state: GeneratorState, unit: Unit) => {
         ? state.dims[field.key]
         : inUnit(state.dims[field.key], state.unit, unit),
     ]),
+  );
+};
+
+/** Every length field in mm, NaN where it doesn't read. */
+const lengthsInMm = (state: GeneratorState) =>
+  Object.fromEntries(
+    getShape(state.slug)
+      .fields.filter(field => field.kind === 'length')
+      .map(field => [field.key, typedLength(state, field.key) ?? Number.NaN]),
+  );
+
+/**
+ * The fields an option shows that follow the other measurements while it's
+ * off, filled in from them so turning it on starts where the shape was.
+ */
+const derivedDims = (state: GeneratorState, option: string) => {
+  const mm = lengthsInMm(state);
+  return Object.fromEntries(
+    getShape(state.slug)
+      .fields.filter(field => field.when === option)
+      .flatMap(field => {
+        const value = followedValue(field, mm);
+        return value !== undefined && Number.isFinite(value)
+          ? [[field.key, toInputValue(value, state.unit)]]
+          : [];
+      }),
   );
 };
 
@@ -228,6 +262,14 @@ export const generatorReducer = (
       return {
         ...state,
         options: { ...state.options, [action.key]: action.value },
+        ...(action.value && {
+          dims: { ...state.dims, ...derivedDims(state, action.key) },
+        }),
+      };
+    case 'choice':
+      return {
+        ...state,
+        choices: { ...state.choices, [action.key]: action.value },
       };
     case 'material': {
       const material = getMaterial(action.material);
@@ -270,7 +312,8 @@ export const toBuildInput = (
 ): { input: BuildInput; errors: FieldErrors } => {
   const shape = getShape(state.slug);
   const material = getMaterial(state.material);
-  const dimErrors = shape.fields
+  const shown = shape.fields.filter(field => isShown(field, state.options));
+  const dimErrors = shown
     .filter(field =>
       field.kind === 'count'
         ? parseInput(state.dims[field.key]) === undefined
@@ -296,17 +339,21 @@ export const toBuildInput = (
           ] as const,
         ]),
   ];
+  const read = Object.fromEntries(
+    shape.fields.map(field => [
+      field.key,
+      (field.kind === 'count'
+        ? parseInput(state.dims[field.key])
+        : typedLength(state, field.key)) ?? Number.NaN,
+    ]),
+  );
+  const dims = resolveDims(shape, read, state.options);
+  const choices = resolveChoices(shape, state.choices, state.options);
   return {
     input: {
-      dims: Object.fromEntries(
-        shape.fields.map(field => [
-          field.key,
-          (field.kind === 'count'
-            ? parseInput(state.dims[field.key])
-            : typedLength(state, field.key)) ?? Number.NaN,
-        ]),
-      ),
+      dims,
       options: state.options,
+      choices,
       material,
       thicknessMm: state.compensate ? (thickness ?? 0) : 0,
       seamMm: state.seam ? Math.min(seamMm ?? 0, SEAM_RANGE_MM.max) : 0,

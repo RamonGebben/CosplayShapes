@@ -49,6 +49,17 @@ export type ModelSpec =
       lines: Array<ModelLine>;
     }
   | {
+      /**
+       * A smooth surface as rings of points, each ring the same length and
+       * running so its faces wind outwards.
+       */
+      kind: 'surface';
+      rows: Array<Array<readonly [number, number, number]>>;
+      /** Close the last ring with a flat cap. */
+      capped: boolean;
+      lines: Array<ModelLine>;
+    }
+  | {
       kind: 'solid';
       vertices: Array<readonly [number, number, number]>;
       faces: Array<Array<number>>;
@@ -66,6 +77,8 @@ export interface Pattern {
 export interface BuildInput {
   dims: Record<string, number>;
   options: Record<string, boolean>;
+  /** Picks between a shape's ways of doing something, keyed like options. */
+  choices?: Record<string, string>;
   material: Material;
   /** Material thickness to compensate for, 0 when compensation is off. */
   thicknessMm: number;

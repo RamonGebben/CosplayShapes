@@ -67,12 +67,14 @@ const SHAPE_SEO: Record<ShapeSlug, ShapeSeo> = {
     ],
   },
   dome: {
-    uses: 'helmet crowns and pauldrons',
-    keywords: ['dome pattern', 'gore pattern', 'helmet dome template'],
-  },
-  'oval-dome': {
-    uses: 'shield bosses and egg-shaped helmets',
-    keywords: ['oval dome pattern', 'shield boss template', 'ellipsoid gores'],
+    uses: 'helmet crowns, pauldrons and shield bosses',
+    keywords: [
+      'dome pattern',
+      'gore pattern',
+      'helmet dome template',
+      'oval dome pattern',
+      'shield boss template',
+    ],
   },
   'pointed-dome': {
     uses: 'pointed helmets and spires',
@@ -86,9 +88,28 @@ const SHAPE_SEO: Record<ShapeSlug, ShapeSeo> = {
     uses: 'orbs and balls',
     keywords: ['sphere pattern', 'sphere gore template', 'orb pattern'],
   },
+  ellipsoid: {
+    uses: 'oval orbs, gems and helmet shells',
+    keywords: [
+      'ellipsoid pattern',
+      'ellipsoid gore template',
+      'oval helmet template',
+      'oval orb pattern',
+    ],
+  },
   capsule: {
     uses: 'vials, power cells and canisters',
     keywords: ['capsule pattern', 'pill shape template', 'power cell pattern'],
+  },
+  'paraboloid-dish': {
+    uses: 'cups, bowls and nose cones',
+    keywords: [
+      'paraboloid pattern',
+      'elliptic paraboloid template',
+      'oval bowl pattern',
+      'breastplate cup pattern',
+      'nose cone template',
+    ],
   },
   box: {
     uses: 'pouches, plates and props',
