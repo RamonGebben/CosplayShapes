@@ -51,13 +51,13 @@ const meridian = (
 /** Round end caps. Foam caps sit inside the wall, so they keep the inside size. */
 export const caps = (
   input: BuildInput,
-  radii: Array<{ radius: number; key: string; name: string }>,
+  radii: Array<{ radius: number; key: string; name: string; join: number }>,
   firstIndex: number,
 ): Array<Piece> => {
   const insideCap = input.material.join === 'butt';
   const merged = radii.length === 2 && radii[0].radius === radii[1].radius;
   const list = merged ? [{ ...radii[0], name: 'End cap' }] : radii;
-  return list.map(({ radius, key, name }, index) => {
+  return list.map(({ radius, key, name, join }, index) => {
     const capRadius = insideCap ? radius : radius + input.thicknessMm / 2;
     const outline = arc(capRadius, 0, TAU, arcSamples(capRadius, TAU)).slice(
       0,
@@ -68,7 +68,7 @@ export const caps = (
       name,
       cut: merged ? 2 : 1,
       outline,
-      edges: [{ keys: [key], points: [...outline, outline[0]] }],
+      edges: [{ keys: [key], points: [...outline, outline[0]], join }],
       notches: [0, 0.25, 0.5, 0.75].map(at =>
         notchAlong([...outline, outline[0]], at, outline),
       ),
@@ -107,19 +107,34 @@ export const cylinder = (input: BuildInput): BuildResult => {
           .map(index => top.length + index),
       ]
     : [];
+  // Both ends are the same size, so one cap shape, cut twice, closes them.
+  const endJoin = ends ? { join: 2 } : {};
   const wrap = makePiece({
     id: 'A',
     name: 'Wrap',
     cut: 1,
     outline,
     edges: [
-      { keys: ['circumference'], points: [top[0], top[top.length - 1]] },
+      {
+        keys: ['circumference'],
+        points: [top[0], top[top.length - 1]],
+        ...endJoin,
+      },
       {
         keys: ['circumference'],
         points: [bottom[0], bottom[bottom.length - 1]],
+        ...endJoin,
       },
-      { keys: ['height', 'seam'], points: [top[top.length - 1], bottom[0]] },
-      { keys: ['height', 'seam'], points: [bottom[bottom.length - 1], top[0]] },
+      {
+        keys: ['height', 'seam'],
+        points: [top[top.length - 1], bottom[0]],
+        join: 1,
+      },
+      {
+        keys: ['height', 'seam'],
+        points: [bottom[bottom.length - 1], top[0]],
+        join: 1,
+      },
     ],
     notches: QUARTERS.flatMap(at => [
       notch(top[0], top[top.length - 1], at, outline),
@@ -143,8 +158,13 @@ export const cylinder = (input: BuildInput): BuildResult => {
           ? caps(
               input,
               [
-                { radius, key: 'circumference', name: 'Top cap' },
-                { radius, key: 'circumference', name: 'Bottom cap' },
+                { radius, key: 'circumference', name: 'Top cap', join: 2 },
+                {
+                  radius,
+                  key: 'circumference',
+                  name: 'Bottom cap',
+                  join: 2,
+                },
               ],
               1,
             )
@@ -208,12 +228,17 @@ export const cone = (input: BuildInput): BuildResult => {
     cut: 1,
     outline,
     edges: [
-      { keys: ['circumference'], points: outerArc },
+      {
+        keys: ['circumference'],
+        points: outerArc,
+        ...(ends ? { join: 2 } : {}),
+      },
       {
         keys: ['height', 'seam'],
         points: [outerArc[outerArc.length - 1], [0, 0]],
+        join: 1,
       },
-      { keys: ['height', 'seam'], points: [[0, 0], outerArc[0]] },
+      { keys: ['height', 'seam'], points: [[0, 0], outerArc[0]], join: 1 },
     ],
     notches: QUARTERS.map(at => notchAlong(outerArc, at, outline)),
     tabs: isTabbed(input) ? [outerArc.length - 1] : [],
@@ -230,7 +255,11 @@ export const cone = (input: BuildInput): BuildResult => {
       pieces: [
         wall,
         ...(ends
-          ? caps(input, [{ radius, key: 'circumference', name: 'Base' }], 1)
+          ? caps(
+              input,
+              [{ radius, key: 'circumference', name: 'Base', join: 2 }],
+              1,
+            )
           : []),
       ],
       facts: [
@@ -285,21 +314,32 @@ export const truncatedCone = (input: BuildInput): BuildResult => {
   const wideKey = wideIsBottom ? 'bottom' : 'top';
   const narrowKey = wideIsBottom ? 'top' : 'bottom';
   const ends = Boolean(input.options.ends);
+  const joinOf: Record<string, number> = { top: 2, bottom: 3 };
   const wall = makePiece({
     id: 'A',
     name: 'Wall',
     cut: 1,
     outline,
     edges: [
-      { keys: [wideKey], points: outerArc },
-      { keys: [narrowKey], points: innerArc },
+      {
+        keys: [wideKey],
+        points: outerArc,
+        ...(ends ? { join: joinOf[wideKey] } : {}),
+      },
+      {
+        keys: [narrowKey],
+        points: innerArc,
+        ...(ends ? { join: joinOf[narrowKey] } : {}),
+      },
       {
         keys: ['height', 'seam'],
         points: [outerArc[outerArc.length - 1], innerArc[0]],
+        join: 1,
       },
       {
         keys: ['height', 'seam'],
         points: [innerArc[innerArc.length - 1], outerArc[0]],
+        join: 1,
       },
     ],
     notches: QUARTERS.flatMap(at => [
@@ -319,8 +359,13 @@ export const truncatedCone = (input: BuildInput): BuildResult => {
           ? caps(
               input,
               [
-                { radius: topRadius, key: 'top', name: 'Top cap' },
-                { radius: bottomRadius, key: 'bottom', name: 'Bottom cap' },
+                { radius: topRadius, key: 'top', name: 'Top cap', join: 2 },
+                {
+                  radius: bottomRadius,
+                  key: 'bottom',
+                  name: 'Bottom cap',
+                  join: 3,
+                },
               ],
               1,
             )
@@ -401,8 +446,9 @@ const goredPattern = (
     cut: gores,
     outline,
     edges: [
-      { keys: sideKeys, points: right },
-      { keys: sideKeys, points: left },
+      // Every gore's seams join the next gore's.
+      { keys: sideKeys, points: right, join: 1 },
+      { keys: sideKeys, points: left, join: 1 },
       ...(rimKey
         ? [{ keys: [rimKey], points: [right[right.length - 1], left[0]] }]
         : []),
@@ -455,7 +501,8 @@ const segmentJoins = (segments: Array<ProfileSegment>) =>
 
 const QUARTER = Math.PI / 2;
 
-export const dome = (input: BuildInput): BuildResult => {
+/** A slice off the top of a ball, as low or tall as the height makes it. */
+const sliceDome = (input: BuildInput): BuildResult => {
   const { circumference, height, gores } = input.dims;
   const baseRadius = radiusOf(circumference);
   const sphereRadius = (baseRadius ** 2 + height ** 2) / (2 * height);
@@ -478,11 +525,13 @@ export const dome = (input: BuildInput): BuildResult => {
       { label: 'Gore length', lengths: [length] },
       { label: 'Widest point', lengths: [widest] },
       { label: 'Width at the base', lengths: [right[right.length - 1][0] * 2] },
+      { label: 'Height', lengths: [height] },
     ],
   });
 };
 
-export const ovalDome = (input: BuildInput): BuildResult => {
+/** Half a ball stretched or squashed upwards: the sides leave the rim straight up. */
+const stretchDome = (input: BuildInput): BuildResult => {
   const { circumference, height, gores } = input.dims;
   const baseRadius = radiusOf(circumference);
   return goredPattern(input, {
@@ -494,9 +543,13 @@ export const ovalDome = (input: BuildInput): BuildResult => {
       { label: 'Gore length', lengths: [length] },
       { label: 'Width at the base', lengths: [widest] },
       { label: 'Diameter', lengths: [baseRadius * 2] },
+      { label: 'Height', lengths: [height] },
     ],
   });
 };
+
+export const dome = (input: BuildInput): BuildResult =>
+  input.choices?.profile === 'stretch' ? stretchDome(input) : sliceDome(input);
 
 export const pointedDome = (input: BuildInput): BuildResult => {
   const { circumference, height, gores } = input.dims;
@@ -506,7 +559,7 @@ export const pointedDome = (input: BuildInput): BuildResult => {
       ok: false,
       field: 'height',
       message:
-        'A pointed dome is at least half as tall as it is wide. For a lower dome use the Oval dome.',
+        'A pointed dome is at least half as tall as it is wide. For a lower dome use the Dome and set its height.',
     };
   // A tangent ogive: one arc that leaves the rim straight up and meets the
   // axis in a point.

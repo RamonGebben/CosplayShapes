@@ -13,14 +13,14 @@ import type {
 } from '~/utils/generatorState';
 import { MATERIALS, getMaterial, type MaterialId } from '~/utils/materials';
 import type { Fact } from '~/utils/pattern';
-import { hasRoundFields, isRoundField, type Shape } from '~/utils/shapes';
+import { hasRoundFields, type Shape } from '~/utils/shapes';
 import type { Unit } from '~/utils/units';
 import { Column } from './components/Column';
 import { Intro } from './components/Intro';
 import { MeasureHelp } from './components/MeasureHelp';
 import { Readout } from './components/Readout';
-import { RoundPair } from './components/RoundPair';
 import { Section } from './components/Section';
+import { SizeControls } from './components/SizeControls';
 
 const UNIT_NAMES: Record<Unit, string> = {
   cm: 'centimetres',
@@ -70,64 +70,14 @@ export const SettingsForm = ({
       />
       <Section title="Size" aside={`Example: ${shape.example.toLowerCase()}`}>
         {hasRoundFields(shape) && <MeasureHelp />}
-        {shape.fields.map(item => {
-          if (isRoundField(item))
-            return (
-              <RoundPair
-                key={item.key}
-                field={item}
-                state={state}
-                errors={errors}
-                dispatch={dispatch}
-                unitName={UNIT_NAMES[state.unit]}
-                onFocus={() => onEdge(item.edge)}
-              />
-            );
-          return (
-            <FieldRow
-              key={item.key}
-              id={`field-${item.key}`}
-              label={item.label}
-              unit={item.kind === 'length' ? state.unit : (item.unit ?? '')}
-              unitName={
-                item.kind === 'length' ? UNIT_NAMES[state.unit] : item.unitName
-              }
-              error={errors[item.key]}
-              hint={item.hint}
-            >
-              <Input
-                {...field(item.key)}
-                aria-describedby={describedBy(
-                  `field-${item.key}`,
-                  errors[item.key],
-                  item.hint,
-                )}
-                inputMode={item.kind === 'count' ? 'numeric' : 'decimal'}
-                autoComplete="off"
-                value={state.dims[item.key]}
-                onFocus={() => onEdge(item.edge)}
-                onChange={event =>
-                  dispatch({
-                    type: 'dim',
-                    key: item.key,
-                    value: event.target.value,
-                  })
-                }
-              />
-            </FieldRow>
-          );
-        })}
-        {shape.options.map(option => (
-          <ToggleField
-            key={option.key}
-            label={option.label}
-            hint={option.hint}
-            checked={Boolean(state.options[option.key])}
-            onChange={value =>
-              dispatch({ type: 'option', key: option.key, value })
-            }
-          />
-        ))}
+        <SizeControls
+          shape={shape}
+          state={state}
+          errors={errors}
+          dispatch={dispatch}
+          unitName={UNIT_NAMES[state.unit]}
+          onEdge={onEdge}
+        />
       </Section>
       <Section title="Material" aside={material.name}>
         <FieldRow id="field-material" label="Material">
@@ -167,7 +117,11 @@ export const SettingsForm = ({
         </FieldRow>
         <ToggleField
           label="Compensate for thickness"
-          hint="Measure the body or form it goes around. The pattern is drawn at the middle of the material so it still fits."
+          hint={
+            shape.measuresOutside
+              ? 'Measure the outside of the finished piece. The material goes inside those sizes and the pattern is drawn at its middle.'
+              : 'Measure the body or form it goes around. The pattern is drawn at the middle of the material so it still fits.'
+          }
           checked={state.compensate}
           onChange={value => dispatch({ type: 'compensate', value })}
         />

@@ -47,7 +47,96 @@ const celRamp = () => {
 const toVector = ([x, y, z]: readonly [number, number, number]) =>
   new THREE.Vector3(x, y, z);
 
-const bodyGeometry = (model: ModelSpec) => {
+/** A grid of rings, stitched round and down, with smooth shading. */
+const POLE_MM = 1e-6;
+
+/** Whether a ring has shrunk to a single point: a pole. */
+const isPole = (row: Array<readonly [number, number, number]>) =>
+  row.every(
+    point =>
+      Math.hypot(
+        point[0] - row[0][0],
+        point[1] - row[0][1],
+        point[2] - row[0][2],
+      ) < POLE_MM,
+  );
+
+/**
+ * Gives every copy of a pole's point one normal, the average of theirs, so
+ * the tip shades as one point rather than a star of slivers.
+ */
+const smoothPole = (
+  normals: THREE.BufferAttribute,
+  from: number,
+  count: number,
+) => {
+  const sum = Array.from({ length: count }, (_, index) =>
+    new THREE.Vector3().fromBufferAttribute(normals, from + index),
+  )
+    .reduce((total, normal) => total.add(normal), new THREE.Vector3())
+    .normalize();
+  Array.from({ length: count }, (_, index) =>
+    normals.setXYZ(from + index, sum.x, sum.y, sum.z),
+  );
+};
+
+/**
+ * A grid of rings, stitched round and down, with smooth shading. A flat cap
+ * gets its own copy of the rim so the edge between them stays crisp.
+ */
+const surfaceGeometry = (
+  rows: Array<Array<readonly [number, number, number]>>,
+  capped: boolean,
+) => {
+  const around = rows[0].length;
+  const last = rows[rows.length - 1];
+  const centre = last
+    .reduce((sum, point) => sum.add(toVector(point)), new THREE.Vector3())
+    .divideScalar(around);
+  const positions = [
+    ...rows.flatMap(row => row.flatMap(point => [...point])),
+    ...(capped
+      ? [...last.flatMap(point => [...point]), centre.x, centre.y, centre.z]
+      : []),
+  ];
+  const at = (row: number, index: number) => row * around + (index % around);
+  const quads = rows
+    .slice(1)
+    .flatMap((_, row) =>
+      Array.from({ length: around }, (__, index) => [
+        at(row, index),
+        at(row, index + 1),
+        at(row + 1, index),
+        at(row, index + 1),
+        at(row + 1, index + 1),
+        at(row + 1, index),
+      ]).flat(),
+    );
+  const capRim = rows.length;
+  const middle = (rows.length + 1) * around;
+  const cap = capped
+    ? Array.from({ length: around }, (_, index) => [
+        at(capRim, index),
+        at(capRim, index + 1),
+        middle,
+      ]).flat()
+    : [];
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setIndex([...quads, ...cap]);
+  geometry.computeVertexNormals();
+  const normals = geometry.getAttribute('normal') as THREE.BufferAttribute;
+  if (isPole(rows[0])) smoothPole(normals, 0, around);
+  if (isPole(last)) smoothPole(normals, at(rows.length - 1, 0), around);
+  return geometry;
+};
+
+export const bodyGeometry = (model: ModelSpec) => {
+  if (model.kind === 'surface')
+    return surfaceGeometry(model.rows, model.capped);
   if (model.kind === 'lathe')
     return new THREE.LatheGeometry(
       model.profile.map(

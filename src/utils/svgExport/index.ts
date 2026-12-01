@@ -1,3 +1,4 @@
+import { cutText } from '~/utils/assembly';
 import type { Layout } from '~/utils/layout';
 import type { Piece, Polyline } from '~/utils/pattern';
 
@@ -24,7 +25,7 @@ export const pieceLabel = (
   materialLabel: string,
 ): PieceLabel => ({
   title: `${piece.id} · ${piece.name}`,
-  detail: `Cut ${piece.cut} · ${materialLabel}`,
+  detail: `${cutText(piece)} · ${materialLabel}`,
 });
 
 const escapeXml = (text: string) =>

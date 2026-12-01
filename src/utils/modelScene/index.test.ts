@@ -1,4 +1,9 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { getMaterial } from '~/utils/materials';
+import { buildPattern } from '~/utils/pattern';
+import { getExampleDims, getShape } from '~/utils/shapes';
+import { bodyGeometry } from '.';
 import { boxCorners, fitDistance } from './fit';
 import { INITIAL_ROTATION, rotateByDrag, rotateByKey } from './rotation';
 
@@ -36,4 +41,42 @@ describe('fitDistance', () => {
       expect(Math.abs(x) / (distance - z)).toBeLessThanOrEqual(tan + 1e-9);
     });
   });
+});
+
+describe('bodyGeometry', () => {
+  it.each(['ellipsoid', 'paraboloid-dish'] as const)(
+    'turns the %s surface outwards',
+    slug => {
+      const shape = getShape(slug);
+      const result = buildPattern(slug, {
+        dims: getExampleDims(shape),
+        options: { ends: true },
+        material: getMaterial('eva'),
+        thicknessMm: 0,
+        seamMm: 0,
+      });
+      if (!result.ok) throw new Error(result.message);
+      const geometry = bodyGeometry(result.pattern.model);
+      geometry.computeBoundingBox();
+      const centre = geometry.boundingBox!.getCenter(new THREE.Vector3());
+      const position = geometry.getAttribute('position');
+      const normal = geometry.getAttribute('normal');
+      const outwards = Array.from({ length: position.count }, (_, index) => {
+        const out = new THREE.Vector3(
+          position.getX(index),
+          position.getY(index),
+          position.getZ(index),
+        ).sub(centre);
+        return (
+          out.x * normal.getX(index) +
+            out.y * normal.getY(index) +
+            out.z * normal.getZ(index) >=
+          0
+        );
+      });
+      expect(outwards.filter(Boolean).length / outwards.length).toBeGreaterThan(
+        0.95,
+      );
+    },
+  );
 });

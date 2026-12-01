@@ -93,7 +93,12 @@ describe('toBuildInput', () => {
   it('reads lengths as mm and counts as they are', () => {
     const { input, errors } = toBuildInput(initialState('dome'));
     expect(errors).toEqual({});
-    expect(input.dims).toEqual({ circumference: 600, height: 95, gores: 8 });
+    // Until the maker sets it, a dome's height follows its base.
+    expect(input.dims).toEqual({
+      circumference: 600,
+      height: 600 / (2 * Math.PI),
+      gores: 8,
+    });
     expect(input.thicknessMm).toBe(6);
   });
 

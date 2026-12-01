@@ -11,6 +11,15 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // Oval dome became the Dome's stretch shape. Printed patterns carry QR
+  // codes to the old page, so it moves for good and keeps its query.
+  redirects: async () => [
+    {
+      source: '/oval-dome',
+      destination: '/dome?profile=stretch',
+      permanent: true,
+    },
+  ],
 };
 
 export default nextConfig;

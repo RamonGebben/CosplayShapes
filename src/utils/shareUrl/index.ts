@@ -7,7 +7,12 @@ import {
   type GeneratorState,
 } from '~/utils/generatorState';
 import { SITE, shapePath } from '~/utils/seo';
-import { getShape, isRoundField, type ShapeSlug } from '~/utils/shapes';
+import {
+  getShape,
+  isRoundField,
+  resolveOptions,
+  type ShapeSlug,
+} from '~/utils/shapes';
 
 /**
  * Bumped only when a key changes meaning, so links on printed patterns can be
@@ -48,7 +53,10 @@ export const toSearch = (state: GeneratorState) => {
         ? [`${key}${DIAMETER_SUFFIX}`, state.diameters[key]]
         : [key, state.dims[key]],
     ),
-    ...shape.options.map(({ key }) => [key, flag(state.options[key])]),
+    ...Object.entries(resolveOptions(shape, state.options)).map(
+      ([key, value]) => [key, flag(value)],
+    ),
+    ...(shape.choices ?? []).map(({ key }) => [key, state.choices[key]]),
     ['material', state.material],
     ...TEXT_KEYS.map(key => [key, state[key]]),
     ...FLAG_KEYS.map(key => [key, flag(state[key])]),
@@ -87,6 +95,8 @@ export const stateFromSearch = (
     value: T | undefined,
     action: (value: T) => GeneratorAction,
   ) => (value === undefined ? [] : [action(value)]);
+  // Measurements first, so an option the link turns on fills in any field it
+  // shows from the link's own sizes, and never over one the link sets.
   const actions: Array<GeneratorAction> = [
     ...shape.fields.flatMap(field => {
       const { key } = field;
@@ -95,8 +105,20 @@ export const stateFromSearch = (
         return [{ type: 'diameter', key, value: across } as const];
       return when(get(key), value => ({ type: 'dim', key, value }));
     }),
-    ...shape.options.flatMap(({ key }) =>
-      when(parseFlag(get(key)), value => ({ type: 'option', key, value })),
+    // An option the link predates takes the value links had before it.
+    ...shape.options.flatMap(({ key, linkDefault }) =>
+      when(parseFlag(get(key)) ?? linkDefault, value => ({
+        type: 'option',
+        key,
+        value,
+      })),
+    ),
+    ...(shape.choices ?? []).flatMap(({ key, values }) =>
+      when(values.find(item => item.value === get(key))?.value, value => ({
+        type: 'choice',
+        key,
+        value,
+      })),
     ),
     ...TEXT_KEYS.flatMap(type => when(get(type), value => ({ type, value }))),
     ...FLAG_KEYS.flatMap(type =>

@@ -1,15 +1,15 @@
-import { getShape, type ShapeSlug } from '~/utils/shapes';
+import { getShape, isShown, type ShapeSlug } from '~/utils/shapes';
 import { box, prism, pyramid, taperedPrism } from './flat';
 import {
   capsule,
   cone,
   cylinder,
   dome,
-  ovalDome,
   pointedDome,
   sphere,
   truncatedCone,
 } from './round';
+import { ellipsoid, paraboloidDish } from './ovalShapes';
 import { angledCylinder, curvedHorn, elbow } from './tube';
 import type { BuildInput, BuildResult } from './types';
 
@@ -35,10 +35,11 @@ const BUILDERS: Record<ShapeSlug, (input: BuildInput) => BuildResult> = {
   cone,
   'truncated-cone': truncatedCone,
   dome,
-  'oval-dome': ovalDome,
   'pointed-dome': pointedDome,
   sphere,
+  ellipsoid,
   capsule,
+  'paraboloid-dish': paraboloidDish,
   box,
   pyramid,
   prism,
@@ -50,10 +51,11 @@ export const MAX_LENGTH_MM = 5000;
 
 const GORED: Array<ShapeSlug> = [
   'dome',
-  'oval-dome',
   'pointed-dome',
   'sphere',
+  'ellipsoid',
   'capsule',
+  'paraboloid-dish',
 ];
 
 const GORE_NOTE =
@@ -63,6 +65,7 @@ const GORE_NOTE =
 const validate = (slug: ShapeSlug, input: BuildInput) => {
   const shape = getShape(slug);
   return shape.fields
+    .filter(field => isShown(field, input.options))
     .map(field => {
       const value = input.dims[field.key];
       if (!Number.isFinite(value))
@@ -75,6 +78,11 @@ const validate = (slug: ShapeSlug, input: BuildInput) => {
           return {
             field: field.key,
             message: `Use a whole number from ${field.min} to ${field.max}.`,
+          };
+        if (field.step && value % field.step !== 0)
+          return {
+            field: field.key,
+            message: `Use a multiple of ${field.step}, such as ${Math.max(field.min, Math.round(value / field.step) * field.step)}.`,
           };
         return undefined;
       }

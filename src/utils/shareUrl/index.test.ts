@@ -3,6 +3,7 @@ import {
   generatorReducer,
   initialState,
   toBuildInput,
+  type GeneratorAction,
 } from '~/utils/generatorState';
 import { SHAPES, isRoundField } from '~/utils/shapes';
 import { hasSettings, shareUrl, stateFromSearch, toSearch } from '.';
@@ -97,6 +98,85 @@ describe('stateFromSearch', () => {
       }),
     );
     expect(state).toEqual(initialState('cylinder'));
+  });
+});
+
+describe('dome links from before the height could follow the base', () => {
+  const old = new URLSearchParams(
+    'v=1&unit=cm&circumference=60&height=4&gores=8&material=eva&thickness=6&compensate=1&seam=0&seamAmount=1&paper=a4',
+  );
+
+  it('keep their own height, as a slice of a ball', () => {
+    const state = stateFromSearch('dome', old);
+    expect(state.options.setHeight).toBe(true);
+    expect(state.dims.height).toBe('4');
+    const { input } = toBuildInput(state);
+    expect(input.dims.height).toBeCloseTo(40, 9);
+    expect(input.choices).toEqual({ profile: 'slice' });
+  });
+
+  it('open an old oval dome link stretched, as the redirect asks', () => {
+    const redirected = new URLSearchParams(old);
+    redirected.set('profile', 'stretch');
+    const { input } = toBuildInput(stateFromSearch('dome', redirected));
+    expect(input.choices).toEqual({ profile: 'stretch' });
+    expect(input.dims.height).toBeCloseTo(40, 9);
+  });
+
+  it('start a clean dome as half a ball that follows the base', () => {
+    const { input } = toBuildInput(initialState('dome'));
+    expect(input.dims.height).toBeCloseTo(600 / (2 * Math.PI), 9);
+  });
+
+  it('start the height where the dome was when the maker sets it', () => {
+    const wider = generatorReducer(initialState('dome'), {
+      type: 'dim',
+      key: 'circumference',
+      value: '80',
+    });
+    const set = generatorReducer(wider, {
+      type: 'option',
+      key: 'setHeight',
+      value: true,
+    });
+    expect(set.dims.height).toBe('12.7');
+  });
+});
+
+describe('fields an option reveals', () => {
+  it('keep what was typed when the option goes off and on again', () => {
+    const toggle = (value: boolean) =>
+      ({ type: 'option', key: 'setHeight', value }) as const;
+    const state = [
+      toggle(true),
+      { type: 'dim', key: 'height', value: '12' } as const,
+      toggle(false),
+      toggle(true),
+    ].reduce(generatorReducer, initialState('dome'));
+    expect(state.dims.height).toBe('12');
+  });
+
+  it('follow the link’s own measurements when the link leaves them out', () => {
+    const state = stateFromSearch(
+      'dome',
+      new URLSearchParams('v=1&unit=cm&circumference=100&setHeight=1'),
+    );
+    expect(state.dims.height).toBe('15.9');
+  });
+
+  it('are off, and written off, while the option above them is', () => {
+    const state = [
+      { type: 'option', key: 'open', value: true },
+      { type: 'option', key: 'ends', value: true },
+      { type: 'option', key: 'open', value: false },
+    ]
+      .map(action => action as GeneratorAction)
+      .reduce(generatorReducer, initialState('ellipsoid'));
+    expect(toBuildInput(state).input.options).toEqual({
+      open: false,
+      ends: false,
+    });
+    expect(parse(toSearch(state)).ends).toBe('0');
   });
 });
 
