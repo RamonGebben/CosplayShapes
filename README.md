@@ -69,7 +69,7 @@ Contributions, bug reports, and pattern ideas are greatly appreciated!
 
 ## ☕ Support
 
-CosplayShapes is free and stays free. If it saved you some drafting, you can [leave a one-off tip on Ko-fi](https://ko-fi.com/T6T1M98RD) or [support this and other projects on Patreon](https://www.patreon.com/cw/KernelsSoftwareEmporium). No pressure either way.
+CosplayShapes is free and stays free. If it saved you some drafting, you can [leave a tip on Ko-fi](https://ko-fi.com/T6T1M98RD). No pressure either way.
 
 ## 📜 License
 

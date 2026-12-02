@@ -21,7 +21,7 @@ export interface ShapePreview {
   model: ModelSpec;
 }
 
-/** The maker's credit and Patreon and Ko-fi links, shown in the intro or at the foot of the page. */
+/** The maker's credit and Ko-fi tip link, shown in the intro or at the foot of the page. */
 const credit = (
   <>
     <p>
@@ -39,23 +39,13 @@ const credit = (
       </a>
     </p>
     <p>
-      <a
-        href="https://www.patreon.com/cw/KernelsSoftwareEmporium"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Support this and other projects
-      </a>{' '}
-      on Patreon
-    </p>
-    <p>
-      Or{' '}
+      Helped?{' '}
       <a
         href="https://ko-fi.com/T6T1M98RD"
         target="_blank"
         rel="noopener noreferrer"
       >
-        leave a one-off tip
+        Leave a tip
       </a>{' '}
       on Ko-fi
     </p>
