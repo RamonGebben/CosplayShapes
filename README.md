@@ -8,6 +8,8 @@ _A modern web application that helps cosmakers, prop builders, and crafters gene
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](https://github.com/RamonGebben/CosplayShapes/pulls)
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/T6T1M98RD)
+
 </div>
 
 ---
@@ -64,6 +66,10 @@ Contributions, bug reports, and pattern ideas are greatly appreciated!
 3. Commit your changes (`git commit -m 'Add new dome shape generator'`).
 4. Push to the branch (`git push origin feature/NewShapeGenerator`).
 5. Open a Pull Request.
+
+## ☕ Support
+
+CosplayShapes is free and stays free. If it saved you some drafting, you can [leave a tip on Ko-fi](https://ko-fi.com/T6T1M98RD). No pressure either way.
 
 ## 📜 License
 
