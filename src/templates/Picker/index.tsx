@@ -21,7 +21,7 @@ export interface ShapePreview {
   model: ModelSpec;
 }
 
-/** The maker's credit and Patreon link, shown in the intro or at the foot of the page. */
+/** The maker's credit and Patreon and Ko-fi links, shown in the intro or at the foot of the page. */
 const credit = (
   <>
     <p>
@@ -47,6 +47,17 @@ const credit = (
         Support this and other projects
       </a>{' '}
       on Patreon
+    </p>
+    <p>
+      Or{' '}
+      <a
+        href="https://ko-fi.com/T6T1M98RD"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        leave a one-off tip
+      </a>{' '}
+      on Ko-fi
     </p>
   </>
 );

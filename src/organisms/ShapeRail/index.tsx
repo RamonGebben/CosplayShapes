@@ -33,6 +33,17 @@ export const ShapeRail = ({ active }: { active?: ShapeSlug }) => (
         ))}
       </Tier>
     ))}
-    <Foot>Free. Prints at 100%.</Foot>
+    <Foot>
+      Free. Prints at 100%.
+      <br />
+      Helped?{' '}
+      <a
+        href="https://ko-fi.com/T6T1M98RD"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Tip on Ko-fi
+      </a>
+    </Foot>
   </Rail>
 );

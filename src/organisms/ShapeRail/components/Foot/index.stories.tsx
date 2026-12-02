@@ -3,7 +3,15 @@ import { Foot } from '.';
 
 const meta = {
   component: Foot,
-  args: { children: 'Free. Prints at 100%.' },
+  args: {
+    children: (
+      <>
+        Free. Prints at 100%.
+        <br />
+        Helped? <a href="#">Tip on Ko-fi</a>
+      </>
+    ),
+  },
 } satisfies Meta<typeof Foot>;
 
 export default meta;
