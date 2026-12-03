@@ -16,7 +16,7 @@ CosplayShapes is a free convenience tool. The maker picks a basic 3D shape, ente
 
 ## Name
 
-CosplayShapes (written as one word, displayed as "cosplay / shapes" in the brand mark). Chosen to lead with the core audience; prop makers and other crafters are reached through page copy and per-shape keywords ("foam cone template", "bracer pattern") rather than the name. Hosted at https://cosplayshapes.ra-ge.net; no own domain bought yet.
+CosplayShapes (written as one word, displayed as "cosplay / shapes" in the brand mark). Chosen to lead with the core audience; prop makers and other crafters are reached through page copy and per-shape keywords ("foam cone template", "bracer pattern") rather than the name. Hosted at https://cosplayshapes.com (own domain; the old cosplayshapes.ra-ge.net redirects here).
 
 ## Positioning
 

@@ -4,7 +4,7 @@
 
 _A modern web application that helps cosmakers, prop builders, and crafters generate, scale, and export precise 3D geometric shapes into flat printable patterns._
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-cosplay--shapes.vercel.app-brightgreen?style=for-the-badge&logo=vercel)](https://cosplayshapes.ra-ge.net/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-cosplayshapes.com-brightgreen?style=for-the-badge&logo=vercel)](https://cosplayshapes.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](https://github.com/RamonGebben/CosplayShapes/pulls)
 
@@ -18,7 +18,7 @@ _A modern web application that helps cosmakers, prop builders, and crafters gene
 
 Try the live tool directly in your browser:
 
-👉 [**cosplayshapes.ra-ge.net**](https://cosplayshapes.ra-ge.net/)
+👉 [**cosplayshapes.com**](https://cosplayshapes.com/)
 
 ## ✨ Key Features & Functionality
 
