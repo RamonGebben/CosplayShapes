@@ -189,7 +189,7 @@ describe('shareUrl', () => {
 
   it('points at the shape page with the full query', () => {
     expect(shareUrl(initialState('dome'))).toMatch(
-      /^https:\/\/cosplayshapes\.ra-ge\.net\/dome\?v=1&unit=cm&/,
+      /^https:\/\/cosplayshapes\.com\/dome\?v=1&unit=cm&/,
     );
   });
 });

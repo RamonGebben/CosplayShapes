@@ -29,13 +29,13 @@ const layoutFor = (circumference: number) => {
 };
 
 const SHARE =
-  'https://cosplayshapes.ra-ge.net/cylinder?v=1&unit=cm&circumference=90.0&height=10.0';
+  'https://cosplayshapes.com/cylinder?v=1&unit=cm&circumference=90.0&height=10.0';
 
 const META: PdfMeta = {
   title: 'Cylinder',
   materialLabel: 'EVA 6 mm',
   unit: 'cm',
-  link: 'https://cosplayshapes.ra-ge.net/cylinder',
+  link: 'https://cosplayshapes.com/cylinder',
   share: SHARE,
 };
 

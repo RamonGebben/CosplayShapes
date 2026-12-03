@@ -2,7 +2,7 @@ import { SHAPES, getShape, type ShapeSlug } from '~/utils/shapes';
 
 export const SITE = {
   name: 'CosplayShapes',
-  url: 'https://cosplayshapes.ra-ge.net',
+  url: 'https://cosplayshapes.com',
   title: 'CosplayShapes · Free cosplay pattern templates for basic shapes',
   description:
     'Free pattern templates for cosplay and props. Pick a cone, cylinder, dome, box or pyramid, enter your measurements and print a tiled, true-scale PDF on A4, Letter or a larger sheet, or export an SVG for your cutter. No sign-up, nothing leaves your browser.',
