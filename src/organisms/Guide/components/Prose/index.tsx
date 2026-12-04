@@ -21,9 +21,6 @@ export const Prose = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${({ theme }) => theme.spacing('s')};
-  /* About 70 characters a line. Not in ch: Atkinson's zero, which ch measures, is nearly twice
-     as wide as its average letter. */
-  max-width: 32em;
   font-size: ${({ theme }) => theme.fontSize('base')};
   line-height: 1.55;
   text-wrap: pretty;
