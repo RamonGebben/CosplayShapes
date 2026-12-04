@@ -3,14 +3,13 @@
 import styled from 'styled-components';
 
 /**
- * Edge tab fixed to the right-middle of the viewport so users can report bugs
+ * Edge tab fixed near the top-right of the viewport so users can report bugs
  * or send corrections from anywhere, including mobile, without scrolling.
  */
 export const TabButton = styled.button.attrs({ type: 'button' })`
   position: fixed;
   right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 2rem;
   z-index: ${({ theme }) => theme.zIndex('sticky')};
   display: inline-flex;
   align-items: center;
