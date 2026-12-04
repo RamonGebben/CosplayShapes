@@ -1,7 +1,6 @@
+import { Caption, Heading } from '~/atoms/Typography';
 import type { Shape } from '~/utils/shapes';
-import { Example } from './components/Example';
 import { ExampleArt } from './components/ExampleArt';
-import { Name } from './components/Name';
 import { TileLink } from './components/TileLink';
 
 /**
@@ -11,7 +10,7 @@ import { TileLink } from './components/TileLink';
 export const ShapeTile = ({ shape }: { shape: Shape }) => (
   <TileLink href={`/${shape.slug}`}>
     <ExampleArt slug={shape.slug} name={shape.name} />
-    <Name>{shape.name}</Name>
-    <Example>Example: {shape.example.toLowerCase()}</Example>
+    <Heading as="span">{shape.name}</Heading>
+    <Caption as="span">Example: {shape.example.toLowerCase()}</Caption>
   </TileLink>
 );

@@ -1,7 +1,7 @@
 import { Checkbox } from '~/atoms/Checkbox';
-import { Hint } from './components/Hint';
-import { Text } from './components/Text';
-import { Wrapper } from './components/Wrapper';
+import { Row } from '~/atoms/Row';
+import { Stack } from '~/atoms/Stack';
+import { Caption, Small } from '~/atoms/Typography';
 
 export interface ToggleFieldProps {
   label: string;
@@ -16,14 +16,16 @@ export const ToggleField = ({
   checked,
   onChange,
 }: ToggleFieldProps) => (
-  <Wrapper>
+  <Row as="label" $align="start" $gap="s">
     <Checkbox
       checked={checked}
       onChange={event => onChange(event.target.checked)}
     />
-    <Text>
-      <strong>{label}</strong>
-      {hint && <Hint>{hint}</Hint>}
-    </Text>
-  </Wrapper>
+    <Stack as="span" $gap="xxs">
+      <Small as="strong" $weight="bold">
+        {label}
+      </Small>
+      {hint && <Caption as="span">{hint}</Caption>}
+    </Stack>
+  </Row>
 );

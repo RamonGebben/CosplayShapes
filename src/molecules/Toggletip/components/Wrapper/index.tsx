@@ -1,11 +1,9 @@
 'use client';
 
 import styled from 'styled-components';
+import { Row } from '~/atoms/Row';
 
-export const Wrapper = styled.div`
+/** The lead and its trigger, and the anchor the panel opens below. */
+export const Wrapper = styled(Row)`
   position: relative;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: ${({ theme }) => theme.spacing('base')};
 `;

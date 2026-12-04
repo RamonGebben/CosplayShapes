@@ -1,20 +1,12 @@
 'use client';
 
 import styled from 'styled-components';
+import { Grid } from '~/atoms/Grid';
 
 /**
- * Type selector grid: 2×2 on narrow phones, 4 across on wider viewports, with
- * crisp 1.5px ink dividers formed by the gap over an ink background.
+ * The type selector. A gap one rule wide over an ink ground draws crisp ink
+ * dividers between the choices.
  */
-export const KindGroup = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+export const KindGroup = styled(Grid)`
   gap: ${({ theme }) => theme.borderWidth('base')};
-  border: ${({ theme }) => theme.borderWidth('base')} solid
-    ${({ theme }) => theme.color('quaternary')};
-  background: ${({ theme }) => theme.color('quaternary')};
-
-  @media (min-width: 480px) {
-    grid-template-columns: repeat(4, 1fr);
-  }
 `;

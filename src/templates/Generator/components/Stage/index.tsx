@@ -2,7 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useState } from 'react';
-import { DisplayTitle } from '~/atoms/DisplayTitle';
+import { Row } from '~/atoms/Row';
+import { Display } from '~/atoms/Typography';
 import { VisuallyHidden } from '~/atoms/VisuallyHidden';
 import { PatternDrawing } from '~/molecules/PatternDrawing';
 import { ToggleField } from '~/molecules/ToggleField';
@@ -19,7 +20,6 @@ import { StageFrame } from './components/StageFrame';
 import { StaleNote } from './components/StaleNote';
 import { Summary } from './components/Summary';
 import { TitleBlock } from './components/TitleBlock';
-import { Toggles } from './components/Toggles';
 
 const ModelView = dynamic(
   () => import('~/organisms/ModelView').then(module => module.ModelView),
@@ -69,11 +69,11 @@ export const Stage = ({
           ...shapeName.split(' ').map(word => word.length),
         )}
       >
-        <DisplayTitle $size="xl">
+        <Display>
           {shapeName}
           {/* The title card shows the name; the page is about its pattern. */}
           <VisuallyHidden> pattern template</VisuallyHidden>
-        </DisplayTitle>
+        </Display>
         <Summary>
           {summary.map((fact, index) => (
             <span key={fact}>
@@ -96,9 +96,9 @@ export const Stage = ({
         </ModelSlot>
       )}
       <FlatHeader>
-        <DisplayTitle as="h2" $size="l">
+        <Display as="h2" $size="l">
           Flat pattern
-        </DisplayTitle>
+        </Display>
       </FlatHeader>
       <FlatPane $alone={!webgl}>
         {stale && (
@@ -126,7 +126,7 @@ export const Stage = ({
           litLabel={highlightLabel}
           unit={unit}
         />
-        <Toggles>
+        <Row $wrap $justify="end" $rowGap="xs" $columnGap="base">
           <ToggleField
             label="Show page edges"
             checked={showPages}
@@ -137,7 +137,7 @@ export const Stage = ({
             checked={showMarks}
             onChange={setShowMarks}
           />
-        </Toggles>
+        </Row>
       </Footer>
     </StageFrame>
   );

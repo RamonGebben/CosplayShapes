@@ -16,27 +16,9 @@ export const Toggle = styled.button`
   cursor: pointer;
   transition: background-color 0.15s ease-out;
 
+  /* The name and its shapes take the row; the chevron keeps to the end. */
   & > span {
-    display: flex;
     flex: 1;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: ${({ theme }) => theme.spacing('base')};
-    row-gap: 4px;
-  }
-
-  & strong {
-    font-family: ${({ theme }) => theme.fontFamily('heading')};
-    font-size: ${({ theme }) => theme.fontSize('m')};
-    font-weight: 900;
-    line-height: 1;
-    text-transform: uppercase;
-  }
-
-  & strong + span {
-    font-size: ${({ theme }) => theme.fontSize('xs')};
-    font-weight: ${({ theme }) => theme.fontWeight('regular')};
-    color: ${({ theme }) => theme.color('quaternary', 'emphasis')};
   }
 
   @media (hover: hover) and (pointer: fine) {

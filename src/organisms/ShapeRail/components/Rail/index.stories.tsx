@@ -3,7 +3,7 @@ import { Rail } from '.';
 
 const meta = {
   component: Rail,
-  args: { children: 'Rail' },
+  args: { as: 'nav', $surface: 'primary', children: 'Rail' },
 } satisfies Meta<typeof Rail>;
 
 export default meta;

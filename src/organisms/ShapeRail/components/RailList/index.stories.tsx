@@ -3,7 +3,18 @@ import { RailList } from '.';
 
 const meta = {
   component: RailList,
-  args: { children: <li>Cone</li>, $open: true },
+  args: {
+    as: 'ul',
+    $open: true,
+    $direction: { base: 'row', tabletLandscape: 'column' },
+    $gap: 'xxs',
+    children: (
+      <>
+        <li>Cone</li>
+        <li>Cylinder</li>
+      </>
+    ),
+  },
 } satisfies Meta<typeof RailList>;
 
 export default meta;

@@ -1,16 +1,17 @@
 'use client';
 
 import styled from 'styled-components';
+import { Box } from '~/atoms/Box';
 
-export const Rail = styled.nav`
+/** The rail's frame: a scrolling column on a desktop, a swiped strip on phones. */
+export const Rail = styled(Box)`
   display: flex;
   flex-direction: column;
   position: relative;
   min-width: 0;
   gap: ${({ theme }) => theme.spacing('base')};
-  padding: 28px 16px 24px;
-  background: ${({ theme }) => theme.color('primary')};
-  color: ${({ theme }) => theme.color('primary', 'text')};
+  padding: ${({ theme }) => theme.spacing('m')}
+    ${({ theme }) => theme.spacing('base')};
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: ${({ theme }) => theme.color('primary', 'emphasis')}
@@ -19,8 +20,7 @@ export const Rail = styled.nav`
   ${({ theme }) => theme.mq.lessThan('tabletLandscape')`
     flex-direction: row;
     align-items: center;
-    gap: ${theme.spacing('base')};
-    padding: 10px 16px;
+    padding: ${theme.spacing('s')} ${theme.spacing('base')};
     overflow-x: auto;
     overflow-y: hidden;
 

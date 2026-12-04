@@ -34,6 +34,9 @@ export const Toggletip = ({ label, lead, children }: ToggletipProps) => {
   return (
     <Wrapper
       ref={wrapper}
+      $align="baseline"
+      $justify="between"
+      $gap="base"
       onPointerLeave={event => {
         if (event.pointerType === 'mouse') setHovered(false);
       }}
@@ -59,7 +62,13 @@ export const Toggletip = ({ label, lead, children }: ToggletipProps) => {
       >
         {label}
       </Trigger>
-      <Panel id={panelId} hidden={!open}>
+      <Panel
+        id={panelId}
+        hidden={!open}
+        $padding="base"
+        $surface="paper"
+        $border="ink"
+      >
         {children}
       </Panel>
     </Wrapper>

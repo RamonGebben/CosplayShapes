@@ -1,3 +1,4 @@
+import { Stack } from '~/atoms/Stack';
 import { PROFILES } from '~/utils/seo';
 import { TIERS, type ShapeSlug } from '~/utils/shapes';
 import { Brand } from './components/Brand';
@@ -5,21 +6,26 @@ import { Category } from './components/Category';
 import { Foot } from './components/Foot';
 import { GroupHeading } from './components/GroupHeading';
 import { Rail } from './components/Rail';
-import { Tier } from './components/Tier';
 
 /**
  * The ultramarine rail: every shape, basic tier first, the current one in magenta. Basic categories
  * start open; complex ones start folded unless they hold the current shape.
  */
 export const ShapeRail = ({ active }: { active?: ShapeSlug }) => (
-  <Rail aria-label="Shapes">
+  <Rail as="nav" aria-label="Shapes" $surface="primary">
     <Brand href="/">
       cosplay
       <br />
       <span>shapes</span>
     </Brand>
     {TIERS.map(tier => (
-      <Tier key={tier.id} aria-labelledby={`rail-${tier.id}`}>
+      <Stack
+        as="section"
+        key={tier.id}
+        aria-labelledby={`rail-${tier.id}`}
+        $direction={{ base: 'row', tabletLandscape: 'column' }}
+        $gap="xxs"
+      >
         <GroupHeading id={`rail-${tier.id}`}>{tier.name}</GroupHeading>
         {tier.categories.map(category => (
           <Category
@@ -32,7 +38,7 @@ export const ShapeRail = ({ active }: { active?: ShapeSlug }) => (
             }
           />
         ))}
-      </Tier>
+      </Stack>
     ))}
     <Foot>
       Free. Prints at 100%.

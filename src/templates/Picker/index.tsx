@@ -1,5 +1,7 @@
-import { DisplayTitle } from '~/atoms/DisplayTitle';
 import type { ReactNode } from 'react';
+import { Grid } from '~/atoms/Grid';
+import { Section } from '~/atoms/Section';
+import { Caption, Display, Lead } from '~/atoms/Typography';
 import { PROFILES } from '~/utils/seo';
 import { TIERS } from '~/utils/shapes';
 import { Category } from './components/Category';
@@ -7,14 +9,9 @@ import { Credits } from './components/Credits';
 import { Facts } from './components/Facts';
 import { Field } from './components/Field';
 import { Frame } from './components/Frame';
-import { Groups } from './components/Groups';
-import { Headline } from './components/Headline';
 import { Intro } from './components/Intro';
-import { Lead } from './components/Lead';
 import { ShapeTile } from './components/ShapeTile';
 import { TierHeader } from './components/TierHeader';
-import { TierSummary } from './components/TierSummary';
-import { TileGrid } from './components/TileGrid';
 
 /** The maker's credit and Ko-fi tip link, shown in the intro or at the foot of the page. */
 const credit = (
@@ -55,32 +52,44 @@ export const Picker = ({
     <Intro>
       <Field aria-hidden="true" />
       {/* The wordmark is the brand, not the page's heading. */}
-      <DisplayTitle as="p" $size="xl">
+      <Display as="p">
         cosplay
         <br />
         <span>shapes</span>
-      </DisplayTitle>
-      <Headline>{heading}</Headline>
-      <Lead>
+      </Display>
+      <Lead as="h1" $weight="bold" $measure={24}>
+        {heading}
+      </Lead>
+      <Lead $measure={34}>
         Free pattern templates for cosplay and props. Pick a shape, enter your
         measurements and print it true to scale on A4, Letter or a larger sheet,
         or send an SVG to your cutter.
       </Lead>
-      <Facts>
+      <Facts as="ul" $gap="xs">
         <li>EVA foam, fabric, Worbla, paper or cardstock, and cardboard</li>
         <li>Allows for foam thickness and seam allowance</li>
         <li>Free, with nothing to sign up for</li>
       </Facts>
       <Credits $placement="intro">{credit}</Credits>
     </Intro>
-    <Groups aria-label="Shapes">
+    <Section
+      as="main"
+      aria-label="Shapes"
+      $gap={{ base: 'xl', tabletLandscape: 'l' }}
+    >
       {TIERS.map(tier => (
         <section key={tier.id} aria-labelledby={`tier-${tier.id}`}>
-          <TierHeader>
-            <DisplayTitle as="h2" id={`tier-${tier.id}`} $size="l">
+          <TierHeader
+            as="header"
+            $wrap
+            $align="baseline"
+            $columnGap="m"
+            $rowGap="xs"
+          >
+            <Display as="h2" id={`tier-${tier.id}`} $size="l">
               {tier.name}
-            </DisplayTitle>
-            <TierSummary>{tier.summary}</TierSummary>
+            </Display>
+            <Caption>{tier.summary}</Caption>
           </TierHeader>
           {tier.categories.map(category => (
             <Category
@@ -88,19 +97,19 @@ export const Picker = ({
               category={category}
               defaultOpen={tier.id === 'basic'}
             >
-              <TileGrid>
+              <Grid as="ul" $minItemWidth="230px" $gap="base">
                 {category.shapes.map(shape => (
                   <li key={shape.slug}>
                     <ShapeTile shape={shape} />
                   </li>
                 ))}
-              </TileGrid>
+              </Grid>
             </Category>
           ))}
         </section>
       ))}
       {guide}
-    </Groups>
+    </Section>
     <Credits $placement="footer">{credit}</Credits>
   </Frame>
 );

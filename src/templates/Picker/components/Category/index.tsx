@@ -1,11 +1,13 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
+import { Box } from '~/atoms/Box';
 import { Chevron } from '~/atoms/Chevron';
+import { Row } from '~/atoms/Row';
+import { Caption, Heading } from '~/atoms/Typography';
 import type { Category as ShapeCategory } from '~/utils/shapes';
 import { Panel } from './components/Panel';
 import { Toggle } from './components/Toggle';
-import { Wrapper } from './components/Wrapper';
 
 export interface CategoryProps {
   category: ShapeCategory;
@@ -26,7 +28,7 @@ export const Category = ({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <Wrapper>
+    <Box as="section" $border="hairline" $borderSides="bottom">
       <h3>
         <Toggle
           type="button"
@@ -34,18 +36,26 @@ export const Category = ({
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
         >
-          <span>
-            <strong>{category.name}</strong>
+          <Row
+            as="span"
+            $wrap
+            $align="baseline"
+            $columnGap="base"
+            $rowGap="xxs"
+          >
+            <Heading as="strong">{category.name}</Heading>
             {!open && (
-              <span>{category.shapes.map(shape => shape.name).join(', ')}</span>
+              <Caption as="span" $weight="regular">
+                {category.shapes.map(shape => shape.name).join(', ')}
+              </Caption>
             )}
-          </span>
+          </Row>
           <Chevron open={open} size={14} />
         </Toggle>
       </h3>
       <Panel id={panelId} hidden={!open}>
         {children}
       </Panel>
-    </Wrapper>
+    </Box>
   );
 };

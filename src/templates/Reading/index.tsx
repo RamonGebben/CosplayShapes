@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { DisplayTitle } from '~/atoms/DisplayTitle';
+import { Section } from '~/atoms/Section';
+import { Display } from '~/atoms/Typography';
 import { ShapeRail } from '~/organisms/ShapeRail';
 import { Frame } from './components/Frame';
-import { Main } from './components/Main';
 
 /** A page to read, such as a material's: its title over its guide, beside the shape rail. */
 export const Reading = ({
@@ -14,9 +14,9 @@ export const Reading = ({
 }) => (
   <Frame>
     <ShapeRail />
-    <Main>
-      <DisplayTitle $size="xl">{heading}</DisplayTitle>
+    <Section as="main">
+      <Display>{heading}</Display>
       {children}
-    </Main>
+    </Section>
   </Frame>
 );

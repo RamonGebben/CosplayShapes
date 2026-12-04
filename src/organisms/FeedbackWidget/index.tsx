@@ -2,9 +2,12 @@
 
 import { useEffect, useId, useRef, type FormEvent } from 'react';
 import { ActionButton } from '~/atoms/ActionButton';
+import { Grid } from '~/atoms/Grid';
 import { Input } from '~/atoms/Input';
+import { Row } from '~/atoms/Row';
 import { SegmentButton } from '~/atoms/SegmentButton';
 import { Textarea } from '~/atoms/Textarea';
+import { Body, Caption, Heading, Label } from '~/atoms/Typography';
 import {
   FEEDBACK_KINDS,
   isValidReplyEmail,
@@ -13,22 +16,13 @@ import {
   MIN_MESSAGE_LENGTH,
   type FeedbackKind,
 } from '~/utils/feedback';
-import { Actions } from './components/Actions';
-import { Body } from './components/Body';
 import { CloseButton } from './components/CloseButton';
-import { ContextNote } from './components/ContextNote';
 import { Dialog } from './components/Dialog';
 import { ErrorBanner } from './components/ErrorBanner';
-import { Field } from './components/Field';
-import { FieldLabel } from './components/FieldLabel';
-import { Header } from './components/Header';
-import { Hint } from './components/Hint';
 import { Honeypot } from './components/Honeypot';
 import { KindGroup } from './components/KindGroup';
-import { SentPanel } from './components/SentPanel';
 import { TabButton } from './components/TabButton';
 import { TabLabel } from './components/TabLabel';
-import { Title } from './components/Title';
 
 export type FeedbackStatus = 'idle' | 'submitting' | 'sent' | 'error';
 
@@ -187,8 +181,15 @@ export const FeedbackWidget = ({
         }}
       >
         <div>
-          <Header>
-            <Title id={titleId}>Send feedback</Title>
+          <Row
+            $justify="between"
+            $gap="s"
+            $padding="base"
+            $surface="primary"
+            $border="ink"
+            $borderSides="bottom"
+          >
+            <Heading id={titleId}>Send feedback</Heading>
             <CloseButton
               aria-label="Close feedback"
               disabled={submitting}
@@ -206,18 +207,16 @@ export const FeedbackWidget = ({
                 <path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5" />
               </svg>
             </CloseButton>
-          </Header>
+          </Row>
 
           {status === 'sent' ? (
-            <SentPanel role="status">
-              <p>
-                <strong>Thanks — your feedback is on its way.</strong>
-              </p>
-              <p>
+            <Grid role="status" $gap="base" $padding="base">
+              <Body $weight="bold">Thanks — your feedback is on its way.</Body>
+              <Body>
                 We read every correction, bug report, and idea to make
                 CosplayShapes better.
-              </p>
-              <Actions>
+              </Body>
+              <Row $wrap $justify="end" $gap="s">
                 <ActionButton
                   type="button"
                   $variant="secondary"
@@ -233,15 +232,27 @@ export const FeedbackWidget = ({
                 >
                   Done
                 </ActionButton>
-              </Actions>
-            </SentPanel>
+              </Row>
+            </Grid>
           ) : (
-            <Body onSubmit={handleSubmit} noValidate>
-              <Field>
-                <FieldLabel as="span" id={kindLabelId}>
+            <Grid
+              as="form"
+              onSubmit={handleSubmit}
+              noValidate
+              $gap="base"
+              $padding="base"
+            >
+              <Grid $gap="xs">
+                <Label as="span" id={kindLabelId}>
                   Type
-                </FieldLabel>
-                <KindGroup role="group" aria-labelledby={kindLabelId}>
+                </Label>
+                <KindGroup
+                  role="group"
+                  aria-labelledby={kindLabelId}
+                  $columns={{ base: 2, mobile: 4 }}
+                  $surface="ink"
+                  $border="ink"
+                >
                   {FEEDBACK_KINDS.map(option => (
                     <SegmentButton
                       key={option.value}
@@ -253,13 +264,19 @@ export const FeedbackWidget = ({
                     </SegmentButton>
                   ))}
                 </KindGroup>
-              </Field>
+              </Grid>
 
-              <Field>
-                <FieldLabel htmlFor={messageId}>
-                  <span>Message</span>
-                  <Hint>Required</Hint>
-                </FieldLabel>
+              <Grid $gap="xs">
+                <Row
+                  as="label"
+                  htmlFor={messageId}
+                  $align="baseline"
+                  $justify="between"
+                  $gap="xs"
+                >
+                  <Label as="span">Message</Label>
+                  <Caption as="span">Required</Caption>
+                </Row>
                 <Textarea
                   id={messageId}
                   name="message"
@@ -275,13 +292,19 @@ export const FeedbackWidget = ({
                   placeholder={PLACEHOLDERS[kind]}
                   onChange={event => onMessage(event.target.value)}
                 />
-              </Field>
+              </Grid>
 
-              <Field>
-                <FieldLabel htmlFor={replyId}>
-                  <span>Email for a reply</span>
-                  <Hint>Optional</Hint>
-                </FieldLabel>
+              <Grid $gap="xs">
+                <Row
+                  as="label"
+                  htmlFor={replyId}
+                  $align="baseline"
+                  $justify="between"
+                  $gap="xs"
+                >
+                  <Label as="span">Email for a reply</Label>
+                  <Caption as="span">Optional</Caption>
+                </Row>
                 <Input
                   id={replyId}
                   name="replyTo"
@@ -296,7 +319,7 @@ export const FeedbackWidget = ({
                   placeholder="you@example.com"
                   onChange={event => onReplyTo(event.target.value)}
                 />
-              </Field>
+              </Grid>
 
               <Honeypot aria-hidden="true">
                 <label htmlFor={`${messageId}-website`}>Website</label>
@@ -311,10 +334,10 @@ export const FeedbackWidget = ({
                 />
               </Honeypot>
 
-              <ContextNote id={contextId}>
+              <Caption id={contextId}>
                 Attaches this page URL, pattern parameters, and browser info so
                 issues are easier to reproduce.
-              </ContextNote>
+              </Caption>
 
               {hasError && (
                 <ErrorBanner id={errorId} role="alert">
@@ -322,7 +345,7 @@ export const FeedbackWidget = ({
                 </ErrorBanner>
               )}
 
-              <Actions>
+              <Row $wrap $justify="end" $gap="s">
                 <ActionButton
                   type="button"
                   $variant="secondary"
@@ -338,8 +361,8 @@ export const FeedbackWidget = ({
                 >
                   {submitting ? 'Sending…' : 'Send feedback'}
                 </ActionButton>
-              </Actions>
-            </Body>
+              </Row>
+            </Grid>
           )}
         </div>
       </Dialog>

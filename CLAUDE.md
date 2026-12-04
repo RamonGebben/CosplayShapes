@@ -1,5 +1,26 @@
 <!-- Add project-specific facts here. -->
 
+## Layout and typography
+
+Layout, spacing, surfaces and text styling go through the atoms in
+`src/atoms/{Box,Stack,Row,Grid,Section,Typography}`. Read
+`docs/layout-and-typography.md` before adding or restyling a component.
+
+- Don't write a styled component whose CSS is only flex/grid, gap, padding,
+  theme colours or font declarations: use the atom with props at the call
+  site (`<Row $gap="s" $justify="between">`, `<Caption as="span">`).
+- When a part needs a little CSS of its own, extend the atom with
+  `styled(Row)` etc. and keep only that CSS; layout and type stay as props.
+- Raw CSS is for real behaviour: interactive states, clip-paths, sticky or
+  fixed positioning, container queries, prose, one-off visuals.
+- Spacing is theme tokens only. Responsive props are mobile first
+  (`{ base, tabletLandscape }`), not `theme.mq.lessThan`.
+- Pick the Typography atom by the text's role and set the element with `as`.
+  Muted text uses `$tone="muted"`, which follows the surface it sits on.
+- Change a role's or surface's look in `TEXT_VARIANTS`
+  (`src/utils/textStyles`) or `src/utils/layoutStyles`, not per caller; new
+  props or roles get a unit test, a story, and a DESIGN.md update.
+
 ## Conventions (via mise)
 
 <!-- mise:plugins:start -->
