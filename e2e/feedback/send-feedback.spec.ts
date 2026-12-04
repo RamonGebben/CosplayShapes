@@ -48,3 +48,19 @@ test('opens the feedback tab on a shape page and sends feedback with page contex
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 });
+
+test('opens the feedback modal from the home FAQ mistake link', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByText('Are the patterns made with AI?').click();
+  await page
+    .getByRole('link', { name: 'report it via the feedback modal' })
+    .click();
+
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Correction' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   FeedbackWidget,
   type FeedbackStatus,
@@ -52,6 +52,30 @@ export const FeedbackProvider = () => {
     setOpen(true);
   };
 
+  useEffect(() => {
+    const onDocumentClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest('a[href="#feedback"]');
+      if (!link) return;
+      event.preventDefault();
+      openedAtRef.current = Date.now();
+      setKind('correction');
+      setStatus(current => {
+        if (current === 'sent') {
+          setMessage('');
+          setWebsite('');
+          setError(undefined);
+          return 'idle';
+        }
+        return current;
+      });
+      setOpen(true);
+    };
+
+    document.addEventListener('click', onDocumentClick);
+    return () => document.removeEventListener('click', onDocumentClick);
+  }, []);
+
   const handleClose = () => {
     setOpen(false);
     if (status === 'sent') resetForm();
@@ -68,7 +92,7 @@ export const FeedbackProvider = () => {
       message,
       replyTo: replyTo.trim() || undefined,
       website,
-      openedAt: openedAtRef.current,
+      elapsedMs: Date.now() - openedAtRef.current,
       context: collectContext(),
     };
 
@@ -114,7 +138,10 @@ export const FeedbackProvider = () => {
       kind={kind}
       onKind={next => {
         setKind(next);
-        if (status === 'error') setError(undefined);
+        if (status === 'error') {
+          setStatus('idle');
+          setError(undefined);
+        }
       }}
       message={message}
       onMessage={next => {
