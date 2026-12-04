@@ -18,35 +18,36 @@ keywords:
   - tiled pdf pattern
 ---
 
-CosplayShapes turns your measurements into a flat pattern for the basic 3D
-shapes behind most armour and props. These are shapes like cones, cylinders, domes, spheres, boxes,
-pyramids and prisms, but also bent tubes, curled horns and faceted pieces. It is
-free, needs no account, and works out the geometry for you, so there's no
-drafting by hand and no rescaling before you print.
+Most armour and props start from a few basic 3D shapes. Cones, cylinders,
+domes, spheres, boxes, pyramids and prisms cover most of them. Bent tubes,
+curled horns and faceted pieces cover the rest. Enter your measurements and
+CosplayShapes works out the flat pattern. There's no drafting by hand and no
+rescaling before you print.
 
 ## How it works
 
-1. **Pick a shape.** Start from the thing you're making: a bracer is a
-   truncated cone, a helmet crown is a dome, a belt pouch is a box.
-2. **Enter your measurements** in centimetres or inches. Measurements for circular shapes
-   can go in as the distance around (with a tape measure) or straight across.
-3. **Choose your material.** EVA foam, Worbla and cardboard have a thickness
-   that changes the fit, so the pattern takes these into consideration. Fabric gets a seam
-   allowance; paper and cardboard get glue tabs.
-4. **Print or cut.** Download a PDF that prints at true scale on A4, Letter or
-   a larger sheet, tiled across pages with alignment marks, or an SVG for a
-   Cricut, laser or vinyl cutter.
+1. **Pick a shape.** Start from the thing you're making. A bracer is a
+   truncated cone, a helmet crown is a dome and a belt pouch is a box.
+2. **Enter your measurements** in centimetres or inches. For circular shapes,
+   enter the distance around (as a tape measure reads it) or the width
+   straight across.
+3. **Choose your material.** EVA foam, Worbla and cardboard are thick enough
+   to change the fit. The pattern allows for that. Fabric gets a seam
+   allowance. Paper, cardstock and cardboard get glue tabs.
+4. **Print or cut.** Download a PDF that prints at true scale. Big pieces are
+   tiled across pages with alignment marks. Or export an SVG for a Cricut,
+   laser or vinyl cutter.
 
 ## Which shape do I need?
 
 - **Bracers, gauntlet cuffs and greaves:** a [truncated cone](/truncated-cone),
   or a [tapered prism](/tapered-prism) for a faceted look.
-- **Arm bands, cuffs and straight tubes:** a [cylinder](/cylinder).
+- **Arm bands, wrist bands and straight tubes:** a [cylinder](/cylinder).
 - **Boot tops and slanted cuffs:** an [angled cylinder](/angled-cylinder).
-- **Horns, spikes and claws:** a [cone](/cone) for a straight one, a
+- **Horns, claws and circular spikes:** a [cone](/cone) for a straight one, a
   [curved horn](/curved-horn) for one that curls.
 - **Helmet crowns, pauldrons and shield bosses:** a [dome](/dome), or a
-  [pointed dome](/pointed-dome) for a pointed helmet.
+  [pointed dome](/pointed-dome) for a peaked helmet.
 - **Orbs and staff tops:** a [sphere](/sphere), or an
   [ellipsoid](/ellipsoid) for an oval one.
 - **Breastplate cups, bowls and nose cones:** a
@@ -54,48 +55,51 @@ drafting by hand and no rescaling before you print.
 - **Power cells, vials and canisters:** a [capsule](/capsule).
 - **Pipes and hoses that bend:** an [elbow](/elbow).
 - **Belt pouches, ammo boxes and plates:** a [box](/box).
-- **Shoulder spikes and studs:** a [pyramid](/pyramid).
+- **Square spikes and studs:** a [pyramid](/pyramid).
 - **Crystals and gems:** a [prism](/prism).
 
 ## Printing at true scale
 
-Every PDF starts with a guide page that has a square of a known size on it: 5x5
-cm, or 2x2 inches if you work in inches. Print at 100% or "actual size" and measure
-the square. If the measurements are correct, this means the pattern is printed at the correct size. Large pieces are tiled across as many pages as they need, with page names and marks to line
-them up again.
+Every PDF starts with a guide page. On it is a 5x5 cm square, or a 2x2 in
+square if you work in inches. Print at 100% or "actual size", then measure the
+square with a ruler. If it measures 5x5 cm, every page is true to scale. If it
+doesn't, turn off "fit to page" in your print settings and print again.
+
+Large pieces are tiled across as many pages as they need. Each page is named,
+with marks to line the pages up again.
 
 ## Questions
 
 ### Is CosplayShapes free?
 
-Yes. Every shape, every export and every paper size is free, with no account
-and nothing to sign up for. If it helped you, you can leave a tip on Ko-fi, but
-there's no catch either way.
+Yes. Every shape, every export and every paper size is free. There's no
+account and nothing to sign up for. If it helped, you can leave a tip on
+[Ko-fi](https://ko-fi.com/T6T1M98RD). You don't have to.
 
 ### Do my measurements get uploaded anywhere?
 
-No. The patterns are worked out in your browser and the PDF and SVG are made
-there too. A shared link carries the measurements in the address itself, so
-only the people you send it to see them.
+No. The patterns, the PDF and the SVG are all made in your browser, and
+there's no account to save them to. A shared link carries your measurements in
+its address, so anyone you send it to can see them.
 
 ### Will the pattern print at the right size?
 
 Yes, as long as the printer doesn't scale the page. Print at 100% or "actual
-size", not "fit to page", and check the square on the guide page with a ruler
-before you cut.
+size", then check the square on the guide page with a ruler before you cut.
 
 ### Can I use the patterns with a Cricut or laser cutter?
 
-Yes. Download the SVG instead of the PDF. It's drawn at true scale, so import it
-without resizing.
+Yes. Download the SVG instead of the PDF. It's drawn at true scale, so import
+it without resizing.
 
 ### Does it allow for EVA foam thickness?
 
-Yes. Choose EVA foam and set your foam's thickness, and the pattern is drawn at
-the middle of the material so the finished piece still fits what you measured.
-The same works for Worbla and cardboard.
+Yes. Choose EVA foam and set its thickness. The pattern is drawn at the middle
+of the material, so the finished piece still fits what you measured. This is
+on by default, and you can turn it off. The same works for Worbla and
+cardboard.
 
 ### Can I make fabric patterns with it?
 
-Yes. Choose fabric and the pattern gets a seam allowance, with the stitch line
-dashed inside the cut line. You can change the allowance to suit your seams.
+Yes. Choose fabric and the pattern gets a seam allowance. The stitch line is
+dashed inside the cut line. You can set the allowance anywhere up to 2 cm.

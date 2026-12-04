@@ -67,7 +67,7 @@ export const Picker = ({
         or send an SVG to your cutter.
       </Lead>
       <Facts>
-        <li>EVA foam, fabric, Worbla, card and cardboard</li>
+        <li>EVA foam, fabric, Worbla, paper or cardstock, and cardboard</li>
         <li>Allows for foam thickness and seam allowance</li>
         <li>Free, with nothing to sign up for</li>
       </Facts>
