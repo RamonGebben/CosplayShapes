@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 import { FeedbackWidget } from '.';
 
 const meta = {
@@ -50,6 +51,27 @@ export const ErrorState: Story = {
     open: true,
     status: 'error',
     error: 'Please enter at least 5 characters.',
+  },
+};
+
+export const InvalidEmailError: Story = {
+  args: {
+    open: true,
+    message: 'On the dome page, the gore count note could mention EVA foam.',
+    replyTo: 'not-an-email',
+    status: 'error',
+    error: 'Please enter a valid email address.',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByLabelText(/Email for a reply/)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    await expect(canvas.getByLabelText(/Message/)).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    );
   },
 };
 

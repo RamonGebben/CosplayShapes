@@ -28,19 +28,30 @@ export interface FeedbackSubmission {
   message: string;
   replyTo?: string;
   website?: string;
-  openedAt?: number;
+  /** Milliseconds the form was open before submit, measured on the client clock. */
+  elapsedMs?: number;
   context?: FeedbackContext;
 }
 
 export type FeedbackValidationResult =
   { ok: true; data: FeedbackSubmission } | { ok: false; error: string };
 
-const MIN_MESSAGE_LENGTH = 5;
-const MAX_MESSAGE_LENGTH = 5000;
-const MAX_REPLY_TO_LENGTH = 254;
+export const MIN_MESSAGE_LENGTH = 5;
+export const MAX_MESSAGE_LENGTH = 5000;
+export const MAX_REPLY_TO_LENGTH = 254;
 const MAX_CONTEXT_VALUE_LENGTH = 500;
 const MIN_SUBMIT_DELAY_MS = 1200;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Checks whether an optional reply-to address satisfies length and format bounds. */
+export const isValidReplyEmail = (value: string): boolean => {
+  const trimmed = value.trim();
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= MAX_REPLY_TO_LENGTH &&
+    EMAIL_PATTERN.test(trimmed)
+  );
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -51,7 +62,7 @@ const isFeedbackKind = (value: unknown): value is FeedbackKind =>
 
 const trimBounded = (value: unknown, max: number): string | undefined => {
   if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
+  const trimmed = value.replace(/[\r\n]+/g, ' ').trim();
   if (!trimmed) return undefined;
   return trimmed.slice(0, max);
 };
@@ -78,9 +89,9 @@ export const validateFeedback = (raw: unknown): FeedbackValidationResult => {
 
   const website =
     typeof raw.website === 'string' ? raw.website.trim().slice(0, 200) : '';
-  const openedAt =
-    typeof raw.openedAt === 'number' && Number.isFinite(raw.openedAt)
-      ? raw.openedAt
+  const elapsedMs =
+    typeof raw.elapsedMs === 'number' && Number.isFinite(raw.elapsedMs)
+      ? raw.elapsedMs
       : undefined;
 
   if (website.length > 0) {
@@ -90,7 +101,7 @@ export const validateFeedback = (raw: unknown): FeedbackValidationResult => {
         kind: isFeedbackKind(raw.kind) ? raw.kind : 'other',
         message: typeof raw.message === 'string' ? raw.message.trim() : '',
         website,
-        openedAt,
+        elapsedMs,
       },
     };
   }
@@ -113,8 +124,15 @@ export const validateFeedback = (raw: unknown): FeedbackValidationResult => {
     };
   }
 
-  const replyTo = trimBounded(raw.replyTo, MAX_REPLY_TO_LENGTH);
-  if (replyTo && !EMAIL_PATTERN.test(replyTo)) {
+  const rawReplyTo = typeof raw.replyTo === 'string' ? raw.replyTo.trim() : '';
+  if (rawReplyTo.length > MAX_REPLY_TO_LENGTH) {
+    return {
+      ok: false,
+      error: `Email address must be ${MAX_REPLY_TO_LENGTH} characters or fewer.`,
+    };
+  }
+  const replyTo = rawReplyTo || undefined;
+  if (replyTo && !isValidReplyEmail(replyTo)) {
     return { ok: false, error: 'Please enter a valid email address.' };
   }
 
@@ -124,23 +142,19 @@ export const validateFeedback = (raw: unknown): FeedbackValidationResult => {
       kind: raw.kind,
       message,
       replyTo,
-      openedAt,
+      elapsedMs,
       context: sanitizeContext(raw.context),
     },
   };
 };
 
 /** Detects automated bot submissions via honeypot or impossibly fast submits. */
-export const isLikelySpam = (
-  submission: FeedbackSubmission,
-  now = Date.now(),
-): boolean => {
+export const isLikelySpam = (submission: FeedbackSubmission): boolean => {
   if (submission.website && submission.website.length > 0) return true;
-  if (submission.openedAt !== undefined) {
-    const elapsed = now - submission.openedAt;
-    if (elapsed >= 0 && elapsed < MIN_SUBMIT_DELAY_MS) return true;
-  }
-  return false;
+  const { elapsedMs } = submission;
+  return (
+    elapsedMs !== undefined && elapsedMs >= 0 && elapsedMs < MIN_SUBMIT_DELAY_MS
+  );
 };
 
 /** Parses URL query parameters into readable key/value pairs for email context. */
@@ -196,10 +210,12 @@ export const buildFeedbackEmail = ({
   const label = kindTitle(kind);
   const path = context?.pathname ?? '/';
   const preview = singleLine(message, 60);
-  const subject = `[CosplayShapes · ${label}] ${path}: ${preview}`;
+  const subject = `[CosplayShapes · ${label}] ${singleLine(path, 120)}: ${preview}`;
 
   const queryEntries = parseQueryParams(context?.search);
-  const userAgent = context?.userAgent ?? serverUserAgent;
+  const userAgent =
+    context?.userAgent ??
+    trimBounded(serverUserAgent, MAX_CONTEXT_VALUE_LENGTH);
 
   const metaRows: Array<[string, string]> = [
     ['Type', label],
@@ -252,9 +268,11 @@ export const buildFeedbackEmail = ({
   </div>
   <div style="border:1.5px solid #121212;border-top:0;padding:16px;background:#ffffff;">
     <p style="margin:0 0 16px;white-space:pre-wrap;">${escapeHtml(message)}</p>
-    <table style="border-collapse:collapse;border-top:1px solid #d9d9cf;padding-top:12px;width:100%;font-size:13px;">
-      ${htmlRows}
-    </table>
+    <div style="border-top:1px solid #d9d9cf;padding-top:12px;">
+      <table style="border-collapse:collapse;width:100%;font-size:13px;">
+        ${htmlRows}
+      </table>
+    </div>
   </div>
 </div>`.trim();
 

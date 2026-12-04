@@ -5,7 +5,14 @@ import { ActionButton } from '~/atoms/ActionButton';
 import { Input } from '~/atoms/Input';
 import { SegmentButton } from '~/atoms/SegmentButton';
 import { Textarea } from '~/atoms/Textarea';
-import { FEEDBACK_KINDS, type FeedbackKind } from '~/utils/feedback';
+import {
+  FEEDBACK_KINDS,
+  isValidReplyEmail,
+  MAX_MESSAGE_LENGTH,
+  MAX_REPLY_TO_LENGTH,
+  MIN_MESSAGE_LENGTH,
+  type FeedbackKind,
+} from '~/utils/feedback';
 import { Actions } from './components/Actions';
 import { Body } from './components/Body';
 import { CloseButton } from './components/CloseButton';
@@ -72,12 +79,26 @@ export const FeedbackWidget = ({
   onReset,
 }: FeedbackWidgetProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const doneButtonRef = useRef<HTMLButtonElement>(null);
+  const prevStatusRef = useRef<FeedbackStatus>(status);
   const titleId = useId();
   const kindLabelId = useId();
   const messageId = useId();
   const replyId = useId();
   const contextId = useId();
+  const errorId = useId();
   const submitting = status === 'submitting';
+  const hasError = status === 'error' && Boolean(error);
+  const trimmedMessageLength = message.trim().length;
+  const messageInvalid =
+    status === 'error' &&
+    (trimmedMessageLength < MIN_MESSAGE_LENGTH ||
+      trimmedMessageLength > MAX_MESSAGE_LENGTH);
+  const replyInvalid =
+    status === 'error' &&
+    replyTo.trim().length > 0 &&
+    !isValidReplyEmail(replyTo);
+  const pointerDownOnBackdropRef = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -88,6 +109,18 @@ export const FeedbackWidget = ({
       dialog.close();
     }
   }, [open]);
+
+  useEffect(() => {
+    const previous = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (open && status === 'sent' && previous !== 'sent') {
+      doneButtonRef.current?.focus();
+    }
+  }, [open, status]);
+
+  const requestClose = () => {
+    if (!submitting) onClose();
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -123,16 +156,27 @@ export const FeedbackWidget = ({
         aria-labelledby={titleId}
         onCancel={event => {
           event.preventDefault();
-          onClose();
+          requestClose();
+        }}
+        onPointerDown={event => {
+          pointerDownOnBackdropRef.current = event.target === dialogRef.current;
         }}
         onClick={event => {
-          if (event.target === dialogRef.current) onClose();
+          const startedOnBackdrop = pointerDownOnBackdropRef.current;
+          pointerDownOnBackdropRef.current = false;
+          if (startedOnBackdrop && event.target === dialogRef.current) {
+            requestClose();
+          }
         }}
       >
         <div>
           <Header>
             <Title id={titleId}>Send feedback</Title>
-            <CloseButton aria-label="Close feedback" onClick={onClose}>
+            <CloseButton
+              aria-label="Close feedback"
+              disabled={submitting}
+              onClick={requestClose}
+            >
               <svg
                 width="16"
                 height="16"
@@ -148,7 +192,7 @@ export const FeedbackWidget = ({
           </Header>
 
           {status === 'sent' ? (
-            <SentPanel>
+            <SentPanel role="status">
               <p>
                 <strong>Thanks — your feedback is on its way.</strong>
               </p>
@@ -165,6 +209,7 @@ export const FeedbackWidget = ({
                   Send another
                 </ActionButton>
                 <ActionButton
+                  ref={doneButtonRef}
                   type="button"
                   $variant="primary"
                   onClick={onClose}
@@ -202,12 +247,14 @@ export const FeedbackWidget = ({
                   id={messageId}
                   name="message"
                   required
-                  minLength={5}
-                  maxLength={5000}
+                  minLength={MIN_MESSAGE_LENGTH}
+                  maxLength={MAX_MESSAGE_LENGTH}
                   value={message}
                   disabled={submitting}
-                  aria-invalid={status === 'error' && !message.trim()}
-                  aria-describedby={contextId}
+                  aria-invalid={messageInvalid}
+                  aria-describedby={
+                    hasError ? `${contextId} ${errorId}` : contextId
+                  }
                   placeholder={PLACEHOLDERS[kind]}
                   onChange={event => onMessage(event.target.value)}
                 />
@@ -224,8 +271,11 @@ export const FeedbackWidget = ({
                   type="email"
                   $align="left"
                   autoComplete="email"
+                  maxLength={MAX_REPLY_TO_LENGTH}
                   value={replyTo}
                   disabled={submitting}
+                  aria-invalid={replyInvalid}
+                  aria-describedby={hasError ? errorId : undefined}
                   placeholder="you@example.com"
                   onChange={event => onReplyTo(event.target.value)}
                 />
@@ -249,8 +299,10 @@ export const FeedbackWidget = ({
                 issues are easier to reproduce.
               </ContextNote>
 
-              {status === 'error' && error && (
-                <ErrorBanner role="alert">{error}</ErrorBanner>
+              {hasError && (
+                <ErrorBanner id={errorId} role="alert">
+                  {error}
+                </ErrorBanner>
               )}
 
               <Actions>
@@ -258,7 +310,7 @@ export const FeedbackWidget = ({
                   type="button"
                   $variant="secondary"
                   disabled={submitting}
-                  onClick={onClose}
+                  onClick={requestClose}
                 >
                   Cancel
                 </ActionButton>

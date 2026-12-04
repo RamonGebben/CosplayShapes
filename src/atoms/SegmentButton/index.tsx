@@ -18,7 +18,7 @@ export const SegmentButton = styled.button.attrs({ type: 'button' })`
   }
 
   @media (hover: hover) and (pointer: fine) {
-    &[aria-pressed='false']:hover {
+    &[aria-pressed='false']:not(:disabled):hover {
       background: ${({ theme }) => theme.color('tertiary')};
     }
   }
@@ -26,5 +26,10 @@ export const SegmentButton = styled.button.attrs({ type: 'button' })`
   &:focus-visible {
     position: relative;
     outline-offset: -3px;
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.6;
   }
 `;

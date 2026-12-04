@@ -20,7 +20,7 @@ export const CloseButton = styled.button.attrs({ type: 'button' })`
     border-color 0.15s ease-out;
 
   @media (hover: hover) and (pointer: fine) {
-    &:hover {
+    &:hover:not(:disabled) {
       background: ${({ theme }) => theme.color('tertiary')};
       border-color: ${({ theme }) => theme.color('quaternary')};
       color: ${({ theme }) => theme.color('tertiary', 'text')};
@@ -30,5 +30,10 @@ export const CloseButton = styled.button.attrs({ type: 'button' })`
   &:focus-visible {
     outline: 3px solid ${({ theme }) => theme.color('secondary')};
     outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.6;
   }
 `;

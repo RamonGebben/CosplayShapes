@@ -38,6 +38,12 @@ export const FeedbackProvider = () => {
   const [status, setStatus] = useState<FeedbackStatus>('idle');
   const [error, setError] = useState<string>();
   const openedAtRef = useRef(0);
+  const submittingRef = useRef(false);
+  const statusRef = useRef(status);
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
 
   const resetForm = () => {
     setMessage('');
@@ -46,29 +52,51 @@ export const FeedbackProvider = () => {
     setError(undefined);
   };
 
+  const clearError = () => {
+    if (status === 'error') {
+      setStatus('idle');
+      setError(undefined);
+    }
+  };
+
   const handleOpen = () => {
     openedAtRef.current = Date.now();
     if (status === 'sent') resetForm();
+    else clearError();
     setOpen(true);
   };
 
   useEffect(() => {
     const onDocumentClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest('a[href="#feedback"]');
       if (!link) return;
       event.preventDefault();
+      if (statusRef.current === 'submitting') {
+        setOpen(true);
+        return;
+      }
       openedAtRef.current = Date.now();
       setKind('correction');
-      setStatus(current => {
-        if (current === 'sent') {
-          setMessage('');
-          setWebsite('');
-          setError(undefined);
-          return 'idle';
-        }
-        return current;
-      });
+      if (statusRef.current === 'sent') {
+        setMessage('');
+        setWebsite('');
+        setStatus('idle');
+        setError(undefined);
+      } else if (statusRef.current === 'error') {
+        setStatus('idle');
+        setError(undefined);
+      }
       setOpen(true);
     };
 
@@ -79,6 +107,7 @@ export const FeedbackProvider = () => {
   const handleClose = () => {
     setOpen(false);
     if (status === 'sent') resetForm();
+    else clearError();
   };
 
   const handleReset = () => {
@@ -87,6 +116,8 @@ export const FeedbackProvider = () => {
   };
 
   const handleSubmit = async () => {
+    if (submittingRef.current) return;
+
     const payload = {
       kind,
       message,
@@ -103,6 +134,7 @@ export const FeedbackProvider = () => {
       return;
     }
 
+    submittingRef.current = true;
     setStatus('submitting');
     setError(undefined);
 
@@ -127,6 +159,8 @@ export const FeedbackProvider = () => {
     } catch {
       setStatus('error');
       setError('Network error — please check your connection and try again.');
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -138,26 +172,17 @@ export const FeedbackProvider = () => {
       kind={kind}
       onKind={next => {
         setKind(next);
-        if (status === 'error') {
-          setStatus('idle');
-          setError(undefined);
-        }
+        clearError();
       }}
       message={message}
       onMessage={next => {
         setMessage(next);
-        if (status === 'error') {
-          setStatus('idle');
-          setError(undefined);
-        }
+        clearError();
       }}
       replyTo={replyTo}
       onReplyTo={next => {
         setReplyTo(next);
-        if (status === 'error') {
-          setStatus('idle');
-          setError(undefined);
-        }
+        clearError();
       }}
       website={website}
       onWebsite={setWebsite}

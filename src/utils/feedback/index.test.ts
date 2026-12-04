@@ -13,7 +13,7 @@ describe('validateFeedback', () => {
       kind: 'bug',
       message: 'The cone seam allowance clips on A4.',
       replyTo: 'maker@example.com',
-      openedAt: 1000,
+      elapsedMs: 1000,
       context: {
         url: 'https://cosplayshapes.com/cone?h=20',
         pathname: '/cone',
@@ -28,7 +28,7 @@ describe('validateFeedback', () => {
         kind: 'bug',
         message: 'The cone seam allowance clips on A4.',
         replyTo: 'maker@example.com',
-        openedAt: 1000,
+        elapsedMs: 1000,
         context: {
           url: 'https://cosplayshapes.com/cone?h=20',
           pathname: '/cone',
@@ -57,6 +57,29 @@ describe('validateFeedback', () => {
       ok: false,
       error: 'Please enter a valid email address.',
     });
+    expect(
+      validateFeedback({
+        kind: 'correction',
+        message: 'Typo on the cylinder page.',
+        replyTo: `${'a'.repeat(245)}@example.com`,
+      }),
+    ).toEqual({
+      ok: false,
+      error: 'Email address must be 254 characters or fewer.',
+    });
+  });
+
+  it('collapses line breaks in context metadata', () => {
+    const result = validateFeedback({
+      kind: 'bug',
+      message: 'Broken layout',
+      context: { title: 'Cone\nInjected: value' },
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.context?.title).toBe('Cone Injected: value');
+    }
   });
 
   it('accepts honeypot-filled payloads so the route can drop them silently', () => {
@@ -72,24 +95,27 @@ describe('validateFeedback', () => {
 describe('isLikelySpam', () => {
   it('flags honeypot submissions and instant bot submits', () => {
     expect(
-      isLikelySpam(
-        { kind: 'bug', message: 'Valid looking message', website: 'spam' },
-        5000,
-      ),
+      isLikelySpam({
+        kind: 'bug',
+        message: 'Valid looking message',
+        website: 'spam',
+      }),
     ).toBe(true);
 
     expect(
-      isLikelySpam(
-        { kind: 'bug', message: 'Valid looking message', openedAt: 4500 },
-        5000,
-      ),
+      isLikelySpam({
+        kind: 'bug',
+        message: 'Valid looking message',
+        elapsedMs: 500,
+      }),
     ).toBe(true);
 
     expect(
-      isLikelySpam(
-        { kind: 'bug', message: 'Valid looking message', openedAt: 2000 },
-        5000,
-      ),
+      isLikelySpam({
+        kind: 'bug',
+        message: 'Valid looking message',
+        elapsedMs: 3000,
+      }),
     ).toBe(false);
   });
 });
@@ -127,6 +153,17 @@ describe('buildFeedbackEmail', () => {
     expect(email.text).toContain('Parameters: h=20, d=12');
     expect(email.text).toContain('User-Agent: TestBrowser/1.0');
     expect(email.html).toContain('Check &lt;angle&gt;');
+  });
+
+  it('keeps a client-supplied pathname with line breaks on one subject line', () => {
+    const email = buildFeedbackEmail({
+      kind: 'bug',
+      message: 'Broken export',
+      context: { pathname: '/cone\r\nBcc: someone@example.com' },
+      submittedAt: new Date('2026-12-04T12:00:00.000Z'),
+    });
+
+    expect(email.subject).not.toMatch(/[\r\n]/);
   });
 });
 
