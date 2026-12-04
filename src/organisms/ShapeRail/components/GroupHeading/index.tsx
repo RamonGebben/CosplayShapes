@@ -8,7 +8,7 @@ import { Overline } from '~/atoms/Typography';
  * headings there would put the shape list above the page's own title in the outline. Read but not
  * shown in the phone strip.
  */
-export const GroupHeading = styled(Overline)`
+export const GroupHeading = styled(Overline).attrs({ $tone: 'muted' })`
   margin: 0 ${({ theme }) => theme.spacing('xxs')}
     ${({ theme }) => theme.spacing('xs')};
 

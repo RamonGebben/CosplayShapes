@@ -83,12 +83,13 @@ const declarationsCss = (declarations: Declarations) =>
     .join(' ');
 
 /**
- * The media query for wider than a breakpoint. `width >`, not `min-width`, so
- * it starts exactly where `theme.mq.lessThan` (`max-width`) stops and no
- * width matches both.
+ * The media query for wider than a breakpoint: the exact complement of
+ * `theme.mq.lessThan` (`max-width`), so no width matches both. Written as
+ * `not all and (max-width)` rather than the `width >` range syntax, which
+ * Safari before 16.4 drops, leaving every override unapplied.
  */
 export const above = (theme: DefaultTheme, breakpoint: SystemBreakpoint) =>
-  `@media (width > ${theme.bp(breakpoint)})`;
+  `@media not all and (max-width: ${theme.bp(breakpoint)})`;
 
 /** Blocks as CSS: the base declarations, then each breakpoint's query. */
 export const blocksCss = (theme: DefaultTheme, blocks: ReadonlyArray<Block>) =>
@@ -139,11 +140,13 @@ const surfaceDeclarations = (
       return {
         background: theme.color('background'),
         color: theme.color('background', 'text'),
+        [MUTED_INK]: theme.color('quaternary', 'emphasis'),
       };
     case 'paper':
       return {
         background: theme.color('background', 'emphasis'),
         color: theme.color('background', 'text'),
+        [MUTED_INK]: theme.color('quaternary', 'emphasis'),
       };
     case 'primary':
       return {
@@ -161,6 +164,7 @@ const surfaceDeclarations = (
       return {
         background: theme.color('tertiary'),
         color: theme.color('tertiary', 'text'),
+        [MUTED_INK]: theme.color('quaternary', 'emphasis'),
       };
     case 'error':
       return {

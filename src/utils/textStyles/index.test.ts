@@ -35,7 +35,7 @@ describe('textCss', () => {
     expect(css).toContain('max-width: 60ch;');
     expect(css).toContain('font-variant-numeric: tabular-nums;');
     expect(css).toContain(
-      `@media (width > ${theme.bp('tabletLandscape')}) { font-size: ${theme.fontSize('s')}; }`,
+      `@media not all and (max-width: ${theme.bp('tabletLandscape')}) { font-size: ${theme.fontSize('s')}; }`,
     );
   });
 });

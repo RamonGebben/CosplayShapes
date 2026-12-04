@@ -48,7 +48,7 @@ describe('blocksCss', () => {
         { above: 'tabletLandscape', declarations: { display: 'grid' } },
       ]),
     ).toBe(
-      `display: contents;\n@media (width > ${theme.bp('tabletLandscape')}) { display: grid; }`,
+      `display: contents;\n@media not all and (max-width: ${theme.bp('tabletLandscape')}) { display: grid; }`,
     );
   });
 });

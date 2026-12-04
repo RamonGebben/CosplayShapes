@@ -52,7 +52,13 @@ export const Section = styled.section<SectionProps>`
   min-width: 0;
   ${({ theme, $inset = 'page', $gap = 'm', ...props }) =>
     blocksCss(theme, [
-      ...insetBlocks(theme, $inset),
+      // Padding props replace the inset outright; merged per breakpoint, the
+      // inset's wider-screen padding would otherwise still override them.
+      ...(props.$padding === undefined &&
+      props.$paddingX === undefined &&
+      props.$paddingY === undefined
+        ? insetBlocks(theme, $inset)
+        : []),
       ...stackBlocks(theme, { ...props, $gap }),
     ])}
   ${LAYOUT_RESET}
