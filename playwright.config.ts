@@ -14,7 +14,9 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'pnpm dev',
+    // CI serves the production build from the workflow's build job, so the
+    // tests cover what ships and don't wait on dev-server compiles.
+    command: process.env.CI ? 'pnpm start' : 'pnpm dev',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
   },
