@@ -766,7 +766,7 @@ const guidePage = (
   text(
     page,
     fonts.bold,
-    meta.unit === 'cm' ? 'This square is 5 cm' : 'This square is 2 in',
+    meta.unit === 'cm' ? 'This square is 5x5 cm' : 'This square is 2x2 in',
     captionX,
     62,
     { size: 12 },

@@ -4,6 +4,7 @@ import { Atkinson_Hyperlegible, Big_Shoulders } from 'next/font/google';
 import { colorModeScript } from '@pindakaasman/design-system';
 import { StyledComponentsRegistry } from '~/providers/StyledComponentsRegistry';
 import { ThemeProvider } from '~/providers/ThemeProvider';
+import { homeCopy } from '~/utils/copy';
 import { SITE } from '~/utils/seo';
 
 const atkinson = Atkinson_Hyperlegible({
@@ -21,29 +22,31 @@ const bigShoulders = Big_Shoulders({
   fallback: ['Impact', 'sans-serif'],
 });
 
+const home = homeCopy().meta;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: SITE.title,
+    default: home.title,
     template: `%s · ${SITE.name}`,
   },
-  description: SITE.description,
-  keywords: [...SITE.keywords],
+  description: home.description,
+  keywords: home.keywords,
   applicationName: SITE.name,
   category: 'crafts',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     siteName: SITE.name,
-    title: SITE.title,
-    description: SITE.description,
+    title: home.title,
+    description: home.description,
     url: '/',
     locale: 'en',
   },
   twitter: {
     card: 'summary_large_image',
-    title: SITE.title,
-    description: SITE.description,
+    title: home.title,
+    description: home.description,
   },
   robots: { index: true, follow: true },
 };

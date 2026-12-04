@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { homeCopy } from '~/utils/copy';
 import { SITE } from '~/utils/seo';
 
 const manifest = (): MetadataRoute.Manifest => ({
   name: SITE.name,
   short_name: SITE.name,
-  description: SITE.description,
+  description: homeCopy().meta.description,
   start_url: '/',
   display: 'standalone',
   background_color: '#f7f7f2',

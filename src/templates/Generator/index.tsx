@@ -1,7 +1,7 @@
 'use client';
 
 import { assemblySteps } from '~/utils/assembly';
-import { useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ShapeRail } from '~/organisms/ShapeRail';
 import { downloadBlob, patternFileName } from '~/utils/download';
 import { getMaterial } from '~/utils/materials';
@@ -12,16 +12,21 @@ import { shareUrl, type Search } from '~/utils/shareUrl';
 import { patternSvg } from '~/utils/svgExport';
 import { ExportBar, type ExportStatus } from './components/ExportBar';
 import { Frame } from './components/Frame';
+import { GuideSlot } from './components/GuideSlot';
 import { Main } from './components/Main';
 import { SettingsForm } from './components/SettingsForm';
+import { Side } from './components/Side';
 import { Stage } from './components/Stage';
 import { useGenerator } from './hooks/useGenerator';
+import { useReached } from './hooks/useReached';
 import { useUrlSync } from './hooks/useUrlSync';
 
 export interface GeneratorProps {
   slug: ShapeSlug;
   /** The page's query: a shared link's settings, or none. */
   search?: Search;
+  /** The shape's written guide, shown under the settings. */
+  guide?: ReactNode;
 }
 
 const NO_SEARCH = new URLSearchParams();
@@ -31,7 +36,11 @@ const canShareSheet = () =>
   typeof navigator.share === 'function' &&
   window.matchMedia('(pointer: coarse)').matches;
 
-export const Generator = ({ slug, search = NO_SEARCH }: GeneratorProps) => {
+export const Generator = ({
+  slug,
+  search = NO_SEARCH,
+  guide,
+}: GeneratorProps) => {
   const shape = getShape(slug);
   const {
     state,
@@ -52,6 +61,8 @@ export const Generator = ({ slug, search = NO_SEARCH }: GeneratorProps) => {
   const label = materialLabel(material, input.thicknessMm);
   const summary = exportSummary(layout, paper);
   const litField = shape.fields.find(field => field.edge === edge);
+  const guideRef = useRef<HTMLDivElement>(null);
+  const readingGuide = useReached(guideRef);
 
   const onPdf = async () => {
     setMaking(true);
@@ -120,15 +131,18 @@ export const Generator = ({ slug, search = NO_SEARCH }: GeneratorProps) => {
   return (
     <Frame>
       <ShapeRail active={slug} />
-      <SettingsForm
-        shape={shape}
-        state={state}
-        errors={errors}
-        dispatch={dispatch}
-        onEdge={setEdge}
-        facts={pattern.facts}
-        notes={pattern.notes}
-      />
+      <Side>
+        <SettingsForm
+          shape={shape}
+          state={state}
+          errors={errors}
+          dispatch={dispatch}
+          onEdge={setEdge}
+          facts={pattern.facts}
+          notes={pattern.notes}
+        />
+        {guide && <GuideSlot ref={guideRef}>{guide}</GuideSlot>}
+      </Side>
       <Main>
         <Stage
           shapeName={shape.name}
@@ -157,6 +171,7 @@ export const Generator = ({ slug, search = NO_SEARCH }: GeneratorProps) => {
           status={status}
           making={making}
           disabled={stale}
+          pinned={!readingGuide}
         />
       </Main>
     </Frame>

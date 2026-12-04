@@ -25,6 +25,8 @@ export interface ExportBarProps {
   /** A PDF is being made: its button waits and says so. */
   making: boolean;
   disabled: boolean;
+  /** On phones, keep the print actions pinned to the bottom of the screen. */
+  pinned?: boolean;
 }
 
 const MESSAGES: Record<ExportStatus, { text: string; error: boolean }> = {
@@ -58,6 +60,7 @@ export const ExportBar = ({
   status,
   making,
   disabled,
+  pinned = true,
 }: ExportBarProps) => {
   const message = making
     ? { text: 'Making your PDF…', error: false }
@@ -72,7 +75,7 @@ export const ExportBar = ({
           </Status>
         </Details>
       </Summary>
-      <Actions>
+      <Actions $pinned={pinned}>
         <PaperSelect value={paper} onChange={onPaper} />
         <SplitButton
           onClick={onPdf}

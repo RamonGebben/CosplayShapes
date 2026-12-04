@@ -1,0 +1,77 @@
+# Site copy
+
+Everything a visitor or a search engine reads on the pages, apart from the
+generator's own labels and hints. Edit these files freely: the site rebuilds
+from them, and a test checks the format before anything ships.
+
+- `home.md`: the homepage, below the shapes.
+- `shapes/<shape>.md`: one per shape page, named after its address
+  (`shapes/truncated-cone.md` is cosplayshapes.com/truncated-cone).
+
+## The format
+
+Each file starts with a block of fields between `---` lines, then the copy in
+Markdown.
+
+```markdown
+---
+title: Truncated cone pattern template for bracers, gauntlets and greaves
+description: One or two sentences for the search result snippet.
+heading: The big heading above the copy on the page
+keywords:
+  - bracer pattern
+  - truncated cone template
+related: [cone, tapered-prism] # shape pages only
+---
+
+The opening paragraphs. They go straight under the heading.
+
+## A section
+
+Paragraphs, **bold**, [links](/cone), lists and numbered steps all work.
+
+## Questions
+
+### A question people ask, written the way they'd ask it?
+
+The answer, in a paragraph or two.
+```
+
+### The fields
+
+- **title**: the blue link in search results. The site adds
+  " · CosplayShapes" after it, so keep it under 70 characters.
+- **description**: the grey text under the link. Aim for 120 to 160
+  characters; search engines cut off anything longer.
+- **heading**: the large heading over the copy on the page.
+- **keywords**: what people type into a search box. They aren't shown on the
+  page but feed the page's metadata; the words that matter most should also
+  appear naturally in the copy.
+- **related**: other shapes to link to at the end, by their address (`cone`,
+  `curved-horn`, `paraboloid-dish`).
+
+### The sections
+
+- Every `##` heading starts a section. On the page it shows as a section title.
+- The `## Questions` section is special: each `###` heading in it is a
+  question and the text below it is its answer. Search engines and AI
+  assistants read these as a question-and-answer list, so phrase questions the
+  way a maker would type them.
+
+## House style
+
+- **Speak maker, not maths.** Foam thickness, seams, gores and bevels, not
+  "frustum" or "lateral surface", except where people really search for the
+  word (a short mention is enough).
+- **British spelling**, as on the rest of the site: armour, centimetres,
+  colour.
+- **Short sentences.** If a sentence runs past two lines, split it.
+- **Spell out sizes.** Write "a 5x5 cm square" or "faces 3 cm wide", not just
+  "a 5 cm square": not everyone reads equal sides into "square".
+- **Name materials as the app does:** EVA foam, fabric, Worbla, paper or
+  cardstock, cardboard. Avoid "card" on its own; it could mean either.
+- **Say "circular", not "round"** for shapes and measurements that go around.
+- **No invented proof.** No testimonials, user numbers or "the most popular"
+  until there is evidence for them.
+- **Every claim must be true of the tool.** If it says the PDF has a scale
+  square, it has to have one. When the tool changes, check the copy here.

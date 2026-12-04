@@ -2,7 +2,11 @@
 
 import styled from 'styled-components';
 
-export const GroupHeading = styled.h2`
+/**
+ * Labels a tier of the rail. Not a heading: the rail comes before the page's h1 in the source, and
+ * headings there would put the shape list above the page's own title in the outline.
+ */
+export const GroupHeading = styled.p`
   margin: 0 4px 6px;
   font-size: ${({ theme }) => theme.fontSize('xxs')};
   font-weight: ${({ theme }) => theme.fontWeight('bold')};

@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useState } from 'react';
 import { DisplayTitle } from '~/atoms/DisplayTitle';
+import { VisuallyHidden } from '~/atoms/VisuallyHidden';
 import { PatternDrawing } from '~/molecules/PatternDrawing';
 import { ToggleField } from '~/molecules/ToggleField';
 import type { Layout } from '~/utils/layout';
@@ -68,7 +69,11 @@ export const Stage = ({
           ...shapeName.split(' ').map(word => word.length),
         )}
       >
-        <DisplayTitle $size="xl">{shapeName}</DisplayTitle>
+        <DisplayTitle $size="xl">
+          {shapeName}
+          {/* The title card shows the name; the page is about its pattern. */}
+          <VisuallyHidden> pattern template</VisuallyHidden>
+        </DisplayTitle>
         <Summary>
           {summary.map((fact, index) => (
             <span key={fact}>

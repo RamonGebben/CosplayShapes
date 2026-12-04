@@ -1,7 +1,7 @@
 import { DisplayTitle } from '~/atoms/DisplayTitle';
-import type { Layout } from '~/utils/layout';
-import type { ModelSpec } from '~/utils/pattern';
-import { TIERS, type ShapeSlug } from '~/utils/shapes';
+import type { ReactNode } from 'react';
+import { PROFILES } from '~/utils/seo';
+import { TIERS } from '~/utils/shapes';
 import { Category } from './components/Category';
 import { Credits } from './components/Credits';
 import { Facts } from './components/Facts';
@@ -15,12 +15,6 @@ import { TierHeader } from './components/TierHeader';
 import { TierSummary } from './components/TierSummary';
 import { TileGrid } from './components/TileGrid';
 
-export interface ShapePreview {
-  slug: ShapeSlug;
-  layout: Layout;
-  model: ModelSpec;
-}
-
 /** The maker's credit and Ko-fi tip link, shown in the intro or at the foot of the page. */
 const credit = (
   <>
@@ -30,21 +24,13 @@ const credit = (
         ❤️
       </span>{' '}
       by{' '}
-      <a
-        href="https://www.instagram.com/kernel.cosplay/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a href={PROFILES.instagram} target="_blank" rel="noopener noreferrer">
         @kernel.cosplay
       </a>
     </p>
     <p>
       Helped?{' '}
-      <a
-        href="https://ko-fi.com/T6T1M98RD"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a href={PROFILES.kofi} target="_blank" rel="noopener noreferrer">
         Leave a tip
       </a>{' '}
       on Ko-fi
@@ -52,8 +38,11 @@ const credit = (
   </>
 );
 
-/** The shape picker: every shape with the flat pattern it becomes. */
-export const Picker = ({ previews }: { previews: Array<ShapePreview> }) => (
+/**
+ * The shape picker: every shape with the flat pattern it becomes, then the
+ * page's written guide.
+ */
+export const Picker = ({ guide }: { guide?: ReactNode }) => (
   <Frame>
     <Intro>
       <Field aria-hidden="true" />
@@ -90,27 +79,17 @@ export const Picker = ({ previews }: { previews: Array<ShapePreview> }) => (
               defaultOpen={tier.id === 'basic'}
             >
               <TileGrid>
-                {category.shapes.map(shape => {
-                  const preview = previews.find(
-                    item => item.slug === shape.slug,
-                  );
-                  return (
-                    preview && (
-                      <li key={shape.slug}>
-                        <ShapeTile
-                          shape={shape}
-                          layout={preview.layout}
-                          model={preview.model}
-                        />
-                      </li>
-                    )
-                  );
-                })}
+                {category.shapes.map(shape => (
+                  <li key={shape.slug}>
+                    <ShapeTile shape={shape} />
+                  </li>
+                ))}
               </TileGrid>
             </Category>
           ))}
         </section>
       ))}
+      {guide}
     </Groups>
     <Credits $placement="footer">{credit}</Credits>
   </Frame>

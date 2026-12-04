@@ -1,3 +1,4 @@
+import { PROFILES } from '~/utils/seo';
 import { TIERS, type ShapeSlug } from '~/utils/shapes';
 import { Brand } from './components/Brand';
 import { Category } from './components/Category';
@@ -37,11 +38,7 @@ export const ShapeRail = ({ active }: { active?: ShapeSlug }) => (
       Free. Prints at 100%.
       <br />
       Helped?{' '}
-      <a
-        href="https://ko-fi.com/T6T1M98RD"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a href={PROFILES.kofi} target="_blank" rel="noopener noreferrer">
         Tip on Ko-fi
       </a>
     </Foot>

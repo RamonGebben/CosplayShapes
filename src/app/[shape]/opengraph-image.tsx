@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
-import { shapeSeo } from '~/utils/seo';
-import { SHAPES, isShapeSlug } from '~/utils/shapes';
+import { SHAPES, getShape, isShapeSlug } from '~/utils/shapes';
 import { OG_SIZE, renderOgCard } from '../_og/card';
 
 export const alt = 'A CosplayShapes pattern template for a basic shape';
@@ -13,7 +12,7 @@ export const generateStaticParams = () =>
 const Image = async ({ params }: { params: Promise<{ shape: string }> }) => {
   const { shape } = await params;
   if (!isShapeSlug(shape)) notFound();
-  const { name } = shapeSeo(shape);
+  const { name } = getShape(shape);
   return renderOgCard({
     heading: `${name} pattern`,
     detail: 'Your measurements as a tiled, true-scale PDF.',
