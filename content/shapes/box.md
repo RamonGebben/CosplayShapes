@@ -1,12 +1,13 @@
 ---
-title: Box pattern template for pouches, plates and props
-description: Free box net template for cosplay and props. Enter the width, depth and height for a foldable box pattern with or without a lid, in foam or cardboard.
-heading: Box patterns for belt pouches, ammo boxes and props
+title: 'Box template: printable box net and cuboid pattern generator'
+description: Free box net template. Enter the width, depth and height for a true-scale box or cuboid, with or without a lid, in EVA foam, fabric or cardboard.
+heading: Box templates and nets, with or without a lid
 keywords:
+  - cuboid template
+  - box with lid template
   - box template
   - box net pattern
   - printable box template
-  - belt pouch pattern
   - eva foam box template
   - cardboard box template
   - cuboid net
@@ -17,7 +18,7 @@ A box is six flat faces, with or without a lid. Enter the width, depth and heigh
 
 ## What you can make
 
-- Belt pouches and ammo boxes
+- [Belt pouches](/patterns/belt-pouch) and ammo boxes
 - Armour plates and chest pieces with depth
 - Gift boxes, crates and treasure chests for props
 - Gadgets, radios and power packs

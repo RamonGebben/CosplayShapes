@@ -1,15 +1,14 @@
 ---
-title: Dome pattern template for helmet crowns, pauldrons and shield bosses
-description: Free dome gore pattern generator. Enter the base and height for a true-scale dome template for helmets, pauldrons and shield bosses in foam or fabric.
-heading: Dome patterns for helmet crowns, pauldrons and shield bosses
+title: 'Dome template: printable gore pattern generator for any dome'
+description: Free dome gore pattern generator. Enter the base, height and number of gores for a true-scale dome template in EVA foam, Worbla or fabric.
+heading: Dome templates built from gores
 keywords:
+  - hemisphere template
+  - half sphere pattern
   - dome pattern
   - dome template
   - gore pattern
   - gore pattern generator
-  - helmet dome template
-  - eva foam helmet pattern
-  - pauldron pattern
   - shield boss template
   - oval dome pattern
 related: [pointed-dome, sphere, ellipsoid, paraboloid-dish]
@@ -21,8 +20,8 @@ many gores and how tall the dome is, and every panel is drawn the same.
 
 ## What you can make
 
-- Helmet crowns and skull caps
-- Pauldrons and shoulder armour
+- [Helmet crowns](/patterns/helmet-dome) and skull caps
+- [Pauldrons](/patterns/pauldron) and shoulder armour
 - Shield bosses and knee or elbow cops
 - Hats, bowls and dome-shaped props
 

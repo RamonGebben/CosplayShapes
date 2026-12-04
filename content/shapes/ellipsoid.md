@@ -1,5 +1,5 @@
 ---
-title: Ellipsoid pattern template for oval orbs, gems and helmet shells
+title: 'Ellipsoid template: oval sphere and egg gore pattern generator'
 description: Free ellipsoid gore pattern for cosplay. Enter the width, depth and height for an oval orb, pod or helmet shell template in EVA foam or Worbla.
 heading: Ellipsoid patterns for oval orbs, pods and helmet shells
 keywords:

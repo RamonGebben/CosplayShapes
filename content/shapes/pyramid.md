@@ -1,14 +1,14 @@
 ---
-title: Pyramid pattern template for spikes and studs
-description: Free pyramid net template for cosplay armour and props. Enter the base and height for a square or rectangular pyramid pattern for spikes and studs.
-heading: Pyramid patterns for shoulder spikes, studs and trim
+title: 'Pyramid template: printable square and rectangular pyramid net'
+description: Free pyramid net template. Enter the base and height for a true-scale square or rectangular pyramid in EVA foam, cardboard or cardstock.
+heading: Pyramid nets for any base and height
 keywords:
+  - square pyramid template
+  - rectangular pyramid net
   - pyramid template
   - pyramid net
   - printable pyramid template
-  - spike pattern
   - pyramid stud template
-  - shoulder spike template
 related: [cone, box, tapered-prism]
 ---
 
@@ -18,7 +18,7 @@ to meet exactly at the point, with or without the base panel.
 
 ## What you can make
 
-- Shoulder spikes and armour spikes
+- [Shoulder spikes](/patterns/shoulder-spike) and armour spikes
 - Studs and trim along armour edges
 - Crystal points and gem tops
 - Model buildings, roofs and tents

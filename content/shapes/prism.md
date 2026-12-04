@@ -1,5 +1,5 @@
 ---
-title: Prism pattern template for crystals and gems
+title: 'Prism template: hexagonal and triangular prism net generator'
 description: Free prism net template for cosplay props. Set the sides, face width and length for a hexagonal or triangular prism pattern for crystals and pillars.
 heading: Prism patterns for crystals, gems and pillars
 keywords:

@@ -1,5 +1,5 @@
 ---
-title: Capsule pattern template for vials, power cells and canisters
+title: 'Capsule template: pill shape and rounded cylinder pattern'
 description: Free capsule pattern for cosplay props. Enter the circumference, length and gores for a pill-shaped power cell, vial or canister template.
 heading: Capsule patterns for power cells, vials and canisters
 keywords:

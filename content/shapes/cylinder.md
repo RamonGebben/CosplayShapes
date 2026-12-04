@@ -1,5 +1,5 @@
 ---
-title: Cylinder pattern template for arm bands, cuffs and tubes
+title: 'Cylinder template: printable tube and cylinder pattern generator'
 description: Free cylinder pattern for cosplay and props. Enter the circumference and height for a true-scale arm band, cuff or tube pattern in foam, fabric or cardboard.
 heading: Cylinder patterns for arm bands, cuffs and tubes
 keywords:

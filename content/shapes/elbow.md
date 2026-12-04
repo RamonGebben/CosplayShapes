@@ -1,5 +1,5 @@
 ---
-title: Elbow pattern template for bent pipes, hoses and elbow joints
+title: 'Elbow template: lobster-back pipe bend pattern generator'
 description: Free pipe elbow pattern for props and cosplay. Set the bend, the bend radius and the number of sections for a lobster-back elbow template.
 heading: Elbow patterns for bent pipes, hoses and joints
 keywords:

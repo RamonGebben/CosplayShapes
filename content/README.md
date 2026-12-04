@@ -47,6 +47,7 @@ The answer, in a paragraph or two.
 
 - **title**: the blue link in search results. The site adds
   " · CosplayShapes" after it, so keep it under 70 characters.
+  Wrap it in "double quotes" when it contains a colon.
 - **description**: the grey text under the link. Aim for 120 to 160
   characters; search engines cut off anything longer.
 - **heading**: the large heading over the copy on the page. On the homepage

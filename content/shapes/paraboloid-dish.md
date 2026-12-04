@@ -1,5 +1,5 @@
 ---
-title: Paraboloid dish pattern template for cups, bowls and nose cones
+title: 'Paraboloid dish template: deep bowl gore pattern generator'
 description: Free paraboloid dish pattern for cosplay. Enter the rim width, depth and height for a breastplate cup, bowl or nose cone gore template.
 heading: Paraboloid dish patterns for breastplate cups, bowls and nose cones
 keywords:

@@ -77,7 +77,8 @@ export const Prose = styled.div`
     text-underline-offset: 3px;
   }
 
-  & li a[href^='/']::before {
+  /* Only links to shape pages: other pages have no icon to show. */
+  ${SHAPES.map(({ slug }) => `& li a[href='/${slug}']::before`).join(',\n')} {
     content: '';
     display: inline-block;
     width: 1.15em;

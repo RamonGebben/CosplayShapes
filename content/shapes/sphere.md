@@ -1,5 +1,5 @@
 ---
-title: Sphere pattern template for orbs and balls
+title: 'Sphere template: printable sphere gore pattern generator'
 description: Free sphere gore pattern generator. Enter the circumference and number of gores for a true-scale ball or orb template in EVA foam, fabric or cardboard.
 heading: Sphere patterns for orbs, staff tops and balls
 keywords:

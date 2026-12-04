@@ -1,12 +1,12 @@
 ---
-title: Curved horn pattern template for demon horns, ram horns and tusks
-description: Free curved horn pattern for cosplay. Set the base, tip, length and curl for a tapering, curling horn template in EVA foam, fabric or cardboard.
-heading: Curved horn patterns for demon horns, ram horns and tusks
+title: 'Curved horn template: tapering, curling cone pattern generator'
+description: Free curved horn template. Set the base, tip, length and curl for a tapering, curling pattern in EVA foam, fabric or cardboard, built from sections.
+heading: Curved horn templates that taper and curl
 keywords:
+  - curled cone pattern
+  - tapered curved tube template
   - curved horn template
   - horn pattern
-  - eva foam horn pattern
-  - demon horn template
   - ram horn pattern
   - tusk pattern
   - cosplay horn template
@@ -21,7 +21,7 @@ match.
 
 ## What you can make
 
-- Demon, devil and dragon horns
+- [Demon horns](/patterns/demon-horn), devil horns and dragon horns
 - Ram horns, with a big curl
 - Tusks, fangs and claws
 - Tails and tentacle tips

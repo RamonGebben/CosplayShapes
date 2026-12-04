@@ -1,5 +1,5 @@
 ---
-title: Angled cylinder pattern template for boot tops and slanted cuffs
+title: 'Angled cylinder template: slanted tube and mitred pipe pattern'
 description: Free angled cylinder pattern for cosplay. Enter the circumference, short side and tall side for a slanted tube template for boot tops and cuffs.
 heading: Angled cylinder patterns for boot tops and slanted cuffs
 keywords:

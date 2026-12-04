@@ -1,5 +1,5 @@
 ---
-title: Tapered prism pattern template for faceted bracers and greaves
+title: 'Tapered prism template: faceted frustum net generator'
 description: Free faceted bracer and greave pattern. Set the sides and the top and bottom face widths for a tapered prism template in EVA foam or Worbla.
 heading: Tapered prism patterns for faceted bracers, greaves and shards
 keywords:

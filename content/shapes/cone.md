@@ -1,5 +1,5 @@
 ---
-title: Cone pattern template for horns, spikes and hat tips
+title: 'Cone template: printable cone pattern generator for any size'
 description: Free cone pattern generator for cosplay. Enter the base and height and print a true-scale cone template for horns, spikes and claws, in foam, fabric or cardboard.
 heading: Cone patterns for horns, spikes and hat tips
 keywords:

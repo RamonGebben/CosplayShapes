@@ -1,5 +1,5 @@
 ---
-title: Pointed dome pattern template for pointed helmets and spires
+title: 'Pointed dome template: ogive gore pattern generator'
 description: Free pointed dome pattern for cosplay helmets and props. Enter the base, height and gores for a gothic-arch dome template in foam, fabric or cardboard.
 heading: Pointed dome patterns for helmets, spires and turret roofs
 keywords:

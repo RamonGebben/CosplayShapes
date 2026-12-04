@@ -1,14 +1,13 @@
 ---
-title: Truncated cone pattern template for bracers, gauntlets and greaves
-description: Free bracer and greave pattern maker. Enter the narrow end, wide end and height for a true-scale truncated cone template in EVA foam, Worbla or fabric.
-heading: Truncated cone patterns for bracers, gauntlets and greaves
+title: 'Truncated cone template: printable frustum pattern generator'
+description: Free truncated cone template. Enter the narrow end, wide end and height for a true-scale frustum pattern in EVA foam, Worbla, fabric or cardboard.
+heading: Truncated cone templates for any taper
 keywords:
+  - frustum template
+  - cone with top cut off template
+  - tapered tube pattern
   - truncated cone template
   - truncated cone pattern
-  - bracer pattern
-  - eva foam bracer template
-  - gauntlet template
-  - greave pattern
   - frustum pattern
   - lampshade pattern
 related: [tapered-prism, cylinder, cone, angled-cylinder]
@@ -21,9 +20,9 @@ seam: hard to draw by hand, easy to get from three measurements.
 
 ## What you can make
 
-- Bracers and vambraces
-- Gauntlet cuffs that flare over the hand
-- Greaves and boot covers
+- [Bracers](/patterns/bracer) and vambraces
+- [Gauntlet cuffs](/patterns/gauntlet) that flare over the hand
+- [Greaves](/patterns/greave) and boot covers
 - Lampshades, buckets, plant pots and drums for props
 
 For a faceted bracer with flat sides, use the
