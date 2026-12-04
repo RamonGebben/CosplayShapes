@@ -1,25 +1,20 @@
 import { DisplayTitle } from '~/atoms/DisplayTitle';
-import type { Layout } from '~/utils/layout';
-import type { ModelSpec } from '~/utils/pattern';
-import { TIERS, type ShapeSlug } from '~/utils/shapes';
+import type { ReactNode } from 'react';
+import { PROFILES } from '~/utils/seo';
+import { TIERS } from '~/utils/shapes';
 import { Category } from './components/Category';
 import { Credits } from './components/Credits';
 import { Facts } from './components/Facts';
 import { Field } from './components/Field';
 import { Frame } from './components/Frame';
 import { Groups } from './components/Groups';
+import { Headline } from './components/Headline';
 import { Intro } from './components/Intro';
 import { Lead } from './components/Lead';
 import { ShapeTile } from './components/ShapeTile';
 import { TierHeader } from './components/TierHeader';
 import { TierSummary } from './components/TierSummary';
 import { TileGrid } from './components/TileGrid';
-
-export interface ShapePreview {
-  slug: ShapeSlug;
-  layout: Layout;
-  model: ModelSpec;
-}
 
 /** The maker's credit and Ko-fi tip link, shown in the intro or at the foot of the page. */
 const credit = (
@@ -30,21 +25,13 @@ const credit = (
         ❤️
       </span>{' '}
       by{' '}
-      <a
-        href="https://www.instagram.com/kernel.cosplay/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a href={PROFILES.instagram} target="_blank" rel="noopener noreferrer">
         @kernel.cosplay
       </a>
     </p>
     <p>
       Helped?{' '}
-      <a
-        href="https://ko-fi.com/T6T1M98RD"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a href={PROFILES.kofi} target="_blank" rel="noopener noreferrer">
         Leave a tip
       </a>{' '}
       on Ko-fi
@@ -52,23 +39,35 @@ const credit = (
   </>
 );
 
-/** The shape picker: every shape with the flat pattern it becomes. */
-export const Picker = ({ previews }: { previews: Array<ShapePreview> }) => (
+/**
+ * The shape picker: every shape with the flat pattern it becomes, then the
+ * page's written guide.
+ */
+export const Picker = ({
+  heading,
+  guide,
+}: {
+  /** The page's h1, in the words people search with. */
+  heading: string;
+  guide?: ReactNode;
+}) => (
   <Frame>
     <Intro>
       <Field aria-hidden="true" />
-      <DisplayTitle $size="xl">
+      {/* The wordmark is the brand, not the page's heading. */}
+      <DisplayTitle as="p" $size="xl">
         cosplay
         <br />
         <span>shapes</span>
       </DisplayTitle>
+      <Headline>{heading}</Headline>
       <Lead>
         Free pattern templates for cosplay and props. Pick a shape, enter your
         measurements and print it true to scale on A4, Letter or a larger sheet,
         or send an SVG to your cutter.
       </Lead>
       <Facts>
-        <li>EVA foam, fabric, Worbla, card and cardboard</li>
+        <li>EVA foam, fabric, Worbla, paper or cardstock, and cardboard</li>
         <li>Allows for foam thickness and seam allowance</li>
         <li>Free, with nothing to sign up for</li>
       </Facts>
@@ -90,27 +89,17 @@ export const Picker = ({ previews }: { previews: Array<ShapePreview> }) => (
               defaultOpen={tier.id === 'basic'}
             >
               <TileGrid>
-                {category.shapes.map(shape => {
-                  const preview = previews.find(
-                    item => item.slug === shape.slug,
-                  );
-                  return (
-                    preview && (
-                      <li key={shape.slug}>
-                        <ShapeTile
-                          shape={shape}
-                          layout={preview.layout}
-                          model={preview.model}
-                        />
-                      </li>
-                    )
-                  );
-                })}
+                {category.shapes.map(shape => (
+                  <li key={shape.slug}>
+                    <ShapeTile shape={shape} />
+                  </li>
+                ))}
               </TileGrid>
             </Category>
           ))}
         </section>
       ))}
+      {guide}
     </Groups>
     <Credits $placement="footer">{credit}</Credits>
   </Frame>

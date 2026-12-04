@@ -3,8 +3,17 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Generator } from '~/templates/Generator';
 import { StructuredData } from '~/atoms/StructuredData';
-import { SITE, shapePath, shapeSeo, webApplicationSchema } from '~/utils/seo';
+import { Guide } from '~/organisms/Guide';
+import { patternCopy, patternsOf, shapeCopy } from '~/utils/copy';
+import { SITE, patternLink, shapeLinks, shapePath } from '~/utils/seo';
 import { SHAPES, isShapeSlug } from '~/utils/shapes';
+import {
+  breadcrumbSchema,
+  faqSchema,
+  shapeAppPage,
+  shapeCrumb,
+  webApplicationSchema,
+} from '~/utils/structuredData';
 import { GeneratorFromQuery } from './GeneratorFromQuery';
 
 export const generateStaticParams = () =>
@@ -16,7 +25,7 @@ export const generateMetadata = async ({
 }: PageProps<'/[shape]'>): Promise<Metadata> => {
   const { shape } = await params;
   if (!isShapeSlug(shape)) return {};
-  const { title, description, keywords } = shapeSeo(shape);
+  const { title, description, keywords } = shapeCopy(shape).meta;
   const url = shapePath(shape);
   return {
     title,
@@ -50,11 +59,31 @@ const ShapeGenerator = async ({
   // Keyed so a new shape mounts fresh and the title card wipes in again. The
   // example is prerendered as the fallback; a link's settings fill it in
   // once the browser has read the query.
+  const { meta, intro, sections, questions } = shapeCopy(shape);
+  const faq = faqSchema(questions);
+  const guide = (
+    <Guide
+      heading={meta.heading}
+      intro={intro}
+      sections={sections}
+      questions={questions}
+      links={[
+        ...patternsOf(shape).map(slug =>
+          patternLink(slug, patternCopy(slug).meta.name, shape),
+        ),
+        ...shapeLinks(meta.related),
+      ]}
+      linksHeading="Related patterns"
+      fit="column"
+    />
+  );
   return (
     <>
-      <StructuredData data={webApplicationSchema(shape)} />
-      <Suspense fallback={<Generator key={shape} slug={shape} />}>
-        <GeneratorFromQuery key={shape} slug={shape} />
+      <StructuredData data={webApplicationSchema(shapeAppPage(shape))} />
+      <StructuredData data={breadcrumbSchema([shapeCrumb(shape)])} />
+      {faq && <StructuredData data={faq} />}
+      <Suspense fallback={<Generator key={shape} slug={shape} guide={guide} />}>
+        <GeneratorFromQuery key={shape} slug={shape} guide={guide} />
       </Suspense>
     </>
   );

@@ -1,23 +1,34 @@
 import { StructuredData } from '~/atoms/StructuredData';
+import { Guide } from '~/organisms/Guide';
 import { Picker } from '~/templates/Picker';
-import { buildExample } from '~/utils/examples';
-import { PAPERS, layoutPattern } from '~/utils/layout';
-import { webApplicationSchema } from '~/utils/seo';
-import { SHAPES } from '~/utils/shapes';
+import { homeCopy } from '~/utils/copy';
+import {
+  faqSchema,
+  shapeListSchema,
+  webApplicationSchema,
+  websiteSchema,
+} from '~/utils/structuredData';
 
 const HomePage = () => {
-  const previews = SHAPES.map(shape => {
-    const example = buildExample(shape.slug);
-    return {
-      slug: shape.slug,
-      layout: layoutPattern(example.pieces, PAPERS.a4),
-      model: example.model,
-    };
-  });
+  const { meta, intro, sections, questions } = homeCopy();
+  const faq = faqSchema(questions);
   return (
     <>
+      <StructuredData data={websiteSchema()} />
       <StructuredData data={webApplicationSchema()} />
-      <Picker previews={previews} />
+      <StructuredData data={shapeListSchema()} />
+      {faq && <StructuredData data={faq} />}
+      <Picker
+        heading={meta.heading}
+        guide={
+          <Guide
+            heading={meta.guideHeading}
+            intro={intro}
+            sections={sections}
+            questions={questions}
+          />
+        }
+      />
     </>
   );
 };

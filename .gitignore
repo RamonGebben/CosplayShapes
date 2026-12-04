@@ -61,3 +61,5 @@ storybook-static
 .impeccable/hook.cache.json
 .impeccable/review/
 .impeccable/questions/*.log
+.impeccable/critique/
+.impeccable/mocks/

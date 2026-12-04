@@ -3,7 +3,7 @@ import { Actions } from '.';
 
 const meta = {
   component: Actions,
-  args: { children: 'Actions' },
+  args: { children: 'Actions', $pinned: true },
 } satisfies Meta<typeof Actions>;
 
 export default meta;

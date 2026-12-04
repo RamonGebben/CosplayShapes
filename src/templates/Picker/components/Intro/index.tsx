@@ -1,6 +1,7 @@
 'use client';
 
 import styled from 'styled-components';
+import { DisplayTitle } from '~/atoms/DisplayTitle';
 
 export const Intro = styled.header`
   position: relative;
@@ -11,11 +12,11 @@ export const Intro = styled.header`
   color: ${({ theme }) => theme.color('primary', 'text')};
   isolation: isolate;
 
-  & h1 {
+  & ${DisplayTitle} {
     font-size: min(${({ theme }) => theme.fontSize('xl')}, 7.4vw);
   }
 
-  & h1 span {
+  & ${DisplayTitle} span {
     color: ${({ theme }) => theme.color('tertiary')};
   }
 
@@ -34,7 +35,7 @@ export const Intro = styled.header`
     height: auto;
     padding: 40px ${theme.spacing('base')} 72px;
 
-    & h1 {
+    & ${DisplayTitle} {
       font-size: min(${theme.fontSize('xl')}, 15vw);
     }
   `}

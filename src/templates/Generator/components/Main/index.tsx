@@ -2,7 +2,8 @@
 
 import styled from 'styled-components';
 
-export const Main = styled.main`
+/** The stage and its export bar. */
+export const Main = styled.div`
   grid-area: main;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
