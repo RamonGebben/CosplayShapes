@@ -8,6 +8,7 @@ import { Facts } from './components/Facts';
 import { Field } from './components/Field';
 import { Frame } from './components/Frame';
 import { Groups } from './components/Groups';
+import { Headline } from './components/Headline';
 import { Intro } from './components/Intro';
 import { Lead } from './components/Lead';
 import { ShapeTile } from './components/ShapeTile';
@@ -42,15 +43,24 @@ const credit = (
  * The shape picker: every shape with the flat pattern it becomes, then the
  * page's written guide.
  */
-export const Picker = ({ guide }: { guide?: ReactNode }) => (
+export const Picker = ({
+  heading,
+  guide,
+}: {
+  /** The page's h1, in the words people search with. */
+  heading: string;
+  guide?: ReactNode;
+}) => (
   <Frame>
     <Intro>
       <Field aria-hidden="true" />
-      <DisplayTitle $size="xl">
+      {/* The wordmark is the brand, not the page's heading. */}
+      <DisplayTitle as="p" $size="xl">
         cosplay
         <br />
         <span>shapes</span>
       </DisplayTitle>
+      <Headline>{heading}</Headline>
       <Lead>
         Free pattern templates for cosplay and props. Pick a shape, enter your
         measurements and print it true to scale on A4, Letter or a larger sheet,

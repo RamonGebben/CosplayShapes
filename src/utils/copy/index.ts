@@ -24,6 +24,11 @@ export interface CopyMeta {
   heading: string;
 }
 
+export interface HomeMeta extends CopyMeta {
+  /** The heading over the guide below the shapes; `heading` is the page's h1. */
+  guideHeading: string;
+}
+
 export interface ShapeMeta extends CopyMeta {
   /** Shapes to link to from this one, in order. */
   related: Array<ShapeSlug>;
@@ -160,6 +165,14 @@ const readMeta = (data: Record<string, unknown>, file: string): CopyMeta => ({
   heading: text(data, 'heading', file),
 });
 
+const readHomeMeta = (
+  data: Record<string, unknown>,
+  file: string,
+): HomeMeta => ({
+  ...readMeta(data, file),
+  guideHeading: text(data, 'guideHeading', file),
+});
+
 const readShapeMeta = (
   data: Record<string, unknown>,
   file: string,
@@ -193,7 +206,7 @@ const load = <Meta extends CopyMeta>(
 };
 
 /** The homepage's copy: `content/home.md`. */
-export const homeCopy = () => load('home.md', readMeta);
+export const homeCopy = () => load('home.md', readHomeMeta);
 
 /** A shape page's copy: `content/shapes/<slug>.md`. */
 export const shapeCopy = (slug: ShapeSlug) =>

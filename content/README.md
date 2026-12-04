@@ -43,7 +43,10 @@ The answer, in a paragraph or two.
   " · CosplayShapes" after it, so keep it under 70 characters.
 - **description**: the grey text under the link. Aim for 120 to 160
   characters; search engines cut off anything longer.
-- **heading**: the large heading over the copy on the page.
+- **heading**: the large heading over the copy on the page. On the homepage
+  it is the page's main heading, at the top under the logo.
+- **guideHeading** (homepage only): the heading over the copy below the
+  shapes.
 - **keywords**: what people type into a search box. They aren't shown on the
   page but feed the page's metadata; the words that matter most should also
   appear naturally in the copy.

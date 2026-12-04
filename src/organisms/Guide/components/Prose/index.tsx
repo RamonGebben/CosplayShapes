@@ -1,6 +1,20 @@
 'use client';
 
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
+import { shapeIconUri } from '~/atoms/ShapeIcon';
+import { SHAPES } from '~/utils/shapes';
+
+/**
+ * In a list, a link to a shape page leads with that shape's line icon, as the
+ * rail and the related links do. Drawn as a mask so it takes the link's colour.
+ */
+const shapeLinkIcons = SHAPES.map(
+  ({ slug }) => css`
+    & li a[href='/${slug}']::before {
+      mask-image: ${shapeIconUri(slug)};
+    }
+  `,
+);
 
 /** Copy rendered from Markdown: paragraphs, lists and subheadings at reading width. */
 export const Prose = styled.div`
@@ -23,12 +37,35 @@ export const Prose = styled.div`
   & ol {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding-left: 1.3em;
+    gap: 6px;
   }
 
-  & li::marker {
-    color: ${({ theme }) => theme.color('quaternary', 'emphasis')};
+  /* The picker's square fact bullets. */
+  & ul {
+    list-style: none;
+  }
+
+  & ul > li {
+    position: relative;
+    padding-left: 20px;
+  }
+
+  & ul > li::before {
+    content: '';
+    position: absolute;
+    top: 0.5em;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    background: ${({ theme }) => theme.color('tertiary')};
+  }
+
+  & ol {
+    padding-left: 1.4em;
+  }
+
+  & ol > li::marker {
+    font-weight: ${({ theme }) => theme.fontWeight('bold')};
   }
 
   & strong {
@@ -43,9 +80,23 @@ export const Prose = styled.div`
     text-underline-offset: 3px;
   }
 
+  & li a[href^='/']::before {
+    content: '';
+    display: inline-block;
+    width: 1.15em;
+    height: 1.15em;
+    margin-right: 0.3em;
+    vertical-align: -0.25em;
+    background: currentColor;
+    mask-size: contain;
+    mask-repeat: no-repeat;
+  }
+
+  ${shapeLinkIcons}
+
   @media (hover: hover) and (pointer: fine) {
     & a:hover {
-      color: ${({ theme }) => theme.color('secondary', 'emphasis')};
+      color: ${({ theme }) => theme.color('background', 'text')};
     }
   }
 `;

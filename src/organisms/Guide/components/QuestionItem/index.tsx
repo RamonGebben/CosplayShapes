@@ -33,11 +33,6 @@ export const QuestionItem = styled.details`
     transform: rotate(180deg);
   }
 
-  & > summary:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.color('primary')};
-    outline-offset: 2px;
-  }
-
   @media (hover: hover) and (pointer: fine) {
     & > summary:hover {
       color: ${({ theme }) => theme.color('primary')};

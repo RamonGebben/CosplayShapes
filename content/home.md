@@ -2,6 +2,7 @@
 title: CosplayShapes · Free cosplay pattern templates for basic shapes
 description: Free cosplay and prop pattern templates. Pick a cone, cylinder, dome, box or horn, enter your measurements and print a true-scale PDF or export an SVG.
 heading: Printable cosplay patterns, drawn to your measurements
+guideHeading: From costume piece to flat pattern
 keywords:
   - cosplay pattern
   - cosplay template

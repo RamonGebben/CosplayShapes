@@ -32,6 +32,8 @@ export const Article = styled.article<{ $fit: GuideFit }>`
         `
       : css`
           gap: ${theme.spacing('l')};
+          /* Rules and question rows end where the text does, not across the whole column. */
+          max-width: 32em;
           padding-top: ${theme.spacing('l')};
 
           & > h2 {

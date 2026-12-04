@@ -19,9 +19,10 @@ const HomePage = () => {
       <StructuredData data={shapeListSchema()} />
       {faq && <StructuredData data={faq} />}
       <Picker
+        heading={meta.heading}
         guide={
           <Guide
-            heading={meta.heading}
+            heading={meta.guideHeading}
             intro={intro}
             sections={sections}
             questions={questions}

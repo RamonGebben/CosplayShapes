@@ -3,6 +3,7 @@ import { Picker } from '.';
 
 const meta = {
   component: Picker,
+  args: { heading: 'Printable cosplay patterns, drawn to your measurements' },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof Picker>;
 

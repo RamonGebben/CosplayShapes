@@ -1,6 +1,6 @@
 import type { ShapeSlug } from '~/utils/shapes';
 
-const PATHS: Record<ShapeSlug, string> = {
+export const SHAPE_ICON_PATHS: Record<ShapeSlug, string> = {
   cylinder:
     'M4 5.5a7 2.5 0 1 0 14 0a7 2.5 0 1 0 -14 0M4 5.5v11c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-11',
   'angled-cylinder':
@@ -46,6 +46,15 @@ export const ShapeIcon = ({
     strokeLinejoin="round"
     aria-hidden="true"
   >
-    <path d={PATHS[slug]} />
+    <path d={SHAPE_ICON_PATHS[slug]} />
   </svg>
 );
+
+/**
+ * The icon as an SVG data URI, for CSS that draws it where markup can't be
+ * added, such as before a link in copy rendered from Markdown.
+ */
+export const shapeIconUri = (slug: ShapeSlug) =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'><path d='${SHAPE_ICON_PATHS[slug]}'/></svg>`,
+  )}")`;
