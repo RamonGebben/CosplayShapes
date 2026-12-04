@@ -4,7 +4,13 @@ import storybook from '@pindakaasman/eslint-config/storybook';
 
 export default defineConfig([
   // Vendored skills and generated design working files.
-  globalIgnores(['.claude/**', '.opencode/**', '.impeccable/**']),
+  globalIgnores([
+    '.agent/**',
+    '.agents/**',
+    '.claude/**',
+    '.opencode/**',
+    '.impeccable/**',
+  ]),
   ...next,
   ...storybook,
 ]);

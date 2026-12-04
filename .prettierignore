@@ -1,6 +1,8 @@
 pnpm-lock.yaml
 
 # Vendored skills and generated design working files
+.agent
+.agents
 .claude
 .opencode
 .impeccable
