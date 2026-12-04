@@ -45,7 +45,14 @@ export const FeedbackProvider = () => {
     statusRef.current = status;
   }, [status]);
 
+  // Starts the anti-bot timer once per draft, so reopening a kept draft and
+  // sending it straight away isn't mistaken for an instant bot submit.
+  const startTimer = () => {
+    if (openedAtRef.current === 0) openedAtRef.current = Date.now();
+  };
+
   const resetForm = () => {
+    openedAtRef.current = 0;
     setMessage('');
     setWebsite('');
     setStatus('idle');
@@ -60,9 +67,9 @@ export const FeedbackProvider = () => {
   };
 
   const handleOpen = () => {
-    openedAtRef.current = Date.now();
     if (status === 'sent') resetForm();
     else clearError();
+    startTimer();
     setOpen(true);
   };
 
@@ -86,9 +93,9 @@ export const FeedbackProvider = () => {
         setOpen(true);
         return;
       }
-      openedAtRef.current = Date.now();
       setKind('correction');
       if (statusRef.current === 'sent') {
+        openedAtRef.current = 0;
         setMessage('');
         setWebsite('');
         setStatus('idle');
@@ -97,6 +104,7 @@ export const FeedbackProvider = () => {
         setStatus('idle');
         setError(undefined);
       }
+      if (openedAtRef.current === 0) openedAtRef.current = Date.now();
       setOpen(true);
     };
 
@@ -111,8 +119,8 @@ export const FeedbackProvider = () => {
   };
 
   const handleReset = () => {
-    openedAtRef.current = Date.now();
     resetForm();
+    openedAtRef.current = Date.now();
   };
 
   const handleSubmit = async () => {

@@ -158,8 +158,25 @@ export const FeedbackWidget = ({
           event.preventDefault();
           requestClose();
         }}
+        onClose={() => {
+          // The browser can close the dialog without a cancelable cancel event
+          // (e.g. a repeated Escape); keep the controlled `open` state in sync.
+          if (open) onClose();
+        }}
         onPointerDown={event => {
-          pointerDownOnBackdropRef.current = event.target === dialogRef.current;
+          const dialog = dialogRef.current;
+          if (!dialog || event.target !== dialog) {
+            pointerDownOnBackdropRef.current = false;
+            return;
+          }
+          // Clicks on the dialog's own scrollbar also target the dialog, so
+          // only treat pointers outside its box as backdrop clicks.
+          const rect = dialog.getBoundingClientRect();
+          pointerDownOnBackdropRef.current =
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom;
         }}
         onClick={event => {
           const startedOnBackdrop = pointerDownOnBackdropRef.current;

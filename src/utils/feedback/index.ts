@@ -152,9 +152,9 @@ export const validateFeedback = (raw: unknown): FeedbackValidationResult => {
 export const isLikelySpam = (submission: FeedbackSubmission): boolean => {
   if (submission.website && submission.website.length > 0) return true;
   const { elapsedMs } = submission;
-  return (
-    elapsedMs !== undefined && elapsedMs >= 0 && elapsedMs < MIN_SUBMIT_DELAY_MS
-  );
+  // The widget always sends elapsedMs, so a missing or negative value means
+  // the payload did not come from the form.
+  return elapsedMs === undefined || elapsedMs < MIN_SUBMIT_DELAY_MS;
 };
 
 /** Parses URL query parameters into readable key/value pairs for email context. */
