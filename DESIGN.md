@@ -201,6 +201,10 @@ Three saturated poster inks (ultramarine, magenta, yellow) over a neutral base o
 
 **The Tabular Figures Rule.** Anywhere only values change (inputs, the stage summary readout), use tabular figures so columns don't jitter as the maker types.
 
+### In code
+
+Every text role is a Typography atom (`src/atoms/Typography`), one row of `TEXT_VARIANTS` in `src/utils/textStyles`: `Display`, `Heading` (the section and tile titles above), `Lead`, `Body`, `Small`, `Caption` (muted hints and metadata), `Label` (bold field names) and `Overline` (the tracked caps tier labels). Change a role's look in that table, never per component; tabular figures are the `$numeric` prop. See `docs/layout-and-typography.md`.
+
 ## Layout
 
 On desktop the generator is a fixed three-column grid at full viewport height: the ultramarine rail (232px), the settings form (320 to 360px, scrolling on its own, ruled off with a 1px grey line), and the stage taking the rest. The stage is a size container. Its diagonal runs from 44% across at the top to 30% at the bottom; the title sits top left on the field, the flat-pattern heading top right, the legend bottom right, and the export bar runs under it with a 1.5px ink top rule.
@@ -209,7 +213,7 @@ The picker is two columns: the intro (at least 360px, 40% wide) on a field whose
 
 Below 1024px everything stacks into one column. The rail becomes a horizontal scrolling strip with its tier labels and category toggles hidden and every shape shown, the stage becomes a fixed band (78svh, between 520 and 720px) with the diagonal turned horizontal, and the export bar splits so its summary stays in the flow while paper size and Download PDF stick to the bottom of the screen.
 
-Spacing follows the theme scale (4, 8, 16, 24, 60, 120px on desktop; tighter on phones). Inside components, small hand-set paddings (7 to 14px) tune control density.
+Spacing follows the theme scale (4, 8, 16, 24, 60, 120px on desktop; tighter on phones). Inside controls (buttons, inputs, segmented options), small hand-set paddings (7 to 14px) tune density; everywhere else spacing is a token. Layout, spacing and surfaces (page, paper, primary, ink, highlight, error) are the `Box`, `Stack`, `Row`, `Grid` and `Section` atoms; see `docs/layout-and-typography.md`.
 
 **The Sticky Print Rule.** On narrow screens the paper size and the primary PDF action always stay pinned to the bottom of the viewport.
 
