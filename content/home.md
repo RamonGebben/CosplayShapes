@@ -87,6 +87,15 @@ No. The patterns, the PDF and the SVG are all made in your browser, and
 there's no account to save them to. A shared link carries your measurements in
 its address, so anyone you send it to can see them.
 
+### Are the patterns made with AI?
+
+No. Every pattern is worked out with maths and geometry, in your browser. The
+same measurements always give the same pattern. So a pattern made with
+CosplayShapes is AI-free.
+
+Some of the text on this site was written with help from generative AI, to
+make this free tool easier to find. A person has reviewed all of it.
+
 ### Will the pattern print at the right size?
 
 Yes, as long as the printer doesn't scale the page. Print at 100% or "actual
