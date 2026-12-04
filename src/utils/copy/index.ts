@@ -243,6 +243,12 @@ const readFile = (path: string) =>
 
 const cache = new Map<string, Copy<CopyMeta>>();
 
+/**
+ * Files are read once per build. In development they're read on every
+ * render, so an edit to the copy shows on the next refresh.
+ */
+const cacheCopy = process.env.NODE_ENV === 'production';
+
 const load = <Meta extends CopyMeta>(
   path: string,
   toMeta: (data: Record<string, unknown>, file: string) => Meta,
@@ -251,7 +257,7 @@ const load = <Meta extends CopyMeta>(
   if (cached) return cached as Copy<Meta>;
   const { data, ...body } = parseCopyFile(readFile(path), `content/${path}`);
   const copy = { meta: toMeta(data, `content/${path}`), ...body };
-  cache.set(path, copy);
+  if (cacheCopy) cache.set(path, copy);
   return copy;
 };
 

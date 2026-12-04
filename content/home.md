@@ -40,22 +40,27 @@ rescaling before you print.
 
 ## Which shape do I need?
 
-- **Bracers, gauntlet cuffs and greaves:** a [truncated cone](/truncated-cone),
-  or a [tapered prism](/tapered-prism) for a faceted look.
+- **[Bracers](/patterns/bracer), [gauntlet cuffs](/patterns/gauntlet) and
+  [greaves](/patterns/greave):** a [truncated cone](/truncated-cone), or a
+  [tapered prism](/tapered-prism) for a faceted look.
 - **Arm bands, wrist bands and straight tubes:** a [cylinder](/cylinder).
 - **Boot tops and slanted cuffs:** an [angled cylinder](/angled-cylinder).
 - **Horns, claws and circular spikes:** a [cone](/cone) for a straight one, a
-  [curved horn](/curved-horn) for one that curls.
-- **Helmet crowns, pauldrons and shield bosses:** a [dome](/dome), or a
-  [pointed dome](/pointed-dome) for a peaked helmet.
+  [curved horn](/curved-horn) for one that curls, like a
+  [demon horn](/patterns/demon-horn).
+- **[Helmet crowns](/patterns/helmet-dome), [pauldrons](/patterns/pauldron)
+  and shield bosses:** a [dome](/dome), or a [pointed dome](/pointed-dome) for
+  a peaked helmet.
 - **Orbs and staff tops:** a [sphere](/sphere), or an
   [ellipsoid](/ellipsoid) for an oval one.
 - **Breastplate cups, bowls and nose cones:** a
   [paraboloid dish](/paraboloid-dish).
 - **Power cells, vials and canisters:** a [capsule](/capsule).
 - **Pipes and hoses that bend:** an [elbow](/elbow).
-- **Belt pouches, ammo boxes and plates:** a [box](/box).
-- **Square spikes and studs:** a [pyramid](/pyramid).
+- **[Belt pouches](/patterns/belt-pouch), ammo boxes and plates:** a
+  [box](/box).
+- **[Square spikes](/patterns/shoulder-spike) and studs:** a
+  [pyramid](/pyramid).
 - **Crystals and gems:** a [prism](/prism).
 
 ## Printing at true scale
