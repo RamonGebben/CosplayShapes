@@ -1,16 +1,26 @@
 /**
- * Page copy, read from the Markdown files in `content/`, so it can be edited
- * and reviewed without touching code. Server only: it reads the files from
- * disk while the pages are built.
+ * Page copy, written in the Markdown files in `content/`, so it can be edited
+ * and reviewed without touching code. The files are bundled into the build as
+ * strings, so nothing reads `content/` from disk while the site runs.
  */
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { Marked, type Token, type Tokens } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import { MATERIALS, type MaterialId } from '~/utils/materials';
 import { isShapeSlug, type ShapeSlug } from '~/utils/shapes';
 
-const CONTENT_DIR = join(process.cwd(), 'content');
+/**
+ * Every copy file's text, keyed by its path in `content/`, e.g. `home.md`.
+ * Turbopack and Vite both bundle these at build time (`?raw` is matched by a
+ * rule in next.config); in development, an edit to a file reloads this module.
+ */
+const FILES: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<{ default: string }>(
+      ['./home.md', './materials/*.md', './patterns/*.md', './shapes/*.md'],
+      { base: '../../../content', query: '?raw', eager: true },
+    ),
+  ).map(([path, module]) => [path.replace(/^\.\//, ''), module.default]),
+);
 
 /** The section whose `###` headings are questions, each answered below it. */
 export const QUESTIONS_HEADING = 'Questions';
@@ -238,16 +248,14 @@ const readMaterialMeta = (
   return { ...readMeta(data, file), material: known.id };
 };
 
-const readFile = (path: string) =>
-  readFileSync(join(CONTENT_DIR, path), 'utf8');
+const readFile = (path: string) => {
+  const source = FILES[path];
+  if (source === undefined) throw new Error(`content/${path} doesn't exist`);
+  return source;
+};
 
+/** Each file is parsed once; an edit in development reloads the module. */
 const cache = new Map<string, Copy<CopyMeta>>();
-
-/**
- * Files are read once per build. In development they're read on every
- * render, so an edit to the copy shows on the next refresh.
- */
-const cacheCopy = process.env.NODE_ENV === 'production';
 
 const load = <Meta extends CopyMeta>(
   path: string,
@@ -257,7 +265,7 @@ const load = <Meta extends CopyMeta>(
   if (cached) return cached as Copy<Meta>;
   const { data, ...body } = parseCopyFile(readFile(path), `content/${path}`);
   const copy = { meta: toMeta(data, `content/${path}`), ...body };
-  if (cacheCopy) cache.set(path, copy);
+  cache.set(path, copy);
   return copy;
 };
 
@@ -266,9 +274,9 @@ export const homeCopy = () => load('home.md', readHomeMeta);
 
 /** The pages in a folder of `content/`, by their file names. */
 const slugsIn = (folder: string) =>
-  readdirSync(join(CONTENT_DIR, folder))
-    .filter(file => file.endsWith('.md'))
-    .map(file => file.slice(0, -'.md'.length))
+  Object.keys(FILES)
+    .filter(path => path.startsWith(`${folder}/`))
+    .map(path => path.slice(`${folder}/`.length, -'.md'.length))
     .sort();
 
 /** Every page for a thing makers build: `content/patterns/*.md`. */
