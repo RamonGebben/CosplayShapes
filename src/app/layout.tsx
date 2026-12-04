@@ -3,6 +3,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Atkinson_Hyperlegible, Big_Shoulders } from 'next/font/google';
 import { colorModeScript } from '@pindakaasman/design-system';
+import { FeedbackProvider } from '~/providers/FeedbackProvider';
 import { StyledComponentsRegistry } from '~/providers/StyledComponentsRegistry';
 import { ThemeProvider } from '~/providers/ThemeProvider';
 import { homeCopy } from '~/utils/copy';
@@ -66,7 +67,10 @@ const RootLayout = ({ children }: LayoutProps<'/'>) => {
       </head>
       <body>
         <StyledComponentsRegistry>
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider>
+            {children}
+            <FeedbackProvider />
+          </ThemeProvider>
         </StyledComponentsRegistry>
         <Analytics />
         <SpeedInsights />

@@ -2,7 +2,7 @@
 
 import styled from 'styled-components';
 
-export const Input = styled.input`
+export const Input = styled.input<{ $align?: 'left' | 'right' }>`
   width: 100%;
   min-width: 0;
   padding: 7px 9px;
@@ -11,8 +11,9 @@ export const Input = styled.input`
   border-radius: ${({ theme }) => theme.borderRadius('base')};
   background: ${({ theme }) => theme.color('formBackground')};
   color: ${({ theme }) => theme.color('formBackground', 'text')};
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  font-variant-numeric: ${({ $align = 'right' }) =>
+    $align === 'right' ? 'tabular-nums' : 'normal'};
+  text-align: ${({ $align = 'right' }) => $align};
 
   &:focus-visible {
     outline: 3px solid ${({ theme }) => theme.color('secondary')};
