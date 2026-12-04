@@ -1,11 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { SITE, sitemapPaths } from '~/utils/seo';
+import { allPagePaths } from '~/utils/pages';
+import { SITE } from '~/utils/seo';
 import { SHAPES } from '~/utils/shapes';
-import { homeCopy, parseCopyFile, shapeCopy, toText } from '.';
+import { buildPattern } from '~/utils/pattern';
+import { toBuildInput } from '~/utils/generatorState';
+import { stateFromSearch } from '~/utils/shareUrl';
+import {
+  homeCopy,
+  materialCopy,
+  materialSlugs,
+  parseCopyFile,
+  patternCopy,
+  patternSlugs,
+  shapeCopy,
+  toText,
+} from '.';
 
 const pages = [
   { name: 'home', copy: homeCopy() },
   ...SHAPES.map(shape => ({ name: shape.slug, copy: shapeCopy(shape.slug) })),
+  ...patternSlugs().map(slug => ({
+    name: `patterns/${slug}`,
+    copy: patternCopy(slug),
+  })),
+  ...materialSlugs().map(slug => ({
+    name: `materials/${slug}`,
+    copy: materialCopy(slug),
+  })),
 ];
 
 describe('parseCopyFile', () => {
@@ -110,7 +131,7 @@ describe('page copy', () => {
     const links = [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
     links
       .filter(link => link.startsWith('/'))
-      .forEach(link => expect(sitemapPaths()).toContain(link));
+      .forEach(link => expect(allPagePaths()).toContain(link));
   });
 
   it('gives every page its own title, description and heading', () => {
@@ -132,5 +153,39 @@ describe('shape copy', () => {
     const { related } = shapeCopy(shape.slug).meta;
     expect(related.length).toBeGreaterThan(0);
     expect(related).not.toContain(shape.slug);
+  });
+});
+
+describe('use page copy', () => {
+  it('has use pages', () => {
+    expect(patternSlugs().length).toBeGreaterThan(0);
+  });
+
+  it.each(patternSlugs())('%s: its preset builds a pattern', slug => {
+    const { shape, preset } = patternCopy(slug).meta;
+    const state = stateFromSearch(shape, new URLSearchParams(preset));
+    const { input, errors } = toBuildInput(state);
+    expect(errors).toEqual({});
+    expect(buildPattern(shape, input).ok).toBe(true);
+  });
+
+  it.each(patternSlugs())('%s: names its build in the title', slug => {
+    const { meta } = patternCopy(slug);
+    expect(meta.title.toLowerCase()).toContain(meta.name.toLowerCase());
+  });
+
+  it.each(patternSlugs())('%s: links to other shapes than its own', slug => {
+    const { shape, related } = patternCopy(slug).meta;
+    expect(related).not.toContain(shape);
+  });
+});
+
+describe('material page copy', () => {
+  it('has a page for every material', () => {
+    expect(
+      materialSlugs()
+        .map(slug => materialCopy(slug).meta.material)
+        .sort(),
+    ).toEqual(['cardboard', 'eva', 'fabric', 'paper', 'thermoplastic']);
   });
 });

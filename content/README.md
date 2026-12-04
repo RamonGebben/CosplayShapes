@@ -7,6 +7,12 @@ from them, and a test checks the format before anything ships.
 - `home.md`: the homepage, below the shapes.
 - `shapes/<shape>.md`: one per shape page, named after its address
   (`shapes/truncated-cone.md` is cosplayshapes.com/truncated-cone).
+- `patterns/<build>.md`: one per thing makers build, such as a bracer. The
+  page opens the generator set up for it
+  (`patterns/bracer.md` is cosplayshapes.com/patterns/bracer). Adding a file
+  adds the page.
+- `materials/<material>.md`: one per material, explaining how it changes a
+  pattern (`materials/eva-foam.md` is cosplayshapes.com/materials/eva-foam).
 
 ## The format
 
@@ -52,6 +58,27 @@ The answer, in a paragraph or two.
   appear naturally in the copy.
 - **related**: other shapes to link to at the end, by their address (`cone`,
   `curved-horn`, `paraboloid-dish`).
+
+Pages in `patterns/` also have:
+
+- **name**: what the build is called on the generator's title card, e.g.
+  `Bracer`.
+- **shape**: the shape it's made from, by its address, e.g. `truncated-cone`.
+- **preset**: the measurements and settings the generator opens with, in the
+  same names a shared link uses (open the shape, change it, copy the link to
+  see them). Sizes are in the `unit` given, usually `cm`:
+
+  ```yaml
+  preset:
+    unit: cm
+    top: 19
+    bottom: 28
+    height: 22
+    material: eva
+  ```
+
+Pages in `materials/` also have **material**: `eva`, `fabric`,
+`thermoplastic`, `paper` or `cardboard`.
 
 ### The sections
 

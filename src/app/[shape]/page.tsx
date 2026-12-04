@@ -4,12 +4,14 @@ import { Suspense } from 'react';
 import { Generator } from '~/templates/Generator';
 import { StructuredData } from '~/atoms/StructuredData';
 import { Guide } from '~/organisms/Guide';
-import { shapeCopy } from '~/utils/copy';
-import { SITE, shapePath } from '~/utils/seo';
-import { SHAPES, getShape, isShapeSlug } from '~/utils/shapes';
+import { patternCopy, patternsOf, shapeCopy } from '~/utils/copy';
+import { SITE, patternLink, shapeLinks, shapePath } from '~/utils/seo';
+import { SHAPES, isShapeSlug } from '~/utils/shapes';
 import {
   breadcrumbSchema,
   faqSchema,
+  shapeAppPage,
+  shapeCrumb,
   webApplicationSchema,
 } from '~/utils/structuredData';
 import { GeneratorFromQuery } from './GeneratorFromQuery';
@@ -65,14 +67,20 @@ const ShapeGenerator = async ({
       intro={intro}
       sections={sections}
       questions={questions}
-      related={meta.related.map(getShape)}
+      links={[
+        ...patternsOf(shape).map(slug =>
+          patternLink(slug, patternCopy(slug).meta.name, shape),
+        ),
+        ...shapeLinks(meta.related),
+      ]}
+      linksHeading="Related patterns"
       fit="column"
     />
   );
   return (
     <>
-      <StructuredData data={webApplicationSchema(shape)} />
-      <StructuredData data={breadcrumbSchema(shape)} />
+      <StructuredData data={webApplicationSchema(shapeAppPage(shape))} />
+      <StructuredData data={breadcrumbSchema([shapeCrumb(shape)])} />
       {faq && <StructuredData data={faq} />}
       <Suspense fallback={<Generator key={shape} slug={shape} guide={guide} />}>
         <GeneratorFromQuery key={shape} slug={shape} guide={guide} />

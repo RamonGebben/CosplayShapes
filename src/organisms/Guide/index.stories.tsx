@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { getShape } from '~/utils/shapes';
 import { Guide } from '.';
 
 const meta = {
@@ -21,7 +20,18 @@ const meta = {
         text: 'Enter the base and the height.',
       },
     ],
-    related: [getShape('truncated-cone'), getShape('curved-horn')],
+    links: [
+      {
+        href: '/truncated-cone',
+        label: 'Truncated cone pattern',
+        shape: 'truncated-cone',
+      },
+      {
+        href: '/curved-horn',
+        label: 'Curved horn pattern',
+        shape: 'curved-horn',
+      },
+    ],
   },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof Guide>;

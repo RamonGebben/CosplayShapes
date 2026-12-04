@@ -3,10 +3,11 @@
  * and reviewed without touching code. Server only: it reads the files from
  * disk while the pages are built.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Marked, type Token, type Tokens } from 'marked';
 import { parse as parseYaml } from 'yaml';
+import { MATERIALS, type MaterialId } from '~/utils/materials';
 import { isShapeSlug, type ShapeSlug } from '~/utils/shapes';
 
 const CONTENT_DIR = join(process.cwd(), 'content');
@@ -32,6 +33,22 @@ export interface HomeMeta extends CopyMeta {
 export interface ShapeMeta extends CopyMeta {
   /** Shapes to link to from this one, in order. */
   related: Array<ShapeSlug>;
+}
+
+/** A page for one thing makers build, opening the generator preset for it. */
+export interface PatternMeta extends CopyMeta {
+  /** The shape it's made from. */
+  shape: ShapeSlug;
+  /** What it's called on the stage's title card, e.g. "Bracer". */
+  name: string;
+  /** The generator's starting settings, in a share link's keys and units. */
+  preset: Record<string, string>;
+  related: Array<ShapeSlug>;
+}
+
+/** A page about one material and how it changes a pattern. */
+export interface MaterialMeta extends CopyMeta {
+  material: MaterialId;
 }
 
 export interface CopySection {
@@ -173,19 +190,52 @@ const readHomeMeta = (
   guideHeading: text(data, 'guideHeading', file),
 });
 
-const readShapeMeta = (
-  data: Record<string, unknown>,
-  file: string,
-): ShapeMeta => {
-  const related = list(data, 'related', file);
-  const unknown = related.filter(slug => !isShapeSlug(slug));
+const shapes = (data: Record<string, unknown>, key: string, file: string) => {
+  const slugs = list(data, key, file);
+  const unknown = slugs.filter(slug => !isShapeSlug(slug));
   if (unknown.length > 0) {
     throw new Error(`${file}: no shape called ${unknown.join(', ')}`);
   }
+  return slugs as Array<ShapeSlug>;
+};
+
+const readShapeMeta = (
+  data: Record<string, unknown>,
+  file: string,
+): ShapeMeta => ({
+  ...readMeta(data, file),
+  related: shapes(data, 'related', file),
+});
+
+const readPatternMeta = (
+  data: Record<string, unknown>,
+  file: string,
+): PatternMeta => {
+  const shape = text(data, 'shape', file);
+  if (!isShapeSlug(shape)) throw new Error(`${file}: no shape called ${shape}`);
+  const preset = data.preset;
+  if (typeof preset !== 'object' || preset === null || Array.isArray(preset)) {
+    throw new Error(`${file}: "preset" must be a list of settings`);
+  }
   return {
     ...readMeta(data, file),
-    related: related as Array<ShapeSlug>,
+    shape,
+    name: text(data, 'name', file),
+    preset: Object.fromEntries(
+      Object.entries(preset).map(([key, value]) => [key, String(value)]),
+    ),
+    related: shapes(data, 'related', file),
   };
+};
+
+const readMaterialMeta = (
+  data: Record<string, unknown>,
+  file: string,
+): MaterialMeta => {
+  const material = text(data, 'material', file);
+  const known = MATERIALS.find(item => item.id === material);
+  if (!known) throw new Error(`${file}: no material called ${material}`);
+  return { ...readMeta(data, file), material: known.id };
 };
 
 const readFile = (path: string) =>
@@ -207,6 +257,31 @@ const load = <Meta extends CopyMeta>(
 
 /** The homepage's copy: `content/home.md`. */
 export const homeCopy = () => load('home.md', readHomeMeta);
+
+/** The pages in a folder of `content/`, by their file names. */
+const slugsIn = (folder: string) =>
+  readdirSync(join(CONTENT_DIR, folder))
+    .filter(file => file.endsWith('.md'))
+    .map(file => file.slice(0, -'.md'.length))
+    .sort();
+
+/** Every page for a thing makers build: `content/patterns/*.md`. */
+export const patternSlugs = () => slugsIn('patterns');
+
+/** A use page's copy: `content/patterns/<slug>.md`. */
+export const patternCopy = (slug: string) =>
+  load(`patterns/${slug}.md`, readPatternMeta);
+
+/** The use pages built from a shape, e.g. bracer and greave for the truncated cone. */
+export const patternsOf = (shape: ShapeSlug) =>
+  patternSlugs().filter(slug => patternCopy(slug).meta.shape === shape);
+
+/** Every material page: `content/materials/*.md`. */
+export const materialSlugs = () => slugsIn('materials');
+
+/** A material page's copy: `content/materials/<slug>.md`. */
+export const materialCopy = (slug: string) =>
+  load(`materials/${slug}.md`, readMaterialMeta);
 
 /** A shape page's copy: `content/shapes/<slug>.md`. */
 export const shapeCopy = (slug: ShapeSlug) =>

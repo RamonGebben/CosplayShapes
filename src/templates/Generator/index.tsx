@@ -27,6 +27,13 @@ export interface GeneratorProps {
   search?: Search;
   /** The shape's written guide, shown under the settings. */
   guide?: ReactNode;
+  /**
+   * Starting settings for a page about one build, in a share link's keys.
+   * Plain data, so a server page can hand it over.
+   */
+  preset?: Record<string, string>;
+  /** The title card's name when it isn't the shape's, e.g. "Bracer". */
+  title?: string;
 }
 
 const NO_SEARCH = new URLSearchParams();
@@ -40,6 +47,8 @@ export const Generator = ({
   slug,
   search = NO_SEARCH,
   guide,
+  preset,
+  title,
 }: GeneratorProps) => {
   const shape = getShape(slug);
   const {
@@ -52,7 +61,7 @@ export const Generator = ({
     layout,
     paper,
     stale,
-  } = useGenerator(slug, search);
+  } = useGenerator(slug, search, preset && new URLSearchParams(preset));
   useUrlSync(state, edited);
   const [edge, setEdge] = useState(shape.fields[0].edge);
   const [status, setStatus] = useState<ExportStatus>('idle');
@@ -78,7 +87,7 @@ export const Generator = ({
         layout,
         paper,
         {
-          title: `${shape.name} pattern`,
+          title: `${title ?? shape.name} pattern`,
           materialLabel: label,
           unit: state.unit,
           link: `${SITE.url}${shapePath(slug)}`,
@@ -105,7 +114,7 @@ export const Generator = ({
     const url = shareUrl(state, window.location.origin);
     if (canShareSheet()) {
       const shared = await navigator
-        .share({ title: `${shape.name} pattern`, url })
+        .share({ title: `${title ?? shape.name} pattern`, url })
         .then(() => true)
         // Dismissing the sheet is an answer; any other failure falls back.
         .catch(
@@ -145,7 +154,7 @@ export const Generator = ({
       </Side>
       <Main>
         <Stage
-          shapeName={shape.name}
+          shapeName={title ?? shape.name}
           summary={pattern.facts
             .slice(0, 2)
             .map(fact => `${fact.label} ${formatFact(fact, state.unit)}`)}

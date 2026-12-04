@@ -4,6 +4,8 @@ import { SHAPES } from '~/utils/shapes';
 import {
   breadcrumbSchema,
   faqSchema,
+  shapeAppPage,
+  shapeCrumb,
   shapeListSchema,
   webApplicationSchema,
   websiteSchema,
@@ -21,7 +23,9 @@ describe('webApplicationSchema', () => {
   });
 
   it('points a shape page at its own URL', () => {
-    expect(webApplicationSchema('dome').url).toBe(`${SITE.url}/dome`);
+    expect(webApplicationSchema(shapeAppPage('dome')).url).toBe(
+      `${SITE.url}/dome`,
+    );
   });
 });
 
@@ -36,8 +40,15 @@ describe('websiteSchema', () => {
 describe('breadcrumbSchema', () => {
   it('leads from the homepage to the shape', () => {
     expect(
-      breadcrumbSchema('cone').itemListElement.map(item => item.item),
-    ).toEqual([SITE.url, `${SITE.url}/cone`]);
+      breadcrumbSchema([
+        shapeCrumb('cone'),
+        { name: 'Horn pattern', path: '/patterns/horn' },
+      ]).itemListElement.map(item => [item.position, item.item]),
+    ).toEqual([
+      [1, SITE.url],
+      [2, `${SITE.url}/cone`],
+      [3, `${SITE.url}/patterns/horn`],
+    ]);
   });
 });
 

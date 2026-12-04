@@ -3,8 +3,7 @@ import { Chevron } from '~/atoms/Chevron';
 import { DisplayTitle } from '~/atoms/DisplayTitle';
 import { ShapeIcon } from '~/atoms/ShapeIcon';
 import type { CopySection, Question } from '~/utils/copy';
-import { shapePath } from '~/utils/seo';
-import type { Shape } from '~/utils/shapes';
+import type { ShapeSlug } from '~/utils/shapes';
 import { Article, type GuideFit } from './components/Article';
 import { Prose } from './components/Prose';
 import { QuestionItem } from './components/QuestionItem';
@@ -12,13 +11,23 @@ import { Related } from './components/Related';
 import { RelatedLink } from './components/RelatedLink';
 import { Section } from './components/Section';
 
+/** A link on from the guide, marked with the shape it leads to. */
+export interface GuideLink {
+  href: string;
+  label: string;
+  shape: ShapeSlug;
+}
+
 export interface GuideProps {
-  heading: string;
+  /** Left out where the page's own h1 already heads the guide. */
+  heading?: string;
   /** Rendered from the copy's Markdown, which is ours, so set as HTML. */
   intro: string;
   sections: Array<CopySection>;
   questions: Array<Question>;
-  related?: Array<Shape>;
+  links?: Array<GuideLink>;
+  /** The title over the links. */
+  linksHeading?: string;
   /** In the generator's settings column, or flush in the homepage's column. */
   fit?: GuideFit;
 }
@@ -32,15 +41,18 @@ export const Guide = ({
   intro,
   sections,
   questions,
-  related = [],
+  links = [],
+  linksHeading = 'Related shapes',
   fit = 'flush',
 }: GuideProps) => {
   const headingId = useId();
   return (
-    <Article aria-labelledby={headingId} $fit={fit}>
-      <DisplayTitle as="h2" id={headingId} $size="l">
-        {heading}
-      </DisplayTitle>
+    <Article aria-labelledby={heading ? headingId : undefined} $fit={fit}>
+      {heading && (
+        <DisplayTitle as="h2" id={headingId} $size="l">
+          {heading}
+        </DisplayTitle>
+      )}
       {intro && <Prose dangerouslySetInnerHTML={{ __html: intro }} />}
       {sections.map(section => (
         <Section key={section.heading}>
@@ -64,15 +76,15 @@ export const Guide = ({
           </div>
         </Section>
       )}
-      {related.length > 0 && (
+      {links.length > 0 && (
         <Section>
-          <h3>Related shapes</h3>
+          <h3>{linksHeading}</h3>
           <Related>
-            {related.map(shape => (
-              <li key={shape.slug}>
-                <RelatedLink href={shapePath(shape.slug)}>
-                  <ShapeIcon slug={shape.slug} />
-                  {shape.name} pattern
+            {links.map(link => (
+              <li key={link.href}>
+                <RelatedLink href={link.href}>
+                  <ShapeIcon slug={link.shape} />
+                  {link.label}
                 </RelatedLink>
               </li>
             ))}

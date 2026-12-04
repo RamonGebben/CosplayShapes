@@ -14,14 +14,26 @@ import type { ShapeSlug } from '~/utils/shapes';
 export const GeneratorFromQuery = ({
   slug,
   guide,
+  preset,
+  title,
 }: {
   slug: ShapeSlug;
   guide?: ReactNode;
+  preset?: Record<string, string>;
+  title?: string;
 }) => {
   const params = useSearchParams();
   const [search] = useState(() => new URLSearchParams(params));
   return useMemo(
-    () => <Generator slug={slug} search={search} guide={guide} />,
-    [slug, search, guide],
+    () => (
+      <Generator
+        slug={slug}
+        search={search}
+        guide={guide}
+        preset={preset}
+        title={title}
+      />
+    ),
+    [slug, search, guide, preset, title],
   );
 };

@@ -29,16 +29,23 @@ const preferenceOf = (
 /**
  * The generator's state: what was typed, the pattern it builds, and the last
  * pattern that built, which the stage keeps showing while a field is invalid.
- * It starts from the settings in the page's query, if any, or else from the
+ * It starts from the settings in the page's query, if any; else from the
+ * page's preset, such as a bracer's sizes on the bracer page; else from the
  * example in the maker's remembered preferences.
  */
-export const useGenerator = (slug: ShapeSlug, search: Search) => {
+export const useGenerator = (
+  slug: ShapeSlug,
+  search: Search,
+  preset?: Search,
+) => {
   const [preferences, setPreferences] = useAtom(preferencesAtom);
   // While hydrating, the preferences are still the defaults the server used.
   const [state, reduce] = useReducer(generatorReducer, search, query =>
     hasSettings(query)
       ? stateFromSearch(slug, query)
-      : initialState(slug, parsePreferences(preferences)),
+      : preset
+        ? stateFromSearch(slug, preset)
+        : initialState(slug, parsePreferences(preferences)),
   );
   const [edited, setEdited] = useState(false);
   // Stored preferences arrive after hydration; until the maker changes
@@ -46,11 +53,19 @@ export const useGenerator = (slug: ShapeSlug, search: Search) => {
   const [applied, setApplied] = useState(preferences);
   if (preferences !== applied) {
     setApplied(preferences);
-    if (!edited && !hasSettings(search))
-      reduce({
-        type: 'preferences',
-        preferences: parsePreferences(preferences),
-      });
+    if (!edited && !hasSettings(search)) {
+      const { unit, paper } = parsePreferences(preferences);
+      // A preset keeps its sizes and material: only the maker's unit, which
+      // converts them, and paper carry over.
+      if (preset) {
+        if (unit) reduce({ type: 'unit', unit });
+        if (paper) reduce({ type: 'paper', paper });
+      } else
+        reduce({
+          type: 'preferences',
+          preferences: parsePreferences(preferences),
+        });
+    }
   }
 
   /** A change the maker made, remembered when it's a preference. */
