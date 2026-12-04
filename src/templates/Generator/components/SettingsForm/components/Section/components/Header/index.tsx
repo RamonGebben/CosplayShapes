@@ -1,13 +1,11 @@
 'use client';
 
 import styled from 'styled-components';
+import { Row } from '~/atoms/Row';
 
-export const Header = styled.div`
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: ${({ theme }) => theme.spacing('base')};
-  margin-bottom: 2px;
+/** A settings group's title and its context, ruled off from its fields. */
+export const Header = styled(Row)`
+  margin-bottom: ${({ theme }) => theme.spacing('xxs')};
 
   & + * {
     border-top: ${({ theme }) => theme.borderWidth('base')} solid

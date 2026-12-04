@@ -68,7 +68,7 @@ export const ExportBar = ({
   return (
     <Bar aria-label="Export">
       <Summary>
-        <Details>
+        <Details $tone="muted" $numeric>
           <b>{pieces}</b> on <b>{pages}</b> + a scale guide page
           <Status role="status" $error={message.error}>
             {message.text}

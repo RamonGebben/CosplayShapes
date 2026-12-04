@@ -1,7 +1,8 @@
 'use client';
 
 import styled from 'styled-components';
-import { DisplayTitle } from '~/atoms/DisplayTitle';
+import { Display } from '~/atoms/Typography';
+import { MUTED_INK } from '~/utils/layoutStyles';
 
 export const Intro = styled.header`
   position: relative;
@@ -10,13 +11,15 @@ export const Intro = styled.header`
   gap: ${({ theme }) => theme.spacing('m')};
   padding: 56px 18% 48px 48px;
   color: ${({ theme }) => theme.color('primary', 'text')};
+  /* Its content sits on the ultramarine field. */
+  ${MUTED_INK}: ${({ theme }) => theme.color('primary', 'emphasis')};
   isolation: isolate;
 
-  & ${DisplayTitle} {
+  & ${Display} {
     font-size: min(${({ theme }) => theme.fontSize('xl')}, 7.4vw);
   }
 
-  & ${DisplayTitle} span {
+  & ${Display} span {
     color: ${({ theme }) => theme.color('tertiary')};
   }
 
@@ -35,7 +38,7 @@ export const Intro = styled.header`
     height: auto;
     padding: 40px ${theme.spacing('base')} 72px;
 
-    & ${DisplayTitle} {
+    & ${Display} {
       font-size: min(${theme.fontSize('xl')}, 15vw);
     }
   `}

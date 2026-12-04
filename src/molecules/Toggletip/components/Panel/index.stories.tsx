@@ -3,7 +3,12 @@ import { Panel } from '.';
 
 const meta = {
   component: Panel,
-  args: { children: 'Circumference goes all the way around.' },
+  args: {
+    children: 'Circumference goes all the way around.',
+    $padding: 'base',
+    $surface: 'paper',
+    $border: 'ink',
+  },
 } satisfies Meta<typeof Panel>;
 
 export default meta;

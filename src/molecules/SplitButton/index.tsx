@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Chevron } from '~/atoms/Chevron';
+import { Caption } from '~/atoms/Typography';
 import { useOutsidePointerDown } from '~/hooks/useOutsidePointerDown';
 import { Item } from './components/Item';
 import { Main } from './components/Main';
@@ -137,7 +138,11 @@ export const SplitButton = ({
               }}
             >
               {item.label}
-              {item.hint && <small>{item.hint}</small>}
+              {item.hint && (
+                <Caption as="small" $weight="regular">
+                  {item.hint}
+                </Caption>
+              )}
             </Item>
           </li>
         ))}

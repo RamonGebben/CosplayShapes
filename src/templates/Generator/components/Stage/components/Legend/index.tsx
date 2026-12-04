@@ -1,5 +1,5 @@
+import { Row } from '~/atoms/Row';
 import type { Unit } from '~/utils/units';
-import { Item } from './components/Item';
 import { List } from './components/List';
 import { Swatch } from './components/Swatch';
 
@@ -15,34 +15,41 @@ export const Legend = ({
   litLabel: string;
   unit: Unit;
 }) => (
-  <List aria-label="Line key">
-    <Item>
+  <List
+    as="ul"
+    aria-label="Line key"
+    $wrap
+    $justify="end"
+    $rowGap="xs"
+    $columnGap="base"
+  >
+    <Row as="li" $gap="xs">
       <Swatch $kind="cut" />
       Cut line
-    </Item>
+    </Row>
     {guides && (
-      <Item>
+      <Row as="li" $gap="xs">
         <Swatch $kind="guide" />
         Stitch or fold line
-      </Item>
+      </Row>
     )}
-    <Item>
+    <Row as="li" $gap="xs">
       <Swatch $kind="notch" />
       Alignment notch
-    </Item>
-    <Item>
+    </Row>
+    <Row as="li" $gap="xs">
       <Swatch $kind="lit" />
       {litLabel}
-    </Item>
+    </Row>
     {pages && (
-      <Item>
+      <Row as="li" $gap="xs">
         <Swatch $kind="pages" />
         Page edge
-      </Item>
+      </Row>
     )}
-    <Item>
+    <Row as="li" $gap="xs">
       <Swatch $kind="grid" />
       {unit === 'cm' ? '1 cm grid' : '1 in grid'}
-    </Item>
+    </Row>
   </List>
 );

@@ -1,5 +1,5 @@
+import { Grid } from '~/atoms/Grid';
 import { SegmentButton } from '~/atoms/SegmentButton';
-import { Group } from './components/Group';
 
 export interface SegmentedControlProps<T extends string> {
   label: string;
@@ -20,12 +20,13 @@ export const SegmentedControl = <T extends string>({
   value,
   onChange,
 }: SegmentedControlProps<T>) => (
-  <Group
+  <Grid
     role="group"
     aria-label={labelledBy ? undefined : label}
     aria-labelledby={labelledBy}
     aria-describedby={describedBy}
-    $count={options.length}
+    $columns={`repeat(${options.length}, 1fr)`}
+    $border="ink"
   >
     {options.map(option => (
       <SegmentButton
@@ -36,5 +37,5 @@ export const SegmentedControl = <T extends string>({
         {option.label}
       </SegmentButton>
     ))}
-  </Group>
+  </Grid>
 );

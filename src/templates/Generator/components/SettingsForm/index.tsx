@@ -3,6 +3,7 @@
 import type { Dispatch } from 'react';
 import { Input } from '~/atoms/Input';
 import { Select } from '~/atoms/Select';
+import { Small } from '~/atoms/Typography';
 import { FieldRow, describedBy } from '~/molecules/FieldRow';
 import { SegmentedControl } from '~/molecules/SegmentedControl';
 import { ToggleField } from '~/molecules/ToggleField';
@@ -16,7 +17,6 @@ import type { Fact } from '~/utils/pattern';
 import { hasRoundFields, type Shape } from '~/utils/shapes';
 import type { Unit } from '~/utils/units';
 import { Column } from './components/Column';
-import { Intro } from './components/Intro';
 import { MeasureHelp } from './components/MeasureHelp';
 import { Readout } from './components/Readout';
 import { Section } from './components/Section';
@@ -55,10 +55,13 @@ export const SettingsForm = ({
   });
   return (
     <Column
+      as="form"
+      $inset="panel"
+      $gap="m"
       aria-label="Pattern settings"
       onSubmit={event => event.preventDefault()}
     >
-      <Intro>{shape.intro}</Intro>
+      <Small $measure={60}>{shape.intro}</Small>
       <SegmentedControl
         label="Units"
         options={[

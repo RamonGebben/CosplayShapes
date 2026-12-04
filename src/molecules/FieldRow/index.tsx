@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
+import { Body, Label } from '~/atoms/Typography';
 import { VisuallyHidden } from '~/atoms/VisuallyHidden';
-import { Label } from './components/Label';
 import { Message } from './components/Message';
 import { Row } from './components/Row';
-import { Unit } from './components/Unit';
 
 export interface FieldRowProps {
   id: string;
@@ -53,14 +52,14 @@ export const FieldRow = ({
       </Label>
     )}
     {children}
-    {unit !== undefined && <Unit aria-hidden="true">{unit}</Unit>}
-    {hint && !error && (
-      <Message id={`${id}-hint`} $tone="hint">
-        {hint}
-      </Message>
+    {unit !== undefined && (
+      <Body as="span" $tone="muted" $numeric aria-hidden="true">
+        {unit}
+      </Body>
     )}
+    {hint && !error && <Message id={`${id}-hint`}>{hint}</Message>}
     {error && (
-      <Message id={`${id}-error`} $tone="error">
+      <Message id={`${id}-error`} $tone="error" $weight="bold">
         {error}
       </Message>
     )}

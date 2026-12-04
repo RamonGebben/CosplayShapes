@@ -1,15 +1,14 @@
 'use client';
 
 import styled from 'styled-components';
+import { Stack } from '~/atoms/Stack';
+import { toneColor } from '~/utils/textStyles';
 
-export const Facts = styled.ul`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/** What the generator offers, on square yellow bullets at the intro's foot. */
+export const Facts = styled(Stack)`
   margin-top: auto;
   padding-top: ${({ theme }) => theme.spacing('l')};
-  list-style: none;
-  color: ${({ theme }) => theme.color('primary', 'emphasis')};
+  color: ${({ theme }) => toneColor(theme, 'muted')};
 
   & li::before {
     content: '';

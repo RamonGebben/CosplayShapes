@@ -3,11 +3,19 @@ import { Message } from '.';
 
 const meta = {
   component: Message,
-  args: { $tone: 'error', children: 'Enter a length greater than 0.' },
+  args: { children: 'Around the widest part of the head.' },
 } satisfies Meta<typeof Message>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Hint: Story = {};
+
+export const Error: Story = {
+  args: {
+    $tone: 'error',
+    $weight: 'bold',
+    children: 'Enter a length greater than 0.',
+  },
+};

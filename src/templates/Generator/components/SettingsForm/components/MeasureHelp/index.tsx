@@ -2,8 +2,8 @@
 
 import { useId } from 'react';
 import { MeasureDiagram } from '~/atoms/MeasureDiagram';
+import { Caption } from '~/atoms/Typography';
 import { Toggletip } from '~/molecules/Toggletip';
-import { Lead } from './components/Lead';
 import { Terms } from './components/Terms';
 
 /** Explains circumference, diameter and radius, with the diagram. */
@@ -12,7 +12,9 @@ export const MeasureHelp = () => {
   return (
     <Toggletip
       label="How to measure"
-      lead={<Lead>Fill in circumference or diameter; the other follows.</Lead>}
+      lead={
+        <Caption>Fill in circumference or diameter; the other follows.</Caption>
+      }
     >
       <MeasureDiagram titleId={titleId} />
       <Terms>

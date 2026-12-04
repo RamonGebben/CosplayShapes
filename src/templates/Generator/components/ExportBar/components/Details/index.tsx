@@ -1,13 +1,12 @@
 'use client';
 
 import styled from 'styled-components';
+import { Small } from '~/atoms/Typography';
 
-export const Details = styled.p`
+/** What the export holds, with the counts in full ink. */
+export const Details = styled(Small)`
   flex: 1 1 auto;
   min-width: 0;
-  font-size: ${({ theme }) => theme.fontSize('s')};
-  font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.color('quaternary', 'emphasis')};
 
   & b {
     color: ${({ theme }) => theme.color('background', 'text')};

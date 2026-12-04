@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { Aside } from './components/Aside';
+import { Caption, Heading } from '~/atoms/Typography';
 import { Header } from './components/Header';
-import { Title } from './components/Title';
 
 /** A group of settings under a small heading, with context on the right. */
 export const Section = ({
@@ -14,9 +13,13 @@ export const Section = ({
   children: ReactNode;
 }) => (
   <section aria-label={title}>
-    <Header>
-      <Title>{title}</Title>
-      {aside && <Aside>{aside}</Aside>}
+    <Header $align="baseline" $justify="between" $gap="base">
+      <Heading>{title}</Heading>
+      {aside && (
+        <Caption as="span" $align="end">
+          {aside}
+        </Caption>
+      )}
     </Header>
     {children}
   </section>

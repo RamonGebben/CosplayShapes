@@ -13,6 +13,9 @@ const meta = {
         <SegmentButton aria-pressed="false">Other</SegmentButton>
       </>
     ),
+    $columns: { base: 2, mobile: 4 },
+    $surface: 'ink',
+    $border: 'ink',
   },
 } satisfies Meta<typeof KindGroup>;
 

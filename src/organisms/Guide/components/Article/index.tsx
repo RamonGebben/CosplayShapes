@@ -1,6 +1,7 @@
 'use client';
 
 import styled, { css } from 'styled-components';
+import { Stack } from '~/atoms/Stack';
 
 /**
  * How the guide sits: in the generator's settings column, ruled off under the
@@ -9,10 +10,7 @@ import styled, { css } from 'styled-components';
  */
 export type GuideFit = 'column' | 'flush';
 
-export const Article = styled.article<{ $fit: GuideFit }>`
-  display: flex;
-  flex-direction: column;
-  gap: ${({ theme }) => theme.spacing('m')};
+export const Article = styled(Stack)<{ $fit: GuideFit }>`
   color: ${({ theme }) => theme.color('background', 'text')};
 
   /* A little more room above each section's title than inside it. */
@@ -23,16 +21,12 @@ export const Article = styled.article<{ $fit: GuideFit }>`
   ${({ $fit, theme }) =>
     $fit === 'column' &&
     css`
-      padding: 28px;
+      padding: ${theme.spacing('m')};
       border-top: ${theme.borderWidth('base')} solid
         ${theme.color('quaternary')};
 
-      & > h2 {
-        font-size: ${theme.fontSize('m')};
-      }
-
       ${theme.mq.lessThan('tabletLandscape')`
-            padding: ${theme.spacing('l')} ${theme.spacing('base')} 48px;
-          `}
+        padding: ${theme.spacing('l')} ${theme.spacing('base')} ${theme.spacing('xl')};
+      `}
     `}
 `;

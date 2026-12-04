@@ -1,11 +1,11 @@
 'use client';
 
 import styled from 'styled-components';
+import { Caption } from '~/atoms/Typography';
 
-export const Foot = styled.p`
-  margin: auto 4px 0;
-  font-size: ${({ theme }) => theme.fontSize('xs')};
-  color: ${({ theme }) => theme.color('primary', 'emphasis')};
+/** The rail's sign-off at its foot; left off the phone strip. */
+export const Foot = styled(Caption)`
+  margin: auto ${({ theme }) => theme.spacing('xxs')} 0;
 
   & a {
     color: ${({ theme }) => theme.color('primary', 'text')};

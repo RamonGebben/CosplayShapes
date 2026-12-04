@@ -1,17 +1,16 @@
 'use client';
 
 import styled from 'styled-components';
+import { Stack } from '~/atoms/Stack';
+import { above } from '~/utils/layoutStyles';
 
-export const RailList = styled.ul<{ $open: boolean }>`
-  display: ${({ $open }) => ($open ? 'flex' : 'none')};
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: ${({ theme }) => theme.spacing('xs')};
-  list-style: none;
-
-  ${({ theme }) => theme.mq.lessThan('tabletLandscape')`
-    display: flex;
-    flex-direction: row;
-    margin-bottom: 0;
-  `}
+/**
+ * A category's shapes. Folds away in the rail when closed; the phone strip
+ * shows every shape, so there it never folds.
+ */
+export const RailList = styled(Stack)<{ $open: boolean }>`
+  ${({ theme, $open }) => `${above(theme, 'tabletLandscape')} {
+    margin-bottom: ${theme.spacing('xs')};
+    ${$open ? '' : 'display: none;'}
+  }`}
 `;

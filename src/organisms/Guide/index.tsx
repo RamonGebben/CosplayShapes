@@ -1,15 +1,16 @@
 import { useId } from 'react';
 import { Chevron } from '~/atoms/Chevron';
-import { DisplayTitle } from '~/atoms/DisplayTitle';
+import { Row } from '~/atoms/Row';
 import { ShapeIcon } from '~/atoms/ShapeIcon';
+import { Stack } from '~/atoms/Stack';
+import { Display } from '~/atoms/Typography';
 import type { CopySection, Question } from '~/utils/copy';
 import type { ShapeSlug } from '~/utils/shapes';
 import { Article, type GuideFit } from './components/Article';
 import { Prose } from './components/Prose';
 import { QuestionItem } from './components/QuestionItem';
-import { Related } from './components/Related';
 import { RelatedLink } from './components/RelatedLink';
-import { Section } from './components/Section';
+import { SectionTitle } from './components/SectionTitle';
 
 /** A link on from the guide, marked with the shape it leads to. */
 export interface GuideLink {
@@ -47,22 +48,27 @@ export const Guide = ({
 }: GuideProps) => {
   const headingId = useId();
   return (
-    <Article aria-labelledby={heading ? headingId : undefined} $fit={fit}>
+    <Article
+      as="article"
+      aria-labelledby={heading ? headingId : undefined}
+      $fit={fit}
+      $gap="m"
+    >
       {heading && (
-        <DisplayTitle as="h2" id={headingId} $size="l">
+        <Display as="h2" id={headingId} $size={fit === 'column' ? 'm' : 'l'}>
           {heading}
-        </DisplayTitle>
+        </Display>
       )}
       {intro && <Prose dangerouslySetInnerHTML={{ __html: intro }} />}
       {sections.map(section => (
-        <Section key={section.heading}>
-          <h3>{section.heading}</h3>
+        <Stack as="section" key={section.heading} $gap="s">
+          <SectionTitle as="h3">{section.heading}</SectionTitle>
           <Prose dangerouslySetInnerHTML={{ __html: section.html }} />
-        </Section>
+        </Stack>
       ))}
       {questions.length > 0 && (
-        <Section>
-          <h3>Questions</h3>
+        <Stack as="section" $gap="s">
+          <SectionTitle as="h3">Questions</SectionTitle>
           <div>
             {questions.map(({ question, html }) => (
               <QuestionItem key={question}>
@@ -74,12 +80,12 @@ export const Guide = ({
               </QuestionItem>
             ))}
           </div>
-        </Section>
+        </Stack>
       )}
       {links.length > 0 && (
-        <Section>
-          <h3>{linksHeading}</h3>
-          <Related>
+        <Stack as="section" $gap="s">
+          <SectionTitle as="h3">{linksHeading}</SectionTitle>
+          <Row as="ul" $wrap $align="stretch" $gap="xs">
             {links.map(link => (
               <li key={link.href}>
                 <RelatedLink href={link.href}>
@@ -88,8 +94,8 @@ export const Guide = ({
                 </RelatedLink>
               </li>
             ))}
-          </Related>
-        </Section>
+          </Row>
+        </Stack>
       )}
     </Article>
   );

@@ -48,7 +48,13 @@ export const Category = ({ category, active, defaultOpen }: CategoryProps) => {
           <Chevron open={open} />
         </CategoryToggle>
       </CategoryHeading>
-      <RailList id={listId} $open={open}>
+      <RailList
+        as="ul"
+        id={listId}
+        $open={open}
+        $direction={{ base: 'row', tabletLandscape: 'column' }}
+        $gap="xxs"
+      >
         {category.shapes.map(shape => (
           <li key={shape.slug}>
             <RailLink

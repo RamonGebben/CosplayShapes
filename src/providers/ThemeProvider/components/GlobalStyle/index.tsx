@@ -50,6 +50,11 @@ export const GlobalStyle = createGlobalStyle`
     text-decoration: none;
   }
 
+  /* A checkbox's label toggles it, so the whole label reads as clickable. */
+  label:has(input[type='checkbox']) {
+    cursor: pointer;
+  }
+
   button,
   input,
   select {
