@@ -9,9 +9,11 @@ import {
   patternCopy,
   patternSlugs,
 } from '~/utils/copy';
+import { initialState } from '~/utils/generatorState';
 import { getMaterial } from '~/utils/materials';
 import { SITE, materialPath, patternLink, shapePath } from '~/utils/seo';
-import { SHAPES } from '~/utils/shapes';
+import { toSearch } from '~/utils/shareUrl';
+import { SHAPES, type ShapeSlug } from '~/utils/shapes';
 import { breadcrumbSchema, faqSchema } from '~/utils/structuredData';
 
 export const generateStaticParams = () =>
@@ -55,9 +57,12 @@ const MaterialPage = async ({ params }: PageProps<'/materials/[material]'>) => {
   const { meta, intro, sections, questions } = copy;
   const { name } = getMaterial(meta.material);
   const faq = faqSchema(questions);
-  // Every shape opens with this material chosen; the use pages keep their
-  // own preset, so they link plainly.
-  const shapeQuery = `?v=1&material=${meta.material}`;
+  // Every shape opens as its own example with this material chosen, written
+  // out in full so options a bare link would read as old links' defaults keep
+  // the example's values. The use pages keep their own preset, so they link
+  // plainly.
+  const shapeHref = (slug: ShapeSlug) =>
+    `${shapePath(slug)}?${toSearch(initialState(slug, { material: meta.material }))}`;
   return (
     <>
       <StructuredData
@@ -77,7 +82,7 @@ const MaterialPage = async ({ params }: PageProps<'/materials/[material]'>) => {
               return patternLink(slug, pattern.name, pattern.shape);
             }),
             ...SHAPES.map(shape => ({
-              href: `${shapePath(shape.slug)}${shapeQuery}`,
+              href: shapeHref(shape.slug),
               label: `${shape.name} pattern`,
               shape: shape.slug,
             })),

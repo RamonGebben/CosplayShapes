@@ -23,33 +23,35 @@ const bigShoulders = Big_Shoulders({
   fallback: ['Impact', 'sans-serif'],
 });
 
-const home = homeCopy().meta;
-
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
-  title: {
-    default: home.title,
-    template: `%s · ${SITE.name}`,
-  },
-  description: home.description,
-  keywords: home.keywords,
-  applicationName: SITE.name,
-  category: 'crafts',
-  alternates: { canonical: '/' },
-  openGraph: {
-    type: 'website',
-    siteName: SITE.name,
-    title: home.title,
+/** Built from the copy on each call, so a dev edit to it shows on refresh. */
+export const generateMetadata = (): Metadata => {
+  const home = homeCopy().meta;
+  return {
+    metadataBase: new URL(SITE.url),
+    title: {
+      default: home.title,
+      template: `%s · ${SITE.name}`,
+    },
     description: home.description,
-    url: '/',
-    locale: 'en',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: home.title,
-    description: home.description,
-  },
-  robots: { index: true, follow: true },
+    keywords: home.keywords,
+    applicationName: SITE.name,
+    category: 'crafts',
+    alternates: { canonical: '/' },
+    openGraph: {
+      type: 'website',
+      siteName: SITE.name,
+      title: home.title,
+      description: home.description,
+      url: '/',
+      locale: 'en',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: home.title,
+      description: home.description,
+    },
+    robots: { index: true, follow: true },
+  };
 };
 
 export const viewport: Viewport = {

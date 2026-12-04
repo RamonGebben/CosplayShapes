@@ -9,7 +9,7 @@ import {
   type Question,
 } from '~/utils/copy';
 import { PROFILES, SITE, shapePath } from '~/utils/seo';
-import { SHAPES, getShape, type ShapeSlug } from '~/utils/shapes';
+import { TIERS, getShape, type ShapeSlug } from '~/utils/shapes';
 
 const FEATURES = [
   'Patterns from your own measurements, in cm or inches',
@@ -112,7 +112,9 @@ export const shapeListSchema = () => ({
   '@context': 'https://schema.org',
   '@type': 'ItemList',
   name: 'Cosplay pattern templates by shape',
-  itemListElement: SHAPES.map((shape, index) => ({
+  itemListElement: TIERS.flatMap(tier =>
+    tier.categories.flatMap(category => category.shapes),
+  ).map((shape, index) => ({
     '@type': 'ListItem',
     position: index + 1,
     name: `${shape.name} pattern template`,

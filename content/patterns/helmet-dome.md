@@ -7,6 +7,7 @@ shape: dome
 preset:
   unit: cm
   circumference: 62
+  setHeight: 0
   gores: 8
   material: eva
 keywords:
