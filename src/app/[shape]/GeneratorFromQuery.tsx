@@ -16,11 +16,13 @@ export const GeneratorFromQuery = ({
   guide,
   preset,
   title,
+  path,
 }: {
   slug: ShapeSlug;
   guide?: ReactNode;
   preset?: Record<string, string>;
   title?: string;
+  path?: string;
 }) => {
   const params = useSearchParams();
   const [search] = useState(() => new URLSearchParams(params));
@@ -32,8 +34,9 @@ export const GeneratorFromQuery = ({
         guide={guide}
         preset={preset}
         title={title}
+        path={path}
       />
     ),
-    [slug, search, guide, preset, title],
+    [slug, search, guide, preset, title, path],
   );
 };

@@ -60,9 +60,16 @@ const MaterialPage = async ({ params }: PageProps<'/materials/[material]'>) => {
   // Every shape opens as its own example with this material chosen, written
   // out in full so options a bare link would read as old links' defaults keep
   // the example's values. The use pages keep their own preset, so they link
-  // plainly.
-  const shapeHref = (slug: ShapeSlug) =>
-    `${shapePath(slug)}?${toSearch(initialState(slug, { material: meta.material }))}`;
+  // plainly. The unit and paper stay out, so the maker's own carry over (the
+  // sizes read as the default cm and convert).
+  const shapeHref = (slug: ShapeSlug) => {
+    const query = new URLSearchParams(
+      toSearch(initialState(slug, { material: meta.material })),
+    );
+    query.delete('unit');
+    query.delete('paper');
+    return `${shapePath(slug)}?${query.toString()}`;
+  };
   return (
     <>
       <StructuredData

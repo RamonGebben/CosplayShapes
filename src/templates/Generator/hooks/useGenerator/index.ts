@@ -53,7 +53,14 @@ export const useGenerator = (
   const [applied, setApplied] = useState(preferences);
   if (preferences !== applied) {
     setApplied(preferences);
-    if (!edited && !hasSettings(search)) {
+    if (!edited && hasSettings(search)) {
+      // A link keeps what it sets; one that leaves out the unit or paper,
+      // such as a material page's, takes the maker's own.
+      const { unit, paper } = parsePreferences(preferences);
+      if (unit && search.get('unit') === null) reduce({ type: 'unit', unit });
+      if (paper && search.get('paper') === null)
+        reduce({ type: 'paper', paper });
+    } else if (!edited) {
       const { unit, paper } = parsePreferences(preferences);
       // A preset keeps its sizes and material: only the maker's unit, which
       // converts them, and paper carry over.

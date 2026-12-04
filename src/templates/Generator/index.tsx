@@ -8,7 +8,7 @@ import { getMaterial } from '~/utils/materials';
 import { SITE, shapePath } from '~/utils/seo';
 import { exportSummary, formatFact, materialLabel } from '~/utils/patternText';
 import { getShape, type ShapeSlug } from '~/utils/shapes';
-import { shareUrl, type Search } from '~/utils/shareUrl';
+import { toSearch, type Search } from '~/utils/shareUrl';
 import { patternSvg } from '~/utils/svgExport';
 import { ExportBar, type ExportStatus } from './components/ExportBar';
 import { Frame } from './components/Frame';
@@ -34,6 +34,8 @@ export interface GeneratorProps {
   preset?: Record<string, string>;
   /** The title card's name when it isn't the shape's, e.g. "Bracer". */
   title?: string;
+  /** The page's own path when it isn't the shape's, for its links and QR code. */
+  path?: string;
 }
 
 const NO_SEARCH = new URLSearchParams();
@@ -49,6 +51,7 @@ export const Generator = ({
   guide,
   preset,
   title,
+  path,
 }: GeneratorProps) => {
   const shape = getShape(slug);
   const {
@@ -70,6 +73,9 @@ export const Generator = ({
   const label = materialLabel(material, input.thicknessMm);
   const summary = exportSummary(layout, paper);
   const litField = shape.fields.find(field => field.edge === edge);
+  const pagePath = path ?? shapePath(slug);
+  /** This exact pattern on this page, so a use page's link opens it again. */
+  const linkTo = (origin: string) => `${origin}${pagePath}?${toSearch(state)}`;
   const guideRef = useRef<HTMLDivElement>(null);
   const readingGuide = useReached(guideRef);
 
@@ -90,8 +96,8 @@ export const Generator = ({
           title: `${title ?? shape.name} pattern`,
           materialLabel: label,
           unit: state.unit,
-          link: `${SITE.url}${shapePath(slug)}`,
-          share: shareUrl(state),
+          link: `${SITE.url}${pagePath}`,
+          share: linkTo(SITE.url),
           notes: pattern.notes,
           assembly: assemblySteps(pattern.pieces),
         },
@@ -111,7 +117,7 @@ export const Generator = ({
 
   const onShare = async () => {
     // This host, so a link copied from a local or preview build opens there.
-    const url = shareUrl(state, window.location.origin);
+    const url = linkTo(window.location.origin);
     if (canShareSheet()) {
       const shared = await navigator
         .share({ title: `${title ?? shape.name} pattern`, url })

@@ -232,7 +232,11 @@ const readPatternMeta = (
     shape,
     name: text(data, 'name', file),
     preset: Object.fromEntries(
-      Object.entries(preset).map(([key, value]) => [key, String(value)]),
+      // A link writes a flag as 1 or 0, so `true` in a file means 1.
+      Object.entries(preset).map(([key, value]) => [
+        key,
+        typeof value === 'boolean' ? (value ? '1' : '0') : String(value),
+      ]),
     ),
     related: shapes(data, 'related', file),
   };

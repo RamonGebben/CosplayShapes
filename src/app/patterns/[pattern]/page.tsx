@@ -80,6 +80,7 @@ const PatternGenerator = async ({
     guide,
     preset,
     title: name,
+    path: patternPath(pattern),
   };
   return (
     <>
