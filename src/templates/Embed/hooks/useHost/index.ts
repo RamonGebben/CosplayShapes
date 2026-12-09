@@ -1,22 +1,7 @@
 import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
-import {
-  embedMessage,
-  parseHostMessage,
-  type EmbedMessageBody,
-  type HostMessage,
-} from '~/utils/embedProtocol';
+import { parseHostMessage, type HostMessage } from '~/utils/embedProtocol';
 
 const framed = () => typeof window !== 'undefined' && window.parent !== window;
-
-/**
- * Tells the page framing the embed what happened. Posted to any origin: the
- * embed can't know its host, and what it sends is only the public share
- * query. Hosts check `event.origin` themselves. Opened on its own, it's a
- * no-op.
- */
-export const postToHost = (body: EmbedMessageBody) => {
-  if (framed()) window.parent.postMessage(embedMessage(body), '*');
-};
 
 /**
  * Hands over messages from the framing page that follow the protocol. Any

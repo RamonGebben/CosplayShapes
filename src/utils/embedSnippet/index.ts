@@ -1,10 +1,12 @@
 import {
   embedParamsSearch,
+  type EmbedLayout,
   type EmbedMode,
   type EmbedTheme,
 } from '~/utils/embedProtocol';
-import { SITE } from '~/utils/seo';
+import { SITE, embedPath } from '~/utils/seo';
 import type { ShapeSlug } from '~/utils/shapes';
+import { escapeXml } from '~/utils/svgExport';
 
 /** The frame sizes the snippet builder offers. */
 export const EMBED_SIZES = {
@@ -32,26 +34,22 @@ export interface EmbedSnippetOptions {
 export const EMBED_SANDBOX =
   'allow-scripts allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox';
 
-const escapeAttribute = (text: string) =>
-  text
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-
 /** The embed's address for these settings. */
 export const embedUrl = ({
   slug,
   search,
   mode,
   theme,
+  layout,
   origin = SITE.url,
 }: Pick<
   EmbedSnippetOptions,
   'slug' | 'search' | 'mode' | 'theme' | 'origin'
->) => {
-  const params = embedParamsSearch({ mode, theme });
-  return `${origin}/embed/${slug}?${search}${params ? `&${params}` : ''}`;
+> & {
+  layout?: EmbedLayout;
+}) => {
+  const params = embedParamsSearch({ mode, theme, layout });
+  return `${origin}${embedPath(slug)}?${search}${params ? `&${params}` : ''}`;
 };
 
 /** The `<iframe>` a creator pastes into their page. */
@@ -59,8 +57,8 @@ export const embedSnippet = (options: EmbedSnippetOptions) => {
   const { width, height } = EMBED_SIZES[options.size];
   return [
     '<iframe',
-    `  src="${escapeAttribute(embedUrl(options))}"`,
-    `  title="${escapeAttribute(`${options.summary} (CosplayShapes)`)}"`,
+    `  src="${escapeXml(embedUrl(options))}"`,
+    `  title="${escapeXml(`${options.summary} (CosplayShapes)`)}"`,
     `  width="${width}" height="${height}" loading="lazy"`,
     '  style="border:0;max-width:100%"',
     `  sandbox="${EMBED_SANDBOX}"`,

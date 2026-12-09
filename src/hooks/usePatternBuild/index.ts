@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
-  toBuildInput,
+  buildState,
   type FieldErrors,
   type GeneratorState,
 } from '~/utils/generatorState';
 import { PAPERS, layoutPattern } from '~/utils/layout';
-import { buildPattern, type Pattern } from '~/utils/pattern';
+import type { Pattern } from '~/utils/pattern';
 import { buildExample } from './buildExample';
 
 /**
@@ -14,17 +14,11 @@ import { buildExample } from './buildExample';
  */
 export const usePatternBuild = (state: GeneratorState) => {
   const { slug } = state;
-  const { input, errors: inputErrors } = useMemo(
-    () => toBuildInput(state),
-    [state],
-  );
-  const result = useMemo(
-    () =>
-      Object.keys(inputErrors).length > 0
-        ? undefined
-        : buildPattern(slug, input),
-    [slug, input, inputErrors],
-  );
+  const {
+    input,
+    errors: inputErrors,
+    result,
+  } = useMemo(() => buildState(state), [state]);
   const fresh = result?.ok ? result.pattern : undefined;
   const [lastValid, setLastValid] = useState<Pattern>(
     () => fresh ?? buildExample(slug),

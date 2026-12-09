@@ -18,6 +18,9 @@ export const PROFILES = {
 
 export const shapePath = (slug: ShapeSlug) => `/${slug}`;
 
+/** The embeddable version of a shape's generator. */
+export const embedPath = (slug: ShapeSlug) => `/embed/${slug}`;
+
 export const patternPath = (slug: string) => `/patterns/${slug}`;
 
 export const materialPath = (slug: string) => `/materials/${slug}`;

@@ -16,14 +16,6 @@ export type EmbedMode = (typeof EMBED_MODES)[number];
 export type EmbedTheme = (typeof EMBED_THEMES)[number];
 export type EmbedLayout = (typeof EMBED_LAYOUTS)[number];
 
-/** Keys the embed reads that are never part of a share link. */
-export const EMBED_PARAM_KEYS = [
-  'mode',
-  'theme',
-  'layout',
-  'protocol',
-] as const;
-
 export interface EmbedParams {
   mode: EmbedMode;
   theme: EmbedTheme;
@@ -112,6 +104,16 @@ export type HostMessage = {
 export const embedMessage = (body: EmbedMessageBody): EmbedMessage =>
   ({ source: 'cosplayshapes', protocol: PROTOCOL, ...body }) as EmbedMessage;
 
+/**
+ * Tells the page framing the embed what happened. Posted to any origin: the
+ * embed can't know its host, and what it sends is only the public share
+ * query. Hosts check `event.origin` themselves. Unframed, it does nothing.
+ */
+export const postToParent = (body: EmbedMessageBody) => {
+  if (typeof window !== 'undefined' && window.parent !== window)
+    window.parent.postMessage(embedMessage(body), '*');
+};
+
 /** A share query is a few hundred characters; anything far past it is junk. */
 const SEARCH_MAX = 4000;
 
@@ -121,7 +123,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isSearch = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= SEARCH_MAX;
 
-const isPatternPayload = (data: Record<string, unknown>) =>
+const isPatternPayload = (
+  data: Record<string, unknown>,
+): data is Record<string, unknown> & PatternPayload =>
   typeof data.shape === 'string' &&
   isSearch(data.search) &&
   typeof data.summary === 'string' &&
@@ -160,9 +164,9 @@ export const parseEmbedMessage = (data: unknown): EmbedMessage | undefined => {
       return isPatternPayload(data)
         ? embedMessage({
             type: data.type,
-            shape: data.shape as string,
-            search: data.search as string,
-            summary: data.summary as string,
+            shape: data.shape,
+            search: data.search,
+            summary: data.summary,
           })
         : undefined;
     case 'resize':

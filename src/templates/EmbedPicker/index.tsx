@@ -3,12 +3,9 @@
 import { Grid } from '~/atoms/Grid';
 import { Section } from '~/atoms/Section';
 import { ShapeIcon } from '~/atoms/ShapeIcon';
-import { Caption, Heading } from '~/atoms/Typography';
-import {
-  embedMessage,
-  embedParamsSearch,
-  parseEmbedParams,
-} from '~/utils/embedProtocol';
+import { Caption, Heading, Small } from '~/atoms/Typography';
+import { parseEmbedParams, postToParent } from '~/utils/embedProtocol';
+import { embedUrl } from '~/utils/embedSnippet';
 import { initialState } from '~/utils/generatorState';
 import { patternSummary } from '~/utils/patternText';
 import { SHAPES, type ShapeSlug } from '~/utils/shapes';
@@ -35,18 +32,16 @@ export const EmbedPicker = ({
   const pick = (slug: ShapeSlug) => {
     const state = initialState(slug);
     const settings = toSearch(state);
-    if (window.parent !== window)
-      window.parent.postMessage(
-        embedMessage({
-          type: 'change',
-          shape: slug,
-          search: settings,
-          summary: patternSummary(state),
-        }),
-        '*',
-      );
-    const params = embedParamsSearch(parseEmbedParams(search));
-    onOpen(`/embed/${slug}?${settings}${params ? `&${params}` : ''}`);
+    postToParent({
+      type: 'change',
+      shape: slug,
+      search: settings,
+      summary: patternSummary(state),
+    });
+    const { mode, theme, layout } = parseEmbedParams(search);
+    onOpen(
+      embedUrl({ slug, search: settings, mode, theme, layout, origin: '' }),
+    );
   };
   return (
     <Section as="main" $inset="panel" $padding="base" $gap="s">
@@ -54,9 +49,19 @@ export const EmbedPicker = ({
       <Caption>It starts with the example sizes; change them after.</Caption>
       <Grid $minItemWidth="112px" $gap="s">
         {SHAPES.map(shape => (
-          <Choice key={shape.slug} onClick={() => pick(shape.slug)}>
+          <Choice
+            key={shape.slug}
+            as="button"
+            type="button"
+            $align="center"
+            $gap="xs"
+            $padding="s"
+            onClick={() => pick(shape.slug)}
+          >
             <ShapeIcon slug={shape.slug} size={36} />
-            {shape.name}
+            <Small as="span" $weight="bold" $align="center">
+              {shape.name}
+            </Small>
           </Choice>
         ))}
       </Grid>

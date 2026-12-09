@@ -1,3 +1,4 @@
+import { SUMMARY_MAX } from '~/utils/embedProtocol';
 import { toBuildInput, type GeneratorState } from '~/utils/generatorState';
 import type { Layout, Paper } from '~/utils/layout';
 import { getMaterial, type Material } from '~/utils/materials';
@@ -5,6 +6,7 @@ import type { Fact } from '~/utils/pattern';
 import { getShape, isShown } from '~/utils/shapes';
 import {
   formatLength,
+  PLACES,
   parseInput,
   roundTo,
   toUnit,
@@ -30,8 +32,6 @@ export const materialLabel = (material: Material, thicknessMm: number) =>
     ? `${material.short} ${roundTo(thicknessMm, 1)} mm`
     : material.short;
 
-const SUMMARY_MAX = 200;
-
 /**
  * One line naming a pattern for people who can't see it: "Cone · 22 × 15 cm
  * · EVA 6 mm". The shown lengths in the maker's unit, then the material.
@@ -48,9 +48,7 @@ export const patternSummary = (
     )
     .map(field => input.dims[field.key])
     .filter(Number.isFinite)
-    .map(mm =>
-      String(roundTo(toUnit(mm, state.unit), state.unit === 'cm' ? 1 : 2)),
-    );
+    .map(mm => String(roundTo(toUnit(mm, state.unit), PLACES[state.unit])));
   const material = materialLabel(
     getMaterial(state.material),
     parseInput(state.thickness) ?? 0,

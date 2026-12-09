@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { postToHost } from '../useHost';
+import { postToParent } from '~/utils/embedProtocol';
 
 const SETTLE_MS = 150;
 
@@ -17,7 +17,7 @@ export const useResizeReport = () => {
       const height = Math.ceil(root.scrollHeight);
       if (height === sent) return;
       sent = height;
-      postToHost({ type: 'resize', height });
+      postToParent({ type: 'resize', height });
     };
     const observer = new ResizeObserver(() => {
       window.clearTimeout(timer);

@@ -183,13 +183,16 @@ export const Generator = ({
           pinned={!readingGuide}
         />
       </Main>
-      <EmbedDialog
-        open={embedding}
-        onClose={() => setEmbedding(false)}
-        slug={slug}
-        search={toSearch(state)}
-        summary={patternSummary(state, title)}
-      />
+      {/* Mounted only while open: the snippet needn't follow every keystroke. */}
+      {embedding && (
+        <EmbedDialog
+          open
+          onClose={() => setEmbedding(false)}
+          slug={slug}
+          search={toSearch(state)}
+          summary={patternSummary(state, title)}
+        />
+      )}
     </Frame>
   );
 };

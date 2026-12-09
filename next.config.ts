@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
           { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
         ],
       },
-      { source: '/embed', headers: embed },
+      // `:path*` matches no segments too, so this covers `/embed` itself.
       { source: '/embed/:path*', headers: embed },
     ];
   },

@@ -50,8 +50,14 @@ export const EmbedDialog = ({
   summary,
 }: EmbedDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const ids = { mode: useId(), theme: useId(), size: useId(), code: useId() };
+  const id = useId();
+  const titleId = `${id}-title`;
+  const ids = {
+    mode: `${id}-mode`,
+    theme: `${id}-theme`,
+    size: `${id}-size`,
+    code: `${id}-code`,
+  };
   const [mode, setMode] = useState<EmbedMode>('view');
   const [theme, setTheme] = useState<EmbedTheme>('auto');
   const [size, setSize] = useState<EmbedSize>('responsive');

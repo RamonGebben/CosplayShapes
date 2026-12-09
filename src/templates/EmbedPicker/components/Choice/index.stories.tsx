@@ -5,6 +5,10 @@ import { Choice } from '.';
 const meta = {
   component: Choice,
   args: {
+    as: 'button',
+    $align: 'center',
+    $gap: 'xs',
+    $padding: 's',
     children: (
       <>
         <ShapeIcon slug="cone" size={36} />

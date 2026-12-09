@@ -1,23 +1,20 @@
 'use client';
 
 import styled from 'styled-components';
+import { Stack } from '~/atoms/Stack';
 
-/** One shape to start an embed from: its icon over its name. */
-export const Choice = styled.button.attrs({ type: 'button' })`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: ${({ theme }) => theme.spacing('xs')};
+/**
+ * One shape to start an embed from, rendered as a button: its icon over its
+ * name. Layout comes from Stack's props; the ruled tile and its hover are
+ * its own.
+ */
+export const Choice = styled(Stack)`
   width: 100%;
   min-height: 44px;
-  padding: ${({ theme }) => theme.spacing('s')};
   border: ${({ theme }) => theme.borderWidth('base')} solid
     ${({ theme }) => theme.color('quaternary')};
   background: ${({ theme }) => theme.color('background', 'emphasis')};
   color: ${({ theme }) => theme.color('background', 'text')};
-  font-size: ${({ theme }) => theme.fontSize('s')};
-  font-weight: ${({ theme }) => theme.fontWeight('bold')};
-  text-align: center;
   cursor: pointer;
 
   & svg {

@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -14,30 +15,19 @@ import { VisuallyHidden } from '~/atoms/VisuallyHidden';
 import { usePatternBuild } from '~/hooks/usePatternBuild';
 import { PatternDrawing } from '~/molecules/PatternDrawing';
 import { SegmentedControl } from '~/molecules/SegmentedControl';
-import { SettingsForm } from '~/organisms/SettingsForm';
 import {
   parseEmbedParams,
+  postToParent,
   type EmbedMode,
   type HostMessage,
 } from '~/utils/embedProtocol';
-import {
-  generatorReducer,
-  toBuildInput,
-  type GeneratorAction,
-  type GeneratorState,
-} from '~/utils/generatorState';
+import { generatorReducer, type GeneratorAction } from '~/utils/generatorState';
 import { getMaterial } from '~/utils/materials';
-import { buildPattern } from '~/utils/pattern';
 import { materialLabel, patternSummary } from '~/utils/patternText';
 import { downloadPatternPdf } from '~/utils/pdfDownload';
 import { SITE, shapePath } from '~/utils/seo';
 import { getShape, type ShapeSlug } from '~/utils/shapes';
-import {
-  isReadableVersion,
-  stateFromSearch,
-  toSearch,
-  type Search,
-} from '~/utils/shareUrl';
+import { readSearch, shareUrl, toSearch, type Search } from '~/utils/shareUrl';
 import { Attribution } from './components/Attribution';
 import { Bar } from './components/Bar';
 import { BarButton } from './components/BarButton';
@@ -52,7 +42,7 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { Stage } from './components/Stage';
 import { Summary } from './components/Summary';
 import { Unreadable } from './components/Unreadable';
-import { postToHost, useHostMessages, useHostname } from './hooks/useHost';
+import { useHostMessages, useHostname } from './hooks/useHost';
 import { useInView } from './hooks/useInView';
 import { useResizeReport } from './hooks/useResizeReport';
 
@@ -61,13 +51,16 @@ const ModelView = dynamic(
   { ssr: false },
 );
 
+// Only edit mode shows the form, and most embeds are views.
+const SettingsForm = dynamic(() =>
+  import('~/organisms/SettingsForm').then(module => module.SettingsForm),
+);
+
 export interface EmbedProps {
   slug: ShapeSlug;
   /** The embed's query: a share link's settings plus the embed params. */
   search: Search;
 }
-
-const NO_SETTINGS = new URLSearchParams();
 
 /**
  * Edits typed into a text field settle when the field is left or Enter is
@@ -80,25 +73,6 @@ const TYPED: ReadonlyArray<GeneratorAction['type']> = [
   'seamAmount',
 ];
 
-/** Whether a state's settings build a pattern as they stand. */
-const builds = (state: GeneratorState) => {
-  const { input, errors } = toBuildInput(state);
-  return Object.keys(errors).length === 0 && buildPattern(state.slug, input).ok;
-};
-
-/** The settings a query asks for, and whether they could be read at all. */
-const fromSearch = (slug: ShapeSlug, search: Search) => {
-  const readable = isReadableVersion(search);
-  const state = stateFromSearch(slug, readable ? search : NO_SETTINGS);
-  return { state, readable: readable && builds(state) };
-};
-
-const payload = (state: GeneratorState) => ({
-  shape: state.slug,
-  search: toSearch(state),
-  summary: patternSummary(state),
-});
-
 /**
  * A pattern for another site's page: the model and the flat pattern, and in
  * edit mode the settings and the PDF. It shows exactly what its query says,
@@ -109,12 +83,14 @@ const payload = (state: GeneratorState) => ({
 export const Embed = ({ slug, search }: EmbedProps) => {
   const shape = getShape(slug);
   const [params] = useState(() => parseEmbedParams(search));
-  const [opened] = useState(() => fromSearch(slug, search));
+  const [opened] = useState(() => readSearch(slug, search));
   const [mode, setMode] = useState<EmbedMode>(params.mode);
   const [state, setState] = useState(opened.state);
-  const [readable, setReadable] = useState(opened.readable);
+  const [versionKnown, setVersionKnown] = useState(opened.versionKnown);
   const { errors, pattern, layout, paper, input, stale } =
     usePatternBuild(state);
+  // Readable means a known version whose settings build as they stand.
+  const readable = versionKnown && !stale;
   const [edge, setEdge] = useState(shape.fields[0].edge);
   const [pane, setPane] = useState<'model' | 'pattern'>('pattern');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -129,11 +105,19 @@ export const Embed = ({ slug, search }: EmbedProps) => {
 
   const editing = mode === 'edit';
   const label = materialLabel(getMaterial(state.material), input.thicknessMm);
-  const summary = patternSummary(state);
-  const query = toSearch(state);
-  const fullPattern = `${SITE.url}${shapePath(slug)}?${query}&${new URLSearchParams(
-    [['utm_source', 'embed'], ...(hostname ? [['utm_medium', hostname]] : [])],
-  )}`;
+  const { query, summary, link } = useMemo(
+    () => ({
+      query: toSearch(state),
+      summary: patternSummary(state),
+      link: shareUrl(state),
+    }),
+    [state],
+  );
+  const payload = { shape: slug, search: query, summary };
+  const fullPattern = `${link}&${new URLSearchParams([
+    ['utm_source', 'embed'],
+    ...(hostname ? [['utm_medium', hostname]] : []),
+  ])}`;
 
   /** The last settings the host heard about, so nothing is sent twice. */
   const told = useRef<string>(undefined);
@@ -142,11 +126,11 @@ export const Embed = ({ slug, search }: EmbedProps) => {
     if (announced.current) return;
     announced.current = true;
     if (!params.protocolSupported)
-      postToHost({ type: 'error', reason: 'unsupported-protocol' });
-    if (!readable) postToHost({ type: 'error', reason: 'bad-settings' });
+      postToParent({ type: 'error', reason: 'unsupported-protocol' });
+    if (!readable) postToParent({ type: 'error', reason: 'bad-settings' });
     if (!readable && !editing) return;
     told.current = query;
-    postToHost({ type: 'ready', ...payload(state) });
+    postToParent({ type: 'ready', ...payload });
   });
   useEffect(() => announce(), []);
 
@@ -157,7 +141,7 @@ export const Embed = ({ slug, search }: EmbedProps) => {
     if (Object.keys(errors).length > 0 || stale) return;
     if (query === told.current) return;
     told.current = query;
-    postToHost({ type: 'change', ...payload(state) });
+    postToParent({ type: 'change', ...payload });
   });
   useEffect(() => {
     if (settles > 0) tellChange();
@@ -165,7 +149,7 @@ export const Embed = ({ slug, search }: EmbedProps) => {
 
   const dispatch = (action: GeneratorAction) => {
     setState(current => generatorReducer(current, action));
-    setReadable(true);
+    setVersionKnown(true);
     if (!TYPED.includes(action.type)) settle();
   };
 
@@ -174,17 +158,16 @@ export const Embed = ({ slug, search }: EmbedProps) => {
       setMode(message.mode);
       return;
     }
-    const asked = new URLSearchParams(message.search);
-    if (!isReadableVersion(asked)) {
-      postToHost({ type: 'error', reason: 'bad-settings' });
+    const next = readSearch(slug, new URLSearchParams(message.search));
+    if (!next.versionKnown) {
+      postToParent({ type: 'error', reason: 'bad-settings' });
       return;
     }
-    const next = fromSearch(slug, asked);
     // The host already has these settings: saying "change" back would
     // bounce between two collaborators forever.
     told.current = toSearch(next.state);
     setState(next.state);
-    setReadable(next.readable);
+    setVersionKnown(true);
   });
 
   const onPdf = async () => {
@@ -200,7 +183,7 @@ export const Embed = ({ slug, search }: EmbedProps) => {
         materialLabel: label,
         unit: state.unit,
         pagePath: shapePath(slug),
-        share: `${SITE.url}${shapePath(slug)}?${query}`,
+        share: link,
       });
     } catch {
       setPdfFailed(true);
@@ -325,11 +308,19 @@ export const Embed = ({ slug, search }: EmbedProps) => {
           $border="hairline"
           $borderSides="top"
         >
-          <Attribution href={fullPattern} target="_blank" rel="noopener">
+          <Attribution
+            as="a"
+            href={fullPattern}
+            target="_blank"
+            rel="noopener"
+            $gap="s"
+          >
             <b>
               Cosplay<span>Shapes</span>
             </b>
-            <span>Open full pattern ↗</span>
+            <Caption as="span" $tone="inherit" $weight="bold">
+              Open full pattern ↗
+            </Caption>
             <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
           </Attribution>
           <Summary as="span" title={summary}>

@@ -79,6 +79,19 @@ export const shareUrl = (state: GeneratorState, origin: string = SITE.url) =>
   `${origin}${shapePath(state.slug)}?${toSearch(state)}`;
 
 /**
+ * A query's settings as far as this build can read them: in a share version
+ * it doesn't know (a link from a newer site), none are taken and
+ * `versionKnown` says so, so the embed and its still agree on such a link.
+ */
+export const readSearch = (slug: ShapeSlug, search: Search) => {
+  const versionKnown = isReadableVersion(search);
+  return {
+    state: stateFromSearch(slug, versionKnown ? search : new URLSearchParams()),
+    versionKnown,
+  };
+};
+
+/**
  * The generator's starting state for a query: the shape's example, with
  * whatever the query sets on top. Values go in as text so a broken one shows
  * its usual error; an unknown unit, material or paper is ignored.

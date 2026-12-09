@@ -12,7 +12,8 @@ export const useInView = (
   const [inView, setInView] = useState(false);
   useEffect(() => {
     const element = ref.current;
-    if (!element) return undefined;
+    if (!element || typeof IntersectionObserver === 'undefined')
+      return undefined;
     const observer = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
       { rootMargin },

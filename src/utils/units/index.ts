@@ -5,7 +5,7 @@ export type Unit = (typeof UNITS)[number];
 const MM_PER: Record<Unit, number> = { cm: 10, in: 25.4 };
 
 /** Decimal places a length shows with in each unit. */
-const PLACES: Record<Unit, number> = { cm: 1, in: 2 };
+export const PLACES: Record<Unit, number> = { cm: 1, in: 2 };
 
 export const toUnit = (mm: number, unit: Unit) => mm / MM_PER[unit];
 

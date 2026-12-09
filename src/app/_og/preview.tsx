@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { ShapeIcon } from '~/atoms/ShapeIcon';
 import type { Layout } from '~/utils/layout';
 import type { ShapeSlug } from '~/utils/shapes';
-import { toPath } from '~/utils/svgExport';
+import { SCORE_COLOR, pieceGuides, toPath } from '~/utils/svgExport';
 import { INK, ULTRAMARINE, YELLOW, fontData } from './card';
 
 export const PREVIEW_SIZE = { width: 800, height: 500 };
@@ -21,12 +21,9 @@ const patternImage = (layout: Layout) => {
   const stroke = longest / 220;
   const paths = layout.placed.flatMap(({ piece, x, y }) => [
     `<path d="${toPath(piece.cutLine, true, x, y)}" fill="#fff" stroke="${INK}" stroke-width="${stroke}" stroke-linejoin="round"/>`,
-    ...[
-      ...(piece.stitch ? [toPath(piece.outline, true, x, y)] : []),
-      ...piece.folds.map(fold => toPath(fold, false, x, y)),
-    ].map(
+    ...pieceGuides(piece, x, y).map(
       d =>
-        `<path d="${d}" fill="none" stroke="${ULTRAMARINE}" stroke-width="${stroke * 0.8}" stroke-dasharray="${stroke * 4} ${stroke * 3}"/>`,
+        `<path d="${d}" fill="none" stroke="${SCORE_COLOR}" stroke-width="${stroke * 0.8}" stroke-dasharray="${stroke * 4} ${stroke * 3}"/>`,
     ),
   ]);
   const width = layout.width + margin * 2;

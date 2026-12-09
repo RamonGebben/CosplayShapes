@@ -1,19 +1,16 @@
 'use client';
 
 import styled from 'styled-components';
+import { Row } from '~/atoms/Row';
 
 /**
- * The mark and the way back to the full generator. Always shown: hosts may
- * not hide it.
+ * The mark and the way back to the full generator, rendered as a link.
+ * Always shown: hosts may not hide it. Layout and type come from props; the
+ * mark and the underline are its own.
  */
-export const Attribution = styled.a`
-  display: inline-flex;
+export const Attribution = styled(Row)`
   flex: none;
-  align-items: center;
-  gap: ${({ theme }) => theme.spacing('s')};
   min-height: 32px;
-  font-size: ${({ theme }) => theme.fontSize('xs')};
-  font-weight: ${({ theme }) => theme.fontWeight('bold')};
 
   & > b {
     padding: 3px 6px;

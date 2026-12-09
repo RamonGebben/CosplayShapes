@@ -4,7 +4,11 @@ import { expect, test, type Page } from '@playwright/test';
  * A page on another origin that frames the embed and keeps what it hears.
  * Loopback like the app, so Chrome lets it frame a local server.
  */
-const HOST = 'http://127.0.0.1:3000/__embed-host__';
+const hostOf = (baseURL = 'http://localhost:3000') => {
+  const url = new URL('/__embed-host__', baseURL);
+  url.hostname = '127.0.0.1';
+  return url.href;
+};
 
 const CONE =
   'v=1&unit=cm&circumference=22.0&height=15.0&ends=0&material=eva&thickness=6&seamAmount=1.0&compensate=1&seam=0&paper=a4';
@@ -17,8 +21,9 @@ interface Heard {
   reason?: string;
 }
 
-const openInHost = async (page: Page, src: string, baseURL = '') => {
-  await page.route(HOST, route =>
+const openInHost = async (page: Page, src: string, baseURL?: string) => {
+  const host = hostOf(baseURL);
+  await page.route(host, route =>
     route.fulfill({
       contentType: 'text/html',
       body: `<!doctype html>
@@ -34,11 +39,11 @@ const openInHost = async (page: Page, src: string, baseURL = '') => {
               '*',
             );
         </script>
-        <iframe id="embed" src="${baseURL}${src}" width="900" height="560"
+        <iframe id="embed" src="${baseURL ?? ''}${src}" width="900" height="560"
           style="border:0"></iframe>`,
     }),
   );
-  await page.goto(HOST);
+  await page.goto(host);
   return page.frameLocator('#embed');
 };
 
@@ -192,11 +197,13 @@ test.describe('framing and caching headers', () => {
   test('lets anyone frame the embed, and only the site frame the rest', async ({
     request,
   }) => {
-    const embed = await request.get(`/embed/cone?${CONE}`);
-    expect(embed.headers()['content-security-policy']).toBe(
-      'frame-ancestors *',
-    );
-    expect(embed.headers()['x-robots-tag']).toBe('noindex');
+    for (const path of [`/embed/cone?${CONE}`, '/embed']) {
+      const embed = await request.get(path);
+      expect(embed.headers()['content-security-policy']).toBe(
+        'frame-ancestors *',
+      );
+      expect(embed.headers()['x-robots-tag']).toBe('noindex');
+    }
 
     const generator = await request.get('/cone');
     expect(generator.headers()['content-security-policy']).toBe(
