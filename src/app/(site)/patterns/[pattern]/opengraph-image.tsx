@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { patternCopy, patternSlugs } from '~/utils/copy';
-import { OG_SIZE, renderOgCard } from '../../_og/card';
+import { OG_SIZE, renderOgCard } from '../../../_og/card';
 
 export const alt = 'A CosplayShapes pattern template for a cosplay build';
 export const size = OG_SIZE;

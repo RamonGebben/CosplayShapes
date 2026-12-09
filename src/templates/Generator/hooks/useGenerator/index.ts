@@ -1,20 +1,16 @@
 import { useAtom } from 'jotai';
-import { useMemo, useReducer, useState } from 'react';
+import { useReducer, useState } from 'react';
+import { usePatternBuild } from '~/hooks/usePatternBuild';
 import {
   generatorReducer,
   initialState,
   parsePreferences,
-  toBuildInput,
-  type FieldErrors,
   type GeneratorAction,
   type Preferences,
 } from '~/utils/generatorState';
-import { PAPERS, layoutPattern } from '~/utils/layout';
-import { buildPattern, type Pattern } from '~/utils/pattern';
 import type { ShapeSlug } from '~/utils/shapes';
 import { hasSettings, stateFromSearch, type Search } from '~/utils/shareUrl';
 import { preferencesAtom } from '../../state/preferences';
-import { buildExample } from './buildExample';
 
 /** The preference an action changes, if it changes one. */
 const preferenceOf = (
@@ -82,47 +78,6 @@ export const useGenerator = (
     const preference = preferenceOf(action);
     if (preference) setPreferences(current => ({ ...current, ...preference }));
   };
-  const { input, errors: inputErrors } = useMemo(
-    () => toBuildInput(state),
-    [state],
-  );
-  const result = useMemo(
-    () =>
-      Object.keys(inputErrors).length > 0
-        ? undefined
-        : buildPattern(slug, input),
-    [slug, input, inputErrors],
-  );
-  const fresh = result?.ok ? result.pattern : undefined;
-  const [lastValid, setLastValid] = useState<Pattern>(
-    () => fresh ?? buildExample(slug),
-  );
-  if (fresh && fresh !== lastValid) setLastValid(fresh);
-  const pattern = fresh ?? lastValid;
-  const paper = PAPERS[state.paper];
-  const layout = useMemo(
-    () => layoutPattern(pattern.pieces, paper),
-    [pattern, paper],
-  );
-  const geometryError =
-    result && !result.ok
-      ? { field: result.field, message: result.message }
-      : undefined;
-  const errors: FieldErrors = {
-    ...inputErrors,
-    ...(geometryError?.field
-      ? { [geometryError.field]: geometryError.message }
-      : {}),
-  };
-  return {
-    state,
-    dispatch,
-    edited,
-    input,
-    errors,
-    pattern,
-    layout,
-    paper,
-    stale: fresh === undefined,
-  };
+  const build = usePatternBuild(state);
+  return { state, dispatch, edited, ...build };
 };

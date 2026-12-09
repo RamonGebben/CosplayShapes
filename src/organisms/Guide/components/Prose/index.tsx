@@ -65,6 +65,24 @@ export const Prose = styled.div`
     font-weight: ${({ theme }) => theme.fontWeight('bold')};
   }
 
+  & code {
+    font-family: ${({ theme }) => theme.fontFamily('mono')};
+    font-size: 0.9em;
+  }
+
+  /* Code to copy, such as an embed snippet: kept as written, scrolled
+     sideways rather than wrapped. */
+  & pre {
+    overflow-x: auto;
+    padding: ${({ theme }) => theme.spacing('s')};
+    border: ${({ theme }) => theme.borderWidth('s')} solid
+      ${({ theme }) => theme.color('formBackground', 'emphasis')};
+    background: ${({ theme }) => theme.color('formBackground')};
+    color: ${({ theme }) => theme.color('formBackground', 'text')};
+    font-size: ${({ theme }) => theme.fontSize('xs')};
+    line-height: 1.5;
+  }
+
   & strong {
     font-weight: ${({ theme }) => theme.fontWeight('bold')};
   }

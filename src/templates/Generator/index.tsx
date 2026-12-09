@@ -1,20 +1,26 @@
 'use client';
 
-import { assemblySteps } from '~/utils/assembly';
 import { useRef, useState, type ReactNode } from 'react';
 import { ShapeRail } from '~/organisms/ShapeRail';
 import { downloadBlob, patternFileName } from '~/utils/download';
+import { downloadPatternPdf } from '~/utils/pdfDownload';
 import { getMaterial } from '~/utils/materials';
 import { SITE, shapePath } from '~/utils/seo';
-import { exportSummary, formatFact, materialLabel } from '~/utils/patternText';
+import {
+  exportSummary,
+  formatFact,
+  materialLabel,
+  patternSummary,
+} from '~/utils/patternText';
 import { getShape, type ShapeSlug } from '~/utils/shapes';
 import { toSearch, type Search } from '~/utils/shareUrl';
 import { patternSvg } from '~/utils/svgExport';
+import { EmbedDialog } from './components/EmbedDialog';
 import { ExportBar, type ExportStatus } from './components/ExportBar';
 import { Frame } from './components/Frame';
 import { GuideSlot } from './components/GuideSlot';
 import { Main } from './components/Main';
-import { SettingsForm } from './components/SettingsForm';
+import { SettingsForm } from '~/organisms/SettingsForm';
 import { Side } from './components/Side';
 import { Stage } from './components/Stage';
 import { useGenerator } from './hooks/useGenerator';
@@ -69,6 +75,7 @@ export const Generator = ({
   const [edge, setEdge] = useState(shape.fields[0].edge);
   const [status, setStatus] = useState<ExportStatus>('idle');
   const [making, setMaking] = useState(false);
+  const [embedding, setEmbedding] = useState(false);
   const material = getMaterial(state.material);
   const label = materialLabel(material, input.thicknessMm);
   const summary = exportSummary(layout, paper);
@@ -82,31 +89,17 @@ export const Generator = ({
   const onPdf = async () => {
     setMaking(true);
     try {
-      const [{ patternPdf }, headingFont] = await Promise.all([
-        import('~/utils/pdfExport'),
-        // Without the display face the headings fall back to Helvetica Bold.
-        fetch('/fonts/BigShoulders-Black.ttf')
-          .then(response => (response.ok ? response.arrayBuffer() : undefined))
-          .catch(() => undefined),
-      ]);
-      const bytes = await patternPdf(
+      await downloadPatternPdf({
+        slug,
         layout,
         paper,
-        {
-          title: `${title ?? shape.name} pattern`,
-          materialLabel: label,
-          unit: state.unit,
-          link: `${SITE.url}${pagePath}`,
-          share: linkTo(SITE.url),
-          notes: pattern.notes,
-          assembly: assemblySteps(pattern.pieces),
-        },
-        headingFont,
-      );
-      downloadBlob(
-        new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
-        patternFileName(slug, 'pdf', paper.id),
-      );
+        pattern,
+        name: title ?? shape.name,
+        materialLabel: label,
+        unit: state.unit,
+        pagePath,
+        share: linkTo(SITE.url),
+      });
       setStatus('done');
     } catch {
       setStatus('failed');
@@ -183,12 +176,23 @@ export const Generator = ({
           onPdf={onPdf}
           onSvg={onSvg}
           onShare={onShare}
+          onEmbed={() => setEmbedding(true)}
           status={status}
           making={making}
           disabled={stale}
           pinned={!readingGuide}
         />
       </Main>
+      {/* Mounted only while open: the snippet needn't follow every keystroke. */}
+      {embedding && (
+        <EmbedDialog
+          open
+          onClose={() => setEmbedding(false)}
+          slug={slug}
+          search={toSearch(state)}
+          summary={patternSummary(state, title)}
+        />
+      )}
     </Frame>
   );
 };

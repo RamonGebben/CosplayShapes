@@ -2,8 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Atkinson_Hyperlegible, Big_Shoulders } from 'next/font/google';
-import { colorModeScript } from '@pindakaasman/design-system';
-import { FeedbackProvider } from '~/providers/FeedbackProvider';
 import { StyledComponentsRegistry } from '~/providers/StyledComponentsRegistry';
 import { ThemeProvider } from '~/providers/ThemeProvider';
 import { homeCopy } from '~/utils/copy';
@@ -59,18 +57,16 @@ export const viewport: Viewport = {
   themeColor: '#1d2bd6',
 };
 
+/**
+ * What every page shares, the embed included: fonts, theme and the cookieless
+ * analytics. Site chrome lives in `(site)/layout`, the embed's in `embed/`.
+ */
 const RootLayout = ({ children }: LayoutProps<'/'>) => {
   return (
     <html lang="en" className={`${atkinson.variable} ${bigShoulders.variable}`}>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: colorModeScript() }} />
-      </head>
       <body>
         <StyledComponentsRegistry>
-          <ThemeProvider>
-            {children}
-            <FeedbackProvider />
-          </ThemeProvider>
+          <ThemeProvider>{children}</ThemeProvider>
         </StyledComponentsRegistry>
         <Analytics />
         <SpeedInsights />

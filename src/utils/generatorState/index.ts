@@ -6,7 +6,7 @@ import {
   getMaterial,
   type MaterialId,
 } from '~/utils/materials';
-import type { BuildInput } from '~/utils/pattern';
+import { buildPattern, type BuildInput } from '~/utils/pattern';
 import {
   getExampleChoices,
   getExampleDims,
@@ -366,4 +366,17 @@ export const toBuildInput = (
     },
     errors: Object.fromEntries([...dimErrors, ...settingErrors]),
   };
+};
+
+/**
+ * What a state builds: its measurements, the fields that can't be read, and
+ * the pattern, which is only attempted once every field reads.
+ */
+export const buildState = (state: GeneratorState) => {
+  const { input, errors } = toBuildInput(state);
+  const result =
+    Object.keys(errors).length > 0
+      ? undefined
+      : buildPattern(state.slug, input);
+  return { input, errors, result };
 };

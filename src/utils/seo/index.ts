@@ -18,6 +18,12 @@ export const PROFILES = {
 
 export const shapePath = (slug: ShapeSlug) => `/${slug}`;
 
+/** The embeddable version of a shape's generator. */
+export const embedPath = (slug: ShapeSlug) => `/embed/${slug}`;
+
+/** The guide to embedding patterns on other sites. */
+export const EMBED_GUIDE_PATH = '/embed-a-pattern';
+
 export const patternPath = (slug: string) => `/patterns/${slug}`;
 
 export const materialPath = (slug: string) => `/materials/${slug}`;
@@ -37,4 +43,8 @@ export const shapeLinks = (slugs: Array<ShapeSlug>) =>
     shape: slug,
   }));
 
-export const sitemapPaths = () => ['/', ...SHAPES.map(s => shapePath(s.slug))];
+export const sitemapPaths = () => [
+  '/',
+  ...SHAPES.map(s => shapePath(s.slug)),
+  EMBED_GUIDE_PATH,
+];

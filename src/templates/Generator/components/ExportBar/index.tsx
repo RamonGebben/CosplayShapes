@@ -21,6 +21,8 @@ export interface ExportBarProps {
   onPdf: () => void;
   onSvg: () => void;
   onShare: () => void;
+  /** Opens the snippet builder for putting the pattern on another site. */
+  onEmbed: () => void;
   status: ExportStatus;
   /** A PDF is being made: its button waits and says so. */
   making: boolean;
@@ -57,6 +59,7 @@ export const ExportBar = ({
   onPdf,
   onSvg,
   onShare,
+  onEmbed,
   status,
   making,
   disabled,
@@ -92,6 +95,12 @@ export const ExportBar = ({
               label: 'Copy link',
               hint: 'Opens this pattern with your measurements',
               onSelect: onShare,
+            },
+            {
+              label: 'Embed',
+              hint: 'Put it on your blog or tutorial',
+              onSelect: onEmbed,
+              disabled,
             },
           ]}
         >

@@ -35,3 +35,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/**
+ * Inside another site's page: a finger drag scrolls past it until a tap
+ * wakes the model.
+ */
+export const TapToTurn: Story = { args: { tapToTurn: true } };

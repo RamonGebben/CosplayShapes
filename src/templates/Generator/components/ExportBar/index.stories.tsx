@@ -11,6 +11,7 @@ const meta = {
     onPdf: () => undefined,
     onSvg: () => undefined,
     onShare: () => undefined,
+    onEmbed: () => undefined,
     status: 'idle',
     making: false,
     disabled: false,

@@ -135,7 +135,7 @@ Every shape is presented like an anime eyecatch: a flat ultramarine field cut by
 
 Underneath the graphic shell the tool is a cutting-table instrument. Pattern lines are drawn one device pixel wide over a true-scale grid, numbers sit in tabular figures, and the form gives one decision per line using standard web controls. The loud parts (field, title, magenta seam) frame the work; the quiet parts (ink lines on white paper on an off-white ground) are the work.
 
-The system is light only. Patterns get checked against white paper on a cutting table, so there is no dark mode and none should be added.
+The site is light only. Patterns get checked against white paper on a cutting table, so the site's own pages force the light palette whatever the OS prefers. The one exception is the embed (`/embed`): it sits inside other people's pages, so it follows its `theme` param (`light`, `dark`, or the OS with `auto`). The dark palette exists for that and nowhere else.
 
 **Key Characteristics:**
 
@@ -171,6 +171,10 @@ Three saturated poster inks (ultramarine, magenta, yellow) over a neutral base o
 - **Muted Ink** (ink-muted): hints, examples, the legend, piece label detail, page-edge marks and labels.
 - **Rule Grey** (rule-grey): 1px row dividers in the form, the column rule beside it, disabled control borders, and the true-scale grid lines.
 - **Error Red** (error-red) and **Error Tint** (error-tint): invalid input border and fill, and error messages.
+
+### Dark (embeds only)
+
+The same roles on a dark ground, for embeds on dark hosts. Ground `#141418`, paper `#1f1f25`, ink turns light (`#f1f1ea`, muted `#a9a9b4`). Ultramarine lifts to `#4450e8` so it still reads as an accent on the dark ground and keeps white text legible on its fields; magenta, yellow and error lighten a step. The model keeps its light-mode colours. `src/theme/index.test.ts` checks both palettes: ink and muted ink on every surface at 4.5:1, lines and focus rings on the ground at 3:1.
 
 ### Named Rules
 
@@ -282,6 +286,10 @@ Heavy, square and inky.
 - **Style:** white tile, 1.5px ink border, square. Its top is a small title card: the cel-shaded model still on an ultramarine field cut by the diagonal with its magenta edge, and the flat pattern as a thumbnail beside it. Below, the shape name in title caps and a small muted example line. All stills share one offscreen WebGL context; without WebGL the field shows the shape's line icon.
 - **Hover:** fills yellow.
 
+### Embed
+
+The pattern for other people's pages: the model on an ultramarine pane beside (or above, in a tall frame) the flat pattern on paper, over one bar. The bar always carries the attribution, a small ultramarine "CosplayShapes" mark with "Open full pattern ↗" beside it, and the pattern's one-line summary. In edit mode the settings form takes a column on the left, or opens as a drawer over the panes when the frame is under 640px; Download PDF sits in the bar. Under 360px one pane shows at a time, with a Model/Pattern toggle floated over it. The layout follows the frame (container queries), never the host's viewport. No title card, no wipe: an embed is one of many things on someone else's page.
+
 ### Title-Card Stage (signature)
 
 The generator's stage is the system's signature. The ultramarine field and its magenta edge wipe in along the diagonal when the shape changes (620ms, expo-out `cubic-bezier(0.16, 1, 0.3, 1)`), and the title block slides in 24px from the left over 520ms after a 140ms delay. Under reduced motion both are off, and below 1024px the wipe is off. The cel-shaded model sits on the field (yellow body, ink outline, magenta tube on the edited seam) and the flat pattern sits on the ground at true proportion, with the same seam lit in magenta.
@@ -302,7 +310,7 @@ The generator's stage is the system's signature. The ultramarine field and its m
 
 ### Don't:
 
-- **Don't** add a dark mode; pattern checking happens against white paper.
+- **Don't** add a dark mode to the site; pattern checking happens against white paper. Dark is for embeds on dark hosts only.
 - **Don't** use shadows, gradients or rounded corners on any surface.
 - **Don't** fill buttons with magenta or use it as decoration.
 - **Don't** let display type cross the diagonal cut.

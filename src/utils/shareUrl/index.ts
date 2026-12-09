@@ -29,6 +29,13 @@ export type Search = Pick<URLSearchParams, 'get'>;
 /** Whether a query carries settings the site wrote, not just tracking tags. */
 export const hasSettings = (search: Search) => search.get('v') !== null;
 
+/**
+ * Whether this build can read a query's settings: none at all, or ones
+ * written in a share version it knows. A newer version is never guessed at.
+ */
+export const isReadableVersion = (search: Search) =>
+  !hasSettings(search) || search.get('v') === SHARE_VERSION;
+
 /** The settings written as typed, and the ones written as a 0/1 flag. */
 const TEXT_KEYS = ['thickness', 'seamAmount'] as const;
 const FLAG_KEYS = ['compensate', 'seam'] as const;
@@ -70,6 +77,19 @@ export const toSearch = (state: GeneratorState) => {
  */
 export const shareUrl = (state: GeneratorState, origin: string = SITE.url) =>
   `${origin}${shapePath(state.slug)}?${toSearch(state)}`;
+
+/**
+ * A query's settings as far as this build can read them: in a share version
+ * it doesn't know (a link from a newer site), none are taken and
+ * `versionKnown` says so, so the embed and its still agree on such a link.
+ */
+export const readSearch = (slug: ShapeSlug, search: Search) => {
+  const versionKnown = isReadableVersion(search);
+  return {
+    state: stateFromSearch(slug, versionKnown ? search : new URLSearchParams()),
+    versionKnown,
+  };
+};
 
 /**
  * The generator's starting state for a query: the shape's example, with

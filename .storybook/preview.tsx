@@ -1,10 +1,17 @@
+import { COLOR_MODE_META } from '@pindakaasman/design-system';
 import type { Preview } from '@storybook/nextjs-vite';
 import { ThemeProvider } from '../src/providers/ThemeProvider';
 
 const preview: Preview = {
   decorators: [
-    Story => (
+    // Light like the site, unless a story asks for `colorMode: 'dark'`
+    // (embeds on dark hosts).
+    (Story, { parameters }) => (
       <ThemeProvider>
+        <meta
+          name={COLOR_MODE_META}
+          content={parameters.colorMode ?? 'light'}
+        />
         <Story />
       </ThemeProvider>
     ),

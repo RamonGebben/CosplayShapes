@@ -28,11 +28,22 @@ export const pieceLabel = (
   detail: `${cutText(piece)} · ${materialLabel}`,
 });
 
-const escapeXml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** Text made safe for XML or HTML, in content and in double-quoted attributes. */
+export const escapeXml = (text: string) =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/** A placed piece's stitch line (when it has one) and folds, as path data. */
+export const pieceGuides = (piece: Piece, x: number, y: number) => [
+  ...(piece.stitch ? [toPath(piece.outline, true, x, y)] : []),
+  ...piece.folds.map(fold => toPath(fold, false, x, y)),
+];
 
 /** Score and stitch lines use blue so cutting software can split them off. */
-const SCORE_COLOR = '#1d2bd6';
+export const SCORE_COLOR = '#1d2bd6';
 
 /**
  * The whole layout as one SVG sized in millimetres, so cutting software
@@ -44,10 +55,7 @@ export const patternSvg = (layout: Layout, materialLabel: string) => {
   const pieces = layout.placed.map(({ piece, x, y }) => {
     const label = pieceLabel(piece, materialLabel);
     const [lx, ly] = piece.label;
-    const guides = [
-      ...(piece.stitch ? [toPath(piece.outline, true, x, y)] : []),
-      ...piece.folds.map(fold => toPath(fold, false, x, y)),
-    ];
+    const guides = pieceGuides(piece, x, y);
     return [
       `<g id="piece-${piece.id}">`,
       `<path class="cut" d="${toPath(piece.cutLine, true, x, y)}"/>`,

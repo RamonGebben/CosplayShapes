@@ -8,12 +8,12 @@ import type { ShapeSlug } from '~/utils/shapes';
 export const OG_SIZE = { width: 1200, height: 630 };
 
 // Literal values: ImageResponse renders outside the styled-components theme.
-const INK = '#121212';
-const ULTRAMARINE = '#1d2bd6';
-const MAGENTA = '#ff3d7f';
-const YELLOW = '#ffd23f';
+export const INK = '#121212';
+export const ULTRAMARINE = '#1d2bd6';
+export const MAGENTA = '#ff3d7f';
+export const YELLOW = '#ffd23f';
 
-const fontData = readFile(
+export const fontData = readFile(
   path.join(process.cwd(), 'public/fonts/BigShoulders-Black.ttf'),
 );
 
