@@ -6,7 +6,13 @@ import {
   type GeneratorAction,
 } from '~/utils/generatorState';
 import { SHAPES, isRoundField } from '~/utils/shapes';
-import { hasSettings, shareUrl, stateFromSearch, toSearch } from '.';
+import {
+  hasSettings,
+  isReadableVersion,
+  shareUrl,
+  stateFromSearch,
+  toSearch,
+} from '.';
 
 const parse = (query: string) =>
   Object.fromEntries(new URLSearchParams(query).entries());
@@ -223,4 +229,50 @@ describe('query keys', () => {
       });
     },
   );
+});
+
+/**
+ * Links already out in the world: printed on PDFs as QR codes, pasted into
+ * blogs as embeds, stored in cosplan blocks. Each must keep building the same
+ * pattern. If one of these fails, a key changed meaning: bump `v` and migrate
+ * in `stateFromSearch` instead of editing the expectation.
+ */
+describe('frozen v=1 links', () => {
+  it.each([
+    [
+      'cone',
+      'v=1&unit=cm&circumference=22.0&height=15.0&ends=0&material=eva&thickness=6&seamAmount=1.0&compensate=1&seam=0&paper=a4',
+      { circumference: 220, height: 150 },
+    ],
+    [
+      'cylinder',
+      'v=1&unit=in&circumference_d=4&height=2.36&ends=0&material=fabric&thickness=0&seamAmount=0.39&compensate=0&seam=1&paper=letter',
+      { circumference: 4 * 25.4 * Math.PI, height: 2.36 * 25.4 },
+    ],
+    [
+      'dome',
+      'v=1&unit=cm&circumference=60.0&gores=8&height=9.5&setHeight=1&profile=stretch&material=eva&thickness=6&seamAmount=1.0&compensate=1&seam=0&paper=a4',
+      { circumference: 600, gores: 8, height: 95 },
+    ],
+  ] as const)('%s still reads as it was written', (slug, query, dims) => {
+    const state = stateFromSearch(slug, new URLSearchParams(query));
+    expect(toSearch(state)).toBe(query);
+    const { input, errors } = toBuildInput(state);
+    expect(errors).toEqual({});
+    Object.entries(dims).forEach(([key, mm]) =>
+      expect(input.dims[key]).toBeCloseTo(mm, 6),
+    );
+  });
+});
+
+describe('isReadableVersion', () => {
+  it('reads no settings, and settings in the current version', () => {
+    expect(isReadableVersion(new URLSearchParams(''))).toBe(true);
+    expect(isReadableVersion(new URLSearchParams('utm_source=x'))).toBe(true);
+    expect(isReadableVersion(new URLSearchParams('v=1&unit=cm'))).toBe(true);
+  });
+
+  it('refuses a version it doesn’t know', () => {
+    expect(isReadableVersion(new URLSearchParams('v=2&unit=cm'))).toBe(false);
+  });
 });

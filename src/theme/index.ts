@@ -65,8 +65,9 @@ const tokens: SystemTokens = {
       },
     },
   },
-  // Light only: patterns are checked against white paper on a cutting table,
-  // usually in daylight or under workshop lamps.
+  // The site is light only: patterns are checked against white paper on a
+  // cutting table, usually in daylight or under workshop lamps. The site's
+  // layout forces light; dark is for embeds on dark hosts (`theme=dark`).
   modes: {
     light: {
       colorPalette: {
@@ -95,6 +96,33 @@ const tokens: SystemTokens = {
         base: '0 1px 2px rgba(18, 18, 18, 0.12)',
         card: '0 6px 18px rgba(18, 18, 18, 0.14)',
         modal: '0 12px 32px rgba(18, 18, 18, 0.22)',
+      },
+    },
+    // The same roles on a dark ground. Ink turns light; the ultramarine
+    // lifts so it still reads as an accent on the ground and keeps white
+    // text legible on its fields.
+    dark: {
+      colorPalette: {
+        error: { base: '#ff7a8f', text: '#121212', emphasis: '#3a1018' },
+        formBackground: {
+          base: '#1f1f25',
+          text: '#f1f1ea',
+          emphasis: '#3d3d47',
+        },
+        background: { base: '#141418', text: '#f1f1ea', emphasis: '#1f1f25' },
+        primary: { base: '#4450e8', text: '#ffffff', emphasis: '#eef0ff' },
+        secondary: { base: '#ff4f8b', text: '#121212', emphasis: '#ff8fb4' },
+        tertiary: { base: '#ffd23f', text: '#121212', emphasis: '#ffe07a' },
+        quaternary: { base: '#f1f1ea', text: '#121212', emphasis: '#a9a9b4' },
+      },
+      gradient: {
+        menu: 'linear-gradient(180deg, #4450e8 0%, #4450e8 100%)',
+        hero: 'linear-gradient(90deg, #4450e8 0%, #4450e8 100%)',
+      },
+      boxShadow: {
+        base: '0 1px 2px rgba(0, 0, 0, 0.5)',
+        card: '0 6px 18px rgba(0, 0, 0, 0.55)',
+        modal: '0 12px 32px rgba(0, 0, 0, 0.65)',
       },
     },
   },

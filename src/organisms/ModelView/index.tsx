@@ -1,6 +1,12 @@
 'use client';
 
-import { useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { useTheme } from 'styled-components';
 import type { ModelSpec } from '~/utils/pattern';
 import { Viewport } from './components/Viewport';
@@ -14,6 +20,11 @@ export interface ModelViewProps {
   label: string;
   /** Called once when the browser can't draw WebGL. */
   onUnavailable: () => void;
+  /**
+   * For a view inside someone else's page: a finger drag scrolls the page
+   * until a tap wakes the model, and it sleeps again once focus leaves.
+   */
+  tapToTurn?: boolean;
 }
 
 /** The finished form, cel-shaded; drag or use the arrow keys to turn it. */
@@ -22,7 +33,9 @@ export const ModelView = ({
   highlight,
   label,
   onUnavailable,
+  tapToTurn = false,
 }: ModelViewProps) => {
+  const [awake, setAwake] = useState(!tapToTurn);
   const theme = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -51,6 +64,11 @@ export const ModelView = ({
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!awake && event.pointerType === 'touch') {
+      // This tap only wakes the model; turning starts with the next drag.
+      setAwake(true);
+      return;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, y: event.clientY };
   };
@@ -75,6 +93,8 @@ export const ModelView = ({
       role="img"
       aria-roledescription="3D model"
       aria-label={`${label}. Use the arrow keys to turn it, Home to reset.`}
+      $turnByTouch={awake}
+      onBlur={tapToTurn ? () => setAwake(false) : undefined}
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

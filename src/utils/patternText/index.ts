@@ -1,7 +1,15 @@
+import { toBuildInput, type GeneratorState } from '~/utils/generatorState';
 import type { Layout, Paper } from '~/utils/layout';
-import type { Material } from '~/utils/materials';
+import { getMaterial, type Material } from '~/utils/materials';
 import type { Fact } from '~/utils/pattern';
-import { roundTo, formatLength, type Unit } from '~/utils/units';
+import { getShape, isShown } from '~/utils/shapes';
+import {
+  formatLength,
+  parseInput,
+  roundTo,
+  toUnit,
+  type Unit,
+} from '~/utils/units';
 
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
@@ -21,6 +29,41 @@ export const materialLabel = (material: Material, thicknessMm: number) =>
   thicknessMm > 0
     ? `${material.short} ${roundTo(thicknessMm, 1)} mm`
     : material.short;
+
+const SUMMARY_MAX = 200;
+
+/**
+ * One line naming a pattern for people who can't see it: "Cone · 22 × 15 cm
+ * · EVA 6 mm". The shown lengths in the maker's unit, then the material.
+ * Embed hosts use it for titles, alt text and offline fallbacks.
+ */
+export const patternSummary = (
+  state: GeneratorState,
+  name = getShape(state.slug).name,
+) => {
+  const { input } = toBuildInput(state);
+  const sizes = getShape(state.slug)
+    .fields.filter(
+      field => field.kind === 'length' && isShown(field, state.options),
+    )
+    .map(field => input.dims[field.key])
+    .filter(Number.isFinite)
+    .map(mm =>
+      String(roundTo(toUnit(mm, state.unit), state.unit === 'cm' ? 1 : 2)),
+    );
+  const material = materialLabel(
+    getMaterial(state.material),
+    parseInput(state.thickness) ?? 0,
+  );
+  const line = [
+    name,
+    ...(sizes.length > 0 ? [`${sizes.join(' × ')} ${state.unit}`] : []),
+    material,
+  ].join(' · ');
+  return line.length <= SUMMARY_MAX
+    ? line
+    : `${line.slice(0, SUMMARY_MAX - 1)}…`;
+};
 
 export const formatFact = (fact: Fact, unit: Unit) => {
   if (fact.degrees !== undefined) return `${fact.degrees.toFixed(1)}°`;

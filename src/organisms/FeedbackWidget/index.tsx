@@ -16,8 +16,8 @@ import {
   MIN_MESSAGE_LENGTH,
   type FeedbackKind,
 } from '~/utils/feedback';
-import { CloseButton } from './components/CloseButton';
-import { Dialog } from './components/Dialog';
+import { CloseButton } from '~/atoms/CloseButton';
+import { Dialog } from '~/atoms/Dialog';
 import { ErrorBanner } from './components/ErrorBanner';
 import { Honeypot } from './components/Honeypot';
 import { KindGroup } from './components/KindGroup';

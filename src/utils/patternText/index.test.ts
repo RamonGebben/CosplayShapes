@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { generatorReducer, initialState } from '~/utils/generatorState';
 import { PAPERS, layoutPattern } from '~/utils/layout';
 import { getMaterial } from '~/utils/materials';
 import { buildPattern } from '~/utils/pattern';
@@ -8,6 +9,7 @@ import {
   formatFact,
   labelPlacement,
   materialLabel,
+  patternSummary,
 } from '.';
 
 describe('exportSummary', () => {
@@ -80,5 +82,32 @@ describe('besideSpot', () => {
       x: 5,
       anchor: 'middle',
     });
+  });
+});
+
+describe('patternSummary', () => {
+  it('names the shape, its sizes in the maker’s unit and the material', () => {
+    expect(patternSummary(initialState('cone'))).toBe(
+      'Cone · 22 × 15 cm · EVA 6 mm',
+    );
+  });
+
+  it('follows the unit', () => {
+    expect(patternSummary(initialState('cylinder', { unit: 'in' }))).toBe(
+      'Cylinder · 11.02 × 2.36 in · EVA 6 mm',
+    );
+  });
+
+  it('leaves out a size that doesn’t read', () => {
+    const state = generatorReducer(initialState('cone'), {
+      type: 'dim',
+      key: 'height',
+      value: 'abc',
+    });
+    expect(patternSummary(state)).toBe('Cone · 22 cm · EVA 6 mm');
+  });
+
+  it('takes a page’s own name', () => {
+    expect(patternSummary(initialState('cone'), 'Horn')).toMatch(/^Horn · /);
   });
 });

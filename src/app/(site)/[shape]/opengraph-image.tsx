@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { SHAPES, getShape, isShapeSlug } from '~/utils/shapes';
-import { OG_SIZE, renderOgCard } from '../_og/card';
+import { OG_SIZE, renderOgCard } from '../../_og/card';
 
 export const alt = 'A CosplayShapes pattern template for a basic shape';
 export const size = OG_SIZE;

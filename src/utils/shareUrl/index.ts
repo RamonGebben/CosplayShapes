@@ -29,6 +29,13 @@ export type Search = Pick<URLSearchParams, 'get'>;
 /** Whether a query carries settings the site wrote, not just tracking tags. */
 export const hasSettings = (search: Search) => search.get('v') !== null;
 
+/**
+ * Whether this build can read a query's settings: none at all, or ones
+ * written in a share version it knows. A newer version is never guessed at.
+ */
+export const isReadableVersion = (search: Search) =>
+  !hasSettings(search) || search.get('v') === SHARE_VERSION;
+
 /** The settings written as typed, and the ones written as a 0/1 flag. */
 const TEXT_KEYS = ['thickness', 'seamAmount'] as const;
 const FLAG_KEYS = ['compensate', 'seam'] as const;
