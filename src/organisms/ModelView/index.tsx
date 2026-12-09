@@ -64,11 +64,8 @@ export const ModelView = ({
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!awake && event.pointerType === 'touch') {
-      // This tap only wakes the model; turning starts with the next drag.
-      setAwake(true);
-      return;
-    }
+    // Asleep, a finger belongs to the page: it may be a scroll.
+    if (!awake && event.pointerType === 'touch') return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, y: event.clientY };
   };
@@ -94,6 +91,16 @@ export const ModelView = ({
       aria-roledescription="3D model"
       aria-label={`${label}. Use the arrow keys to turn it, Home to reset.`}
       $turnByTouch={awake}
+      // Only a finished tap wakes the model, never a scroll that passed over
+      // it; focus goes with it, so leaving puts it back to sleep.
+      onClick={
+        tapToTurn && !awake
+          ? event => {
+              setAwake(true);
+              event.currentTarget.focus();
+            }
+          : undefined
+      }
       onBlur={tapToTurn ? () => setAwake(false) : undefined}
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}

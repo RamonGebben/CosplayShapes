@@ -98,8 +98,7 @@ export const Embed = ({ slug, search }: EmbedProps) => {
   const [making, setMaking] = useState(false);
   const [pdfFailed, setPdfFailed] = useState(false);
   const hostname = useHostname();
-  const modelRef = useRef<HTMLDivElement>(null);
-  const modelInView = useInView(modelRef);
+  const [modelRef, modelInView] = useInView();
   const onUnavailable = useCallback(() => setWebgl(false), []);
   useResizeReport();
 

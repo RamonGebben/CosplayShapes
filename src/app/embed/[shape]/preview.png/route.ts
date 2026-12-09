@@ -10,8 +10,17 @@ import { readSearch } from '~/utils/shareUrl';
  * copy never goes stale. Readable cross-origin, so a host's service worker
  * can keep one for offline use.
  */
-const HEADERS = {
+const BUILT = {
   'Cache-Control': 'public, max-age=31536000, immutable',
+  'Access-Control-Allow-Origin': '*',
+};
+
+/**
+ * A still that couldn't be drawn (a version this build doesn't know yet, or
+ * settings that don't build) is kept briefly, so a newer deploy can replace it.
+ */
+const UNBUILT = {
+  'Cache-Control': 'public, max-age=300',
   'Access-Control-Allow-Origin': '*',
 };
 
@@ -33,6 +42,6 @@ export const GET = async (
     slug: shape,
     summary: built ? patternSummary(state) : getShape(shape).name,
     layout: built && layoutPattern(built.pieces, PAPERS[state.paper]),
-    headers: HEADERS,
+    headers: built ? BUILT : UNBUILT,
   });
 };

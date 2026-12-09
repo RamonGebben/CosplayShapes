@@ -17,7 +17,7 @@ export const Frame = styled.div<{ $editing: boolean }>`
   ${({ $editing }) =>
     $editing &&
     css`
-      @container embed (min-width: ${COMPACT}) {
+      @container embed (width > ${COMPACT}) {
         grid-template:
           'settings stage' minmax(0, 1fr)
           'bar bar' auto / minmax(260px, 34%) minmax(0, 1fr);

@@ -168,6 +168,25 @@ test.describe('an embedded pattern', () => {
     expect(await heardOf(page, 'ready')).toHaveLength(0);
   });
 
+  test('shows the model once the host replaces unreadable settings', async ({
+    page,
+    baseURL,
+  }) => {
+    const embed = await openInHost(
+      page,
+      `/embed/cone?${CONE.replace('v=1', 'v=9')}`,
+      baseURL,
+    );
+    await expect(
+      embed.getByText('This pattern’s settings couldn’t be read.'),
+    ).toBeVisible();
+
+    await tell(page, { type: 'set-state', search: CONE });
+    await expect(
+      embed.getByRole('img', { name: /Cone, finished/ }).locator('canvas'),
+    ).toBeAttached();
+  });
+
   test('tells the host about a shape that doesn’t exist', async ({
     page,
     baseURL,
