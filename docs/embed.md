@@ -10,6 +10,10 @@ The code lives in `src/app/embed`, `src/templates/Embed`,
 (the snippet). Changes to the params or messages are API changes: add, don't
 repurpose.
 
+Creators read the plain-language version at
+[cosplayshapes.com/embed-a-pattern](https://cosplayshapes.com/embed-a-pattern)
+(copy in `content/embed.md`); this document is the developer reference.
+
 ## The snippet
 
 The generator's export menu has **Embed**: pick what readers can do, the
@@ -147,5 +151,4 @@ keeps frozen `v=1` links that must keep building the same pattern.
   discovery tag.
 - `/embed/v1.js`, the optional auto-height script, with an SRI hash in the
   snippet.
-- A public "Embed a pattern" page on the site; this document is its draft.
 - Zoom in the model view (it turns; it doesn't zoom yet).

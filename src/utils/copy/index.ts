@@ -16,7 +16,13 @@ import { isShapeSlug, type ShapeSlug } from '~/utils/shapes';
 const FILES: Record<string, string> = Object.fromEntries(
   Object.entries(
     import.meta.glob<{ default: string }>(
-      ['./home.md', './materials/*.md', './patterns/*.md', './shapes/*.md'],
+      [
+        './home.md',
+        './embed.md',
+        './materials/*.md',
+        './patterns/*.md',
+        './shapes/*.md',
+      ],
       { base: '../../../content', query: '?raw', eager: true },
     ),
   ).map(([path, module]) => [path.replace(/^\.\//, ''), module.default]),
@@ -300,6 +306,9 @@ export const materialSlugs = () => slugsIn('materials');
 /** A material page's copy: `content/materials/<slug>.md`. */
 export const materialCopy = (slug: string) =>
   load(`materials/${slug}.md`, readMaterialMeta);
+
+/** The embedding guide's copy: `content/embed.md`. */
+export const embedCopy = () => load('embed.md', readMeta);
 
 /** A shape page's copy: `content/shapes/<slug>.md`. */
 export const shapeCopy = (slug: ShapeSlug) =>

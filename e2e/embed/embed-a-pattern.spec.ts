@@ -270,3 +270,24 @@ test('copies an embed snippet for the pattern from the generator', async ({
     'title="Cone · 22 × 15 cm · EVA 6 mm (CosplayShapes)"',
   );
 });
+
+test('the embedding guide shows a live embed to try', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['local-network-access']);
+  await page.goto('/embed-a-pattern');
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Embed a pattern in your tutorial',
+    }),
+  ).toBeVisible();
+  const demo = page.frameLocator(
+    'iframe[title="An embedded cone pattern you can resize"]',
+  );
+  await expect(demo.getByLabel(/^Height/)).toHaveValue('15.0');
+  await expect(
+    demo.getByRole('link', { name: /Open full pattern/ }),
+  ).toBeVisible();
+});

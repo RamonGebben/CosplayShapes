@@ -5,6 +5,9 @@ generator's own labels and hints. Edit these files freely: the site rebuilds
 from them, and a test checks the format before anything ships.
 
 - `home.md`: the homepage, below the shapes.
+- `embed.md`: the guide to embedding a pattern on another site
+  (cosplayshapes.com/embed-a-pattern). It has a live embed above the copy.
+  Keep it true to the Embed dialog and to `docs/embed.md`.
 - `shapes/<shape>.md`: one per shape page, named after its address
   (`shapes/truncated-cone.md` is cosplayshapes.com/truncated-cone).
 - `patterns/<build>.md`: one per thing makers build, such as a bracer. The

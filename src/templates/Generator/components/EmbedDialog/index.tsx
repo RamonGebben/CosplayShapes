@@ -3,9 +3,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ActionButton } from '~/atoms/ActionButton';
 import { CloseButton } from '~/atoms/CloseButton';
+import { EmbedFrame } from '~/atoms/EmbedFrame';
 import { Grid } from '~/atoms/Grid';
 import { Row } from '~/atoms/Row';
 import { Stack } from '~/atoms/Stack';
+import { TextLink } from '~/atoms/TextLink';
 import { Caption, Heading, Label, Small } from '~/atoms/Typography';
 import { SegmentedControl } from '~/molecules/SegmentedControl';
 import type { EmbedMode, EmbedTheme } from '~/utils/embedProtocol';
@@ -16,9 +18,9 @@ import {
   embedUrl,
   type EmbedSize,
 } from '~/utils/embedSnippet';
+import { EMBED_GUIDE_PATH } from '~/utils/seo';
 import type { ShapeSlug } from '~/utils/shapes';
 import { Code } from './components/Code';
-import { Preview } from './components/Preview';
 import { Sheet } from './components/Sheet';
 
 export interface EmbedDialogProps {
@@ -121,7 +123,10 @@ export const EmbedDialog = ({
       <Stack $padding="base" $gap="base">
         <Small $measure={64}>
           Put this pattern in a blog post or tutorial. Readers see the 3D shape
-          and the flat pattern, with a link back to the full generator.
+          and the flat pattern, with a link back to the full generator.{' '}
+          <TextLink href={EMBED_GUIDE_PATH} target="_blank">
+            How embedding works ↗
+          </TextLink>
         </Small>
         <Grid $columns={{ base: 1, mobile: 2 }} $gap="base">
           <Stack $gap="xs">
@@ -171,7 +176,7 @@ export const EmbedDialog = ({
           />
         </Stack>
         {open && (
-          <Preview
+          <EmbedFrame
             title="Preview of the embed"
             // This host, so a local or preview build shows its own embed.
             src={embedUrl({ slug, search, mode, theme, origin: '' })}

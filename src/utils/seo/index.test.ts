@@ -3,8 +3,9 @@ import { SHAPES } from '~/utils/shapes';
 import { sitemapPaths } from '.';
 
 describe('sitemapPaths', () => {
-  it('lists the home page and every shape', () => {
-    expect(sitemapPaths()).toHaveLength(SHAPES.length + 1);
+  it('lists the home page, every shape and the embedding guide', () => {
+    expect(sitemapPaths()).toHaveLength(SHAPES.length + 2);
+    expect(sitemapPaths()).toContain('/embed-a-pattern');
     expect(sitemapPaths()).toContain('/cone');
   });
 });

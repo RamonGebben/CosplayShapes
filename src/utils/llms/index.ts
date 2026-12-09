@@ -3,6 +3,7 @@
  * built from the same copy as the pages, so the two never drift apart.
  */
 import {
+  embedCopy,
   homeCopy,
   materialCopy,
   materialSlugs,
@@ -11,7 +12,13 @@ import {
   shapeCopy,
   type CopyMeta,
 } from '~/utils/copy';
-import { SITE, materialPath, patternPath, shapePath } from '~/utils/seo';
+import {
+  EMBED_GUIDE_PATH,
+  SITE,
+  materialPath,
+  patternPath,
+  shapePath,
+} from '~/utils/seo';
 import { TIERS } from '~/utils/shapes';
 
 const entry = (meta: CopyMeta, path: string) =>
@@ -59,6 +66,7 @@ export const llmsText = () => {
         entry(materialCopy(slug).meta, materialPath(slug)),
       ),
     ),
+    ...listing('Embedding', [entry(embedCopy().meta, EMBED_GUIDE_PATH)]),
     ...(questions.length > 0 ? ['## Questions', '', ...questions] : []),
   ]
     .join('\n')

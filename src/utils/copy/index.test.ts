@@ -6,6 +6,7 @@ import { buildPattern } from '~/utils/pattern';
 import { toBuildInput } from '~/utils/generatorState';
 import { stateFromSearch } from '~/utils/shareUrl';
 import {
+  embedCopy,
   homeCopy,
   materialCopy,
   materialSlugs,
@@ -18,6 +19,7 @@ import {
 
 const pages = [
   { name: 'home', copy: homeCopy() },
+  { name: 'embed', copy: embedCopy() },
   ...SHAPES.map(shape => ({ name: shape.slug, copy: shapeCopy(shape.slug) })),
   ...patternSlugs().map(slug => ({
     name: `patterns/${slug}`,
