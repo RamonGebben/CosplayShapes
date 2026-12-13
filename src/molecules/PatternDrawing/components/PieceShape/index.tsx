@@ -1,17 +1,15 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useTheme } from 'styled-components';
 import { bounds, type Piece } from '~/utils/pattern';
 import { bubblePath, type EdgeMark } from '~/utils/assembly';
-import { spotFinder } from '~/utils/labelSpot';
-import { GLYPH_EM, besideSpot, labelPlacement } from '~/utils/patternText';
 import {
-  cutPath,
-  outlinePath,
-  pieceLabel,
-  round,
-  toPath,
-} from '~/utils/svgExport';
+  besideSpot,
+  labelPlacement,
+  screenLabelSpot,
+} from '~/utils/patternText';
+import { pieceLabel, piecePath, round, toPath } from '~/utils/svgExport';
 
 export interface PieceShapeProps {
   piece: Piece;
@@ -44,25 +42,6 @@ const LIT_LINE_PX = 3;
 /** A join mark's circle, as a share of its number's size. */
 export const MARK_RADIUS = 0.75;
 
-/**
- * Where a label sits clear of a piece's edges and holes, as its title's
- * baseline. The piece's own label point can land on a ring's edge once the
- * layout turns it.
- */
-const clearSpot = (
-  piece: Piece,
-  label: { title: string; detail: string },
-  size: number,
-) => {
-  const longest = Math.max(label.title.length, label.detail.length);
-  const spot = spotFinder(
-    piece.outline,
-    (piece.holes ?? []).map(hole => hole.outline),
-  )({ width: longest * size * GLYPH_EM, height: size * 2.6 });
-  // The box is two lines deep; the title's baseline sits in its upper half.
-  return spot && ([spot[0], spot[1] - size * 0.4] as const);
-};
-
 /** One piece: its paper, or its cut line, guides, notches, lit edges and label. */
 export const PieceShape = ({
   piece,
@@ -86,11 +65,24 @@ export const PieceShape = ({
     strokeWidth: line,
     fill: 'none',
   };
+  const label = pieceLabel(piece, materialLabel);
+  const longest = Math.max(label.title.length, label.detail.length);
+  // A box says where a label fits on a solid piece. A piece with a hole needs
+  // a search of its shape, the costly part of a render: only a new piece or
+  // zoom moves it, not a highlight or a status change.
+  const holed = piece.holes.length > 0;
+  const inside = useMemo(
+    () =>
+      layer === 'lines' && labelSize !== undefined && holed
+        ? screenLabelSpot(piece, longest, labelSize)
+        : undefined,
+    [layer, piece, longest, labelSize, holed],
+  );
   if (layer === 'paper')
     return (
       <path
         transform={translate}
-        d={cutPath(piece)}
+        d={piecePath(piece, 'cutLine')}
         fillRule="evenodd"
         style={{ fill: theme.color('background', 'emphasis') }}
       />
@@ -98,45 +90,31 @@ export const PieceShape = ({
   const lit = highlight
     ? piece.edges.filter(edge => edge.keys.includes(highlight))
     : [];
-  const label = pieceLabel(piece, materialLabel);
   const box = bounds(piece.outline);
-  const boxPlacement =
+  const placement =
     labelSize === undefined
       ? undefined
-      : labelPlacement(
-          box,
-          Math.max(label.title.length, label.detail.length),
-          labelSize,
-        );
-  // A piece with a hole fits its label across only where the ring is wide
-  // enough; otherwise the label goes beside it like a slim piece's.
-  const cleared =
-    boxPlacement === 'across' && labelSize !== undefined && piece.holes
-      ? clearSpot(piece, label, labelSize)
-      : undefined;
-  const placement =
-    boxPlacement === 'across' && piece.holes && !cleared
-      ? 'beside'
-      : boxPlacement;
+      : holed
+        ? (inside?.placement ?? 'beside')
+        : labelPlacement(box, longest, labelSize);
   const beside =
     placement === 'beside' && labelSize !== undefined
-      ? besideSpot(
-          box,
-          Math.max(label.title.length, label.detail.length),
-          labelSize,
-          others,
-        )
+      ? besideSpot(box, longest, labelSize, others)
       : undefined;
-  const [lx, ly] = beside ? [beside.x, beside.y] : (cleared ?? piece.label);
+  const [lx, ly] = beside
+    ? [beside.x, beside.y]
+    : inside
+      ? [inside.x, inside.y]
+      : piece.label;
   return (
     <g transform={translate}>
       <path
-        d={cutPath(piece)}
+        d={piecePath(piece, 'cutLine')}
         style={{ ...stroke, strokeWidth: CUT_LINE_PX, stroke: ink }}
       />
       {piece.stitch && (
         <path
-          d={outlinePath(piece)}
+          d={piecePath(piece, 'outline')}
           strokeDasharray="5 4"
           style={{ ...stroke, stroke: guide }}
         />

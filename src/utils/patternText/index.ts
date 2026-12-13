@@ -2,7 +2,8 @@ import { SUMMARY_MAX } from '~/utils/embedProtocol';
 import { toBuildInput, type GeneratorState } from '~/utils/generatorState';
 import type { Layout, Paper } from '~/utils/layout';
 import { getMaterial, type Material } from '~/utils/materials';
-import type { Fact } from '~/utils/pattern';
+import { spotFinder } from '~/utils/labelSpot';
+import type { Fact, Piece } from '~/utils/pattern';
 import { getShape, isShown } from '~/utils/shapes';
 import {
   formatLength,
@@ -73,23 +74,53 @@ export const formatFact = (fact: Fact, unit: Unit) => {
 export type LabelPlacement = 'across' | 'along' | 'beside';
 
 /** Bold label glyphs average about 0.56 of the font size across. */
-export const GLYPH_EM = 0.56;
+const GLYPH_EM = 0.56;
+
+/** The box a two-line label fills on screen, at this font size. */
+export const labelBox = (longestLine: number, fontSize: number) => ({
+  width: longestLine * fontSize * GLYPH_EM,
+  height: fontSize * 2.6,
+});
 
 /**
- * Where a piece's two-line label goes: across the piece when it fits, turned
- * along a tall narrow piece's length when that fits, otherwise beside it.
- * The name and cut count are never dropped.
+ * Where a piece's two-line label goes, judged from its box: across the piece
+ * when it fits, turned along a tall narrow piece's length when that fits,
+ * otherwise beside it. The name and cut count are never dropped.
  */
 export const labelPlacement = (
   piece: { width: number; height: number },
   longestLine: number,
   fontSize: number,
 ): LabelPlacement => {
-  const length = longestLine * fontSize * GLYPH_EM;
-  const depth = fontSize * 2.6;
+  const { width: length, height: depth } = labelBox(longestLine, fontSize);
   if (length < piece.width * 0.9 && depth < piece.height * 0.9) return 'across';
   if (length < piece.height * 0.9 && depth < piece.width * 0.9) return 'along';
   return 'beside';
+};
+
+/**
+ * Where a piece's two-line label sits wholly on the piece, clear of its
+ * edges and holes: across it when there is room, else turned along it. The
+ * point is the title's baseline; undefined means it goes beside the piece.
+ * For pieces with holes, whose box says nothing about where the label fits.
+ */
+export const screenLabelSpot = (
+  piece: Piece,
+  longestLine: number,
+  fontSize: number,
+): { x: number; y: number; placement: 'across' | 'along' } | undefined => {
+  const find = spotFinder(
+    piece.outline,
+    piece.holes.map(hole => hole.outline),
+  );
+  const { width, height } = labelBox(longestLine, fontSize);
+  // The box is two lines deep; the title's baseline sits in its first half.
+  const lean = height / 2 - fontSize * 0.9;
+  const across = find({ width, height });
+  if (across) return { x: across[0], y: across[1] - lean, placement: 'across' };
+  const along = find({ width: height, height: width });
+  if (along) return { x: along[0] - lean, y: along[1], placement: 'along' };
+  return undefined;
 };
 
 interface Box {
@@ -122,8 +153,7 @@ export const besideSpot = (
   fontSize: number,
   others: Array<Box>,
 ): BesideSpot => {
-  const width = longestLine * fontSize * GLYPH_EM;
-  const depth = fontSize * 2.6;
+  const { width, height: depth } = labelBox(longestLine, fontSize);
   // The baseline sits a little under the top of the two lines.
   const ascent = fontSize * 0.9;
   const right = piece.minX + piece.width;

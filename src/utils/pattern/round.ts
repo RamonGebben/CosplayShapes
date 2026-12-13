@@ -3,6 +3,7 @@ import {
   arc,
   arcSamples,
   bounds,
+  circle,
   degrees,
   letter,
   makePiece,
@@ -59,10 +60,7 @@ export const caps = (
   const list = merged ? [{ ...radii[0], name: 'End cap' }] : radii;
   return list.map(({ radius, key, name, join }, index) => {
     const capRadius = insideCap ? radius : radius + input.thicknessMm / 2;
-    const outline = arc(capRadius, 0, TAU, arcSamples(capRadius, TAU)).slice(
-      0,
-      -1,
-    );
+    const outline = circle(capRadius);
     return makePiece({
       id: letter(firstIndex + index),
       name,
@@ -199,7 +197,7 @@ export const cylinder = (input: BuildInput): BuildResult => {
  * The flat piece of a cone wall: an annular sector between two radii, centred
  * so its arcs bow upwards. An inner radius of 0 makes the full cone's sector.
  */
-const sector = (outer: number, inner: number, sweep: number) => {
+export const sector = (outer: number, inner: number, sweep: number) => {
   const outerArc = arc(outer, -sweep / 2, sweep / 2, arcSamples(outer, sweep));
   const innerArc =
     inner > 0
@@ -499,21 +497,28 @@ const goredPattern = (
 const segmentJoins = (segments: Array<ProfileSegment>) =>
   segments.slice(0, -1).map(segment => segment.at(1));
 
-export const QUARTER = Math.PI / 2;
+const QUARTER = Math.PI / 2;
 
 /**
- * A dome's profile from the top down to its rim at y = 0, and the angle its
- * surface leaves the rim at (π/2 is straight down).
+ * A dome's profile from the top down to its rim at y = 0, the angle its
+ * surface leaves the rim at (π/2 is straight down), and how high the dome is
+ * above its rim at a given distance from the axis.
  */
 export const domeProfile = (
   baseRadius: number,
   height: number,
   stretch: boolean,
-): { segments: Array<ProfileSegment>; rimAngle: number } => {
+): {
+  segments: Array<ProfileSegment>;
+  rimAngle: number;
+  heightAt: (radius: number) => number;
+} => {
   if (stretch)
     return {
       segments: [elliptical([0, 0], baseRadius, height, 0, QUARTER)],
       rimAngle: QUARTER,
+      heightAt: radius =>
+        height * Math.sqrt(Math.max(0, 1 - (radius / baseRadius) ** 2)),
     };
   // A slice off the top of a ball, as low or tall as the height makes it.
   const sphereRadius = (baseRadius ** 2 + height ** 2) / (2 * height);
@@ -527,7 +532,11 @@ export const domeProfile = (
           circular(centre, sphereRadius, QUARTER, polar),
         ]
       : [circular(centre, sphereRadius, 0, polar)];
-  return { segments, rimAngle: polar };
+  return {
+    segments,
+    rimAngle: polar,
+    heightAt: radius => centre[1] + Math.sqrt(sphereRadius ** 2 - radius ** 2),
+  };
 };
 
 const sliceDome = (input: BuildInput): BuildResult => {

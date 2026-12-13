@@ -102,7 +102,7 @@ describe('hat dome', () => {
     const pattern = build('hat-dome', input({ ringParts: 4 }));
     const part = piece(pattern, 'Ring part');
     expect(part.cut).toBe(4);
-    expect(part.holes).toBeUndefined();
+    expect(part.holes).toHaveLength(0);
     const sides = part.edges.filter(item => item.keys.includes('ringParts'));
     expect(sides).toHaveLength(2);
     expect(sides[0].join).toBe(sides[1].join);
@@ -173,7 +173,7 @@ describe('hat dome', () => {
       'hat-dome',
       input({}, { material: getMaterial('fabric'), seamMm: 10 }),
     );
-    const [hole] = piece(pattern, 'Base ring').holes ?? [];
+    const [hole] = piece(pattern, 'Base ring').holes;
     expect(bounds(hole.cutLine).width).toBeCloseTo(
       bounds(hole.outline).width - 20,
       0,
@@ -183,7 +183,7 @@ describe('hat dome', () => {
   it('sets the ring label and join marks on the ring, not in the opening', () => {
     const pattern = build('hat-dome', input({}, { options: { band: true } }));
     const ring = piece(pattern, 'Base ring');
-    const [hole] = ring.holes ?? [];
+    const [hole] = ring.holes;
     expect(inside(ring.label, hole.outline)).toBe(false);
     expect(inside(ring.label, ring.outline)).toBe(true);
     edgeMarks(ring).forEach(mark =>

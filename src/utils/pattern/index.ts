@@ -27,7 +27,7 @@ export type {
   Point,
   Polyline,
 } from './types';
-export { bounds, pieceSize } from './geometry';
+export { bounds, mapPiece, pieceSize } from './geometry';
 
 const BUILDERS: Record<ShapeSlug, (input: BuildInput) => BuildResult> = {
   cylinder,
@@ -90,10 +90,14 @@ const validate = (slug: ShapeSlug, input: BuildInput) => {
           };
         return undefined;
       }
-      if (field.canBeZero && value < 0)
-        return { field: field.key, message: 'Enter a length of 0 or more.' };
-      if (!field.canBeZero && value <= 0)
-        return { field: field.key, message: 'Enter a length greater than 0.' };
+      if (field.min === undefined ? value <= 0 : value < field.min)
+        return {
+          field: field.key,
+          message:
+            field.min === undefined
+              ? 'Enter a length greater than 0.'
+              : `Enter a length of ${field.min} or more.`,
+        };
       if (value > MAX_LENGTH_MM)
         return {
           field: field.key,

@@ -118,7 +118,7 @@ export const inside = ([x, y]: Point, polygon: Polyline) =>
 /** Whether a point lies on a piece: inside its outline and out of its holes. */
 const onPiece = (point: Point, piece: Piece) =>
   inside(point, piece.outline) &&
-  !(piece.holes ?? []).some(hole => inside(point, hole.outline));
+  !piece.holes.some(hole => inside(point, hole.outline));
 
 /**
  * The marks for every joining edge of a piece, set `inset` mm inside the

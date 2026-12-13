@@ -41,7 +41,7 @@ export interface Piece {
   /** Where the knife goes: the outline plus tabs and seam allowance. */
   cutLine: Polyline;
   /** Openings inside the outline; drawn with the outline, filled even-odd. */
-  holes?: Array<Hole>;
+  holes: Array<Hole>;
   /** True when a seam allowance puts the stitch line inside the cut line. */
   stitch: boolean;
   edges: Array<PatternEdge>;

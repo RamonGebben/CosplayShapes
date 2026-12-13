@@ -37,7 +37,7 @@ import {
 import { bounds, pieceSize, type Piece, type Polyline } from '~/utils/pattern';
 import type { LabelPlacement } from '~/utils/patternText';
 import { TAIL, bubblePath, edgeMarks } from '~/utils/assembly';
-import { cutPath, outlinePath, pieceLabel, toPath } from '~/utils/svgExport';
+import { pieceLabel, piecePath, toPath } from '~/utils/svgExport';
 
 /** PDF points per millimetre: the whole reason the print comes out true. */
 const PT = 72 / 25.4;
@@ -427,6 +427,7 @@ export const labelPlan = (
   materialLabel: string,
 ): Array<PiecePlan> => {
   const area = printable(layout);
+  const inset = shrink(area, 1);
   return layout.placed.map(placed => {
     const width = labelWidth(fonts, placed.piece, materialLabel);
     const parts = layout.tiles
@@ -438,7 +439,7 @@ export const labelPlan = (
           placed.x + dx,
           placed.y + dy,
         );
-        const holes = (placed.piece.holes ?? []).map(hole =>
+        const holes = placed.piece.holes.map(hole =>
           moved(hole.cutLine, placed.x + dx, placed.y + dy),
         );
         return { tile, outline, holes };
@@ -449,9 +450,9 @@ export const labelPlan = (
       .map(({ tile, outline, holes }) => ({
         tile,
         find: spotFinder(
-          clipToRect(outline, shrink(area, 1)),
+          clipToRect(outline, inset),
           holes
-            .map(hole => clipToRect(hole, shrink(area, 1)))
+            .map(hole => clipToRect(hole, inset))
             .filter(hole => hole.length >= 3),
         ),
       }));
@@ -855,12 +856,14 @@ const tilePage = (
   here.forEach(({ piece, x, y }) => {
     const ox = x + dx;
     const oy = y + dy;
-    strokePath(page, cutPath(piece, ox, oy), { width: CUT_LINE_MM });
+    strokePath(page, piecePath(piece, 'cutLine', ox, oy), {
+      width: CUT_LINE_MM,
+    });
     piece.notches.forEach(mark =>
       strokePath(page, toPath(mark, false, ox, oy), { width: NOTCH_LINE_MM }),
     );
     if (piece.stitch)
-      strokePath(page, outlinePath(piece, ox, oy), {
+      strokePath(page, piecePath(piece, 'outline', ox, oy), {
         color: GUIDE,
         dash: [2, 1.5],
       });

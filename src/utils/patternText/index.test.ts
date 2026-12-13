@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generatorReducer, initialState } from '~/utils/generatorState';
 import { PAPERS, layoutPattern } from '~/utils/layout';
 import { getMaterial } from '~/utils/materials';
-import { buildPattern } from '~/utils/pattern';
+import { buildPattern, type Piece, type Polyline } from '~/utils/pattern';
 import {
   besideSpot,
   exportSummary,
@@ -10,6 +10,7 @@ import {
   labelPlacement,
   materialLabel,
   patternSummary,
+  screenLabelSpot,
 } from '.';
 
 describe('exportSummary', () => {
@@ -45,6 +46,21 @@ describe('formatFact', () => {
   });
 });
 
+const rectPiece = (
+  width: number,
+  height: number,
+  holes: Array<Polyline> = [],
+) =>
+  ({
+    outline: [
+      [0, 0],
+      [width, 0],
+      [width, height],
+      [0, height],
+    ],
+    holes: holes.map(hole => ({ outline: hole, cutLine: hole })),
+  }) as unknown as Piece;
+
 describe('labelPlacement', () => {
   it('sets the label across a piece wide enough for it', () => {
     expect(labelPlacement({ width: 200, height: 100 }, 16, 5)).toBe('across');
@@ -56,6 +72,35 @@ describe('labelPlacement', () => {
 
   it('sets the label beside a piece too small either way', () => {
     expect(labelPlacement({ width: 10, height: 20 }, 16, 5)).toBe('beside');
+  });
+});
+
+describe('screenLabelSpot', () => {
+  it('sets the label across a piece wide enough for it', () => {
+    expect(screenLabelSpot(rectPiece(200, 100), 16, 5)?.placement).toBe(
+      'across',
+    );
+  });
+
+  it('turns the label along a tall narrow piece', () => {
+    expect(screenLabelSpot(rectPiece(30, 200), 16, 5)?.placement).toBe('along');
+  });
+
+  it('leaves a label that fits neither way for beside the piece', () => {
+    expect(screenLabelSpot(rectPiece(10, 20), 16, 5)).toBeUndefined();
+  });
+
+  it('keeps the label off a hole in the middle of the piece', () => {
+    const hole: Polyline = [
+      [40, 30],
+      [160, 30],
+      [160, 170],
+      [40, 170],
+    ];
+    const spot = screenLabelSpot(rectPiece(200, 200, [hole]), 16, 5);
+    expect(spot).toBeDefined();
+    const { x, y } = spot ?? { x: 100, y: 100 };
+    expect(x > 40 && x < 160 && y > 30 && y < 170).toBe(false);
   });
 });
 

@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { ShapeIcon } from '~/atoms/ShapeIcon';
 import type { Layout } from '~/utils/layout';
 import type { ShapeSlug } from '~/utils/shapes';
-import { SCORE_COLOR, cutPath, pieceGuides } from '~/utils/svgExport';
+import { SCORE_COLOR, pieceGuides, piecePath } from '~/utils/svgExport';
 import { INK, ULTRAMARINE, YELLOW, fontData } from './card';
 
 export const PREVIEW_SIZE = { width: 800, height: 500 };
@@ -20,7 +20,7 @@ const patternImage = (layout: Layout) => {
   const margin = longest * 0.03;
   const stroke = longest / 220;
   const paths = layout.placed.flatMap(({ piece, x, y }) => [
-    `<path d="${cutPath(piece, x, y)}" fill="#fff" fill-rule="evenodd" stroke="${INK}" stroke-width="${stroke}" stroke-linejoin="round"/>`,
+    `<path d="${piecePath(piece, 'cutLine', x, y)}" fill="#fff" fill-rule="evenodd" stroke="${INK}" stroke-width="${stroke}" stroke-linejoin="round"/>`,
     ...pieceGuides(piece, x, y).map(
       d =>
         `<path d="${d}" fill="none" stroke="${SCORE_COLOR}" stroke-width="${stroke * 0.8}" stroke-dasharray="${stroke * 4} ${stroke * 3}"/>`,

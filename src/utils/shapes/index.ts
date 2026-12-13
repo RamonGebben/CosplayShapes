@@ -42,8 +42,11 @@ export interface LengthField {
    * not a function, so shapes can be handed to client components.
    */
   radiusOf?: string;
-  /** A length that can be 0, such as room added to a measurement. */
-  canBeZero?: boolean;
+  /**
+   * The smallest length allowed, inclusive, such as 0 for room added to a
+   * measurement. Without it a length must be more than 0.
+   */
+  min?: number;
 }
 
 export interface CountField {
@@ -550,7 +553,7 @@ export const SHAPES: Array<Shape> = [
         example: 20,
         edge: 'head',
         hint: 'Added to your head size for padding, a wig or thick hair.',
-        canBeZero: true,
+        min: 0,
       },
       {
         kind: 'count',

@@ -215,9 +215,36 @@ interface PieceInput {
   seamMm: number;
   /** Openings inside the outline, as their finished edges. */
   holes?: Array<Polyline>;
-  /** Where the label goes, when the middle of the piece's box is a hole. */
+  /**
+   * Where the label goes, when the middle of the piece's box isn't on the
+   * piece, as with a ring. Exports that print text at one point use it.
+   */
   label?: Point;
 }
+
+/**
+ * Moves every point of a piece the same way, so a new field on Piece is
+ * placed or turned with the rest by adding it here once.
+ */
+export const mapPiece = (
+  piece: Piece,
+  move: (points: Polyline) => Polyline,
+): Piece => {
+  const [label] = move([piece.label]);
+  return {
+    ...piece,
+    outline: move(piece.outline),
+    cutLine: move(piece.cutLine),
+    holes: piece.holes.map(hole => ({
+      outline: move(hole.outline),
+      cutLine: move(hole.cutLine),
+    })),
+    edges: piece.edges.map(edge => ({ ...edge, points: move(edge.points) })),
+    folds: piece.folds.map(move),
+    notches: piece.notches.map(move),
+    label,
+  };
+};
 
 /**
  * Finishes a piece: adds tabs and seam allowance to get the cut line, then
@@ -240,39 +267,38 @@ export const makePiece = ({
 }: PieceInput): Piece => {
   const tabbed = tabs.length > 0 ? withTabs(outline, tabs, tabDepth) : outline;
   const cutLine = offsetPolygon(tabbed, seamMm);
-  const tabFolds = edgeSegments(outline, tabs);
   const { minX, minY } = bounds(cutLine);
-  const move = (points: Polyline) => shift(points, -minX, -minY);
   const inner = bounds(outline);
-  return {
-    id,
-    name,
-    cut,
-    ...(flipped ? { flipped } : {}),
-    outline: move(outline),
-    cutLine: move(cutLine),
-    // Card tabs fold on their own lines; the rest of the outline is a cut.
-    stitch: seamMm > 0,
-    edges: edges.map(edge => ({ ...edge, points: move(edge.points) })),
-    folds: [...folds, ...tabFolds].map(move),
-    notches: notches.map(move),
-    ...(holes.length > 0
-      ? {
-          holes: holes.map((hole): Hole => ({
-            outline: move(hole),
-            // The allowance goes into the opening, so it shrinks.
-            cutLine: move(offsetPolygon(hole, -seamMm)),
-          })),
-        }
-      : {}),
-    label: label
-      ? [label[0] - minX, label[1] - minY]
-      : [
-          inner.minX - minX + inner.width / 2,
-          inner.minY - minY + inner.height / 2,
-        ],
-  };
+  return mapPiece(
+    {
+      id,
+      name,
+      cut,
+      ...(flipped ? { flipped } : {}),
+      outline,
+      cutLine,
+      holes: holes.map((hole): Hole => ({
+        outline: hole,
+        // The allowance goes into the opening, so it shrinks.
+        cutLine: offsetPolygon(hole, -seamMm),
+      })),
+      // Card tabs fold on their own lines; the rest of the outline is a cut.
+      stitch: seamMm > 0,
+      edges,
+      folds: [...folds, ...edgeSegments(outline, tabs)],
+      notches,
+      label: label ?? [
+        inner.minX + inner.width / 2,
+        inner.minY + inner.height / 2,
+      ],
+    },
+    points => shift(points, -minX, -minY),
+  );
 };
+
+/** A closed circle around (0, 0), its first point not repeated at the end. */
+export const circle = (radius: number): Polyline =>
+  arc(radius, 0, TAU, arcSamples(radius, TAU)).slice(0, -1);
 
 export const pieceSize = (piece: Piece) => bounds(piece.cutLine);
 
