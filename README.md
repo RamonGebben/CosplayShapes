@@ -57,6 +57,21 @@ To run the project locally on your machine:
 
 4. Open `http://localhost:3000` (or the URL output by your dev server) in your browser.
 
+### Telling Bing about changed pages (IndexNow)
+
+After a production deploy that changes public pages, submit the live sitemap
+to [IndexNow](https://www.indexnow.org) so Bing and the other IndexNow engines
+recrawl now instead of whenever they next read the sitemap:
+
+```bash
+pnpm indexnow:submit         # dry run: lists the URLs
+pnpm indexnow:submit --send  # the real submission
+```
+
+The key lives in `src/utils/indexNow` and is served from `public/<key>.txt`; a
+unit test keeps the two in step. Don't run it from CI on every deploy: IndexNow
+asks for changed URLs, not the same full list each time.
+
 ## 🤝 Contributing
 
 Contributions, bug reports, and pattern ideas are greatly appreciated!
