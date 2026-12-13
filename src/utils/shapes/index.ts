@@ -7,6 +7,7 @@ export type ShapeSlug =
   | 'truncated-cone'
   | 'dome'
   | 'pointed-dome'
+  | 'hat-dome'
   | 'sphere'
   | 'ellipsoid'
   | 'capsule'
@@ -41,6 +42,8 @@ export interface LengthField {
    * not a function, so shapes can be handed to client components.
    */
   radiusOf?: string;
+  /** A length that can be 0, such as room added to a measurement. */
+  canBeZero?: boolean;
 }
 
 export interface CountField {
@@ -508,6 +511,109 @@ export const SHAPES: Array<Shape> = [
       goresField('dome'),
     ],
     options: [],
+  },
+  {
+    slug: 'hat-dome',
+    name: 'Hat dome',
+    category: 'shaped-domes',
+    example: 'Mushroom hat',
+    intro:
+      'A dome you can wear: a cap built from gores, closed underneath by a flat ring with an opening for your head. Use it for mushroom and toadstool hats, berets and acorn caps. Curl the rim under for a toadstool look, and add a band so it grips your head.',
+    fields: [
+      {
+        ...baseCircumference(1260),
+        label: 'Cap circumference',
+        diameterLabel: 'Cap diameter',
+        hint: 'Around the rim of the cap, its widest part.',
+      },
+      {
+        kind: 'length',
+        key: 'height',
+        label: 'Height',
+        example: 150,
+        edge: 'height',
+        hint: 'From the rim straight up to the top, not over the curve.',
+      },
+      goresField('cap'),
+      {
+        kind: 'length',
+        key: 'head',
+        label: 'Head circumference',
+        example: 570,
+        edge: 'head',
+        hint: 'Around your head where the hat sits, just above the ears.',
+      },
+      {
+        kind: 'length',
+        key: 'ease',
+        label: 'Room for padding',
+        example: 20,
+        edge: 'head',
+        hint: 'Added to your head size for padding, a wig or thick hair.',
+        canBeZero: true,
+      },
+      {
+        kind: 'count',
+        key: 'ringParts',
+        label: 'Ring parts',
+        example: 1,
+        min: 1,
+        max: 8,
+        edge: 'ringParts',
+        hint: 'Cut the base ring in parts to fit smaller sheets, such as foam floor mats.',
+      },
+      {
+        kind: 'length',
+        key: 'curlDepth',
+        label: 'Curl depth',
+        example: 40,
+        edge: 'curlDepth',
+        hint: 'How far the rim rolls under, from the rim down to the ring.',
+        when: 'curl',
+      },
+      {
+        kind: 'length',
+        key: 'bandDepth',
+        label: 'Band depth',
+        example: 40,
+        edge: 'bandDepth',
+        hint: 'How far the band rises inside the cap from the opening.',
+        when: 'band',
+      },
+    ],
+    options: [
+      {
+        key: 'curl',
+        label: 'Curl the rim',
+        hint: 'The rim rolls under the cap before the ring closes it, like a toadstool.',
+        example: true,
+      },
+      {
+        key: 'band',
+        label: 'Add a head band',
+        hint: 'A strip inside the opening that grips your head, so the cap sits steady.',
+        example: true,
+      },
+    ],
+    choices: [
+      {
+        key: 'profile',
+        label: 'Shape',
+        values: [
+          {
+            value: 'slice',
+            label: 'Slice',
+            hint: 'A slice off a ball: a low, wide cap, like most mushrooms.',
+          },
+          {
+            value: 'stretch',
+            label: 'Stretch',
+            hint: 'Half a ball stretched or squashed: the sides drop straight down to the rim, like a button mushroom.',
+          },
+        ],
+        example: 'slice',
+      },
+    ],
   },
   {
     slug: 'sphere',

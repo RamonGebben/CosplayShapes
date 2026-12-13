@@ -13,6 +13,8 @@ export const SHAPE_ICON_PATHS: Record<ShapeSlug, string> = {
   dome: 'M3 15.5a8 8 0 0 1 16 0M3 15.5a8 2.5 0 1 0 16 0a8 2.5 0 1 0 -16 0',
   'pointed-dome':
     'M3 15.5C3 10 6.5 6 11 2c4.5 4 8 8 8 13.5M3 15.5a8 2.5 0 1 0 16 0a8 2.5 0 1 0 -16 0',
+  'hat-dome':
+    'M2 13c0-5 4-9 9-9s9 4 9 9c0 1.4-1.2 2.5-2.6 2.5H4.6C3.2 15.5 2 14.4 2 13ZM8 15.5v3h6v-3',
   sphere:
     'M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M3 11a8 3 0 1 0 16 0a8 3 0 1 0 -16 0',
   ellipsoid:

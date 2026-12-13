@@ -57,3 +57,42 @@ export const MarkersOffByDefault: Story = {
     await expect(within(canvasElement).queryByText('1')).toBeNull();
   },
 };
+
+const hat = buildPattern('hat-dome', {
+  dims: {
+    circumference: 1260,
+    height: 140,
+    gores: 8,
+    head: 570,
+    ease: 20,
+    ringParts: 1,
+    curlDepth: 40,
+    bandDepth: 40,
+  },
+  options: { curl: true, band: true },
+  material: getMaterial('fabric'),
+  thicknessMm: 0,
+  seamMm: 10,
+});
+
+if (!hat.ok) throw new Error(hat.message);
+
+/** A piece with a hole: the paper stays open in the middle of the ring. */
+export const RingWithHole: Story = {
+  args: {
+    layout: layoutPattern(hat.pattern.pieces, PAPERS.a4),
+    title: 'Flat pattern for a hat dome',
+    highlight: 'head',
+    showPages: false,
+    materialLabel: 'Fabric',
+  },
+  play: async ({ canvasElement }) => {
+    // The ring's paper is one path drawn even-odd, so the hole stays open.
+    const papers = canvasElement.querySelectorAll('path[fill-rule="evenodd"]');
+    await expect(papers.length).toBe(hat.pattern.pieces.length);
+    // Labels show once the view has fitted itself to the surface.
+    await expect(
+      await within(canvasElement).findByText(/B · Base ring/),
+    ).toBeInTheDocument();
+  },
+};

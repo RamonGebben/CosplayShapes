@@ -14,6 +14,23 @@ const enter = keyframes`
  */
 const EM_PER_LETTER = 0.5;
 
+/** M and W run half as wide again as other display caps. */
+const WIDE_CAPS = /[MW]/;
+
+/** The title's longest word, in average letters, so wide caps count for more. */
+export const longestWord = (title: string) =>
+  Math.max(
+    ...title
+      .toUpperCase()
+      .split(' ')
+      .map(word =>
+        [...word].reduce(
+          (letters, letter) => letters + (WIDE_CAPS.test(letter) ? 1.5 : 1),
+          0,
+        ),
+      ),
+  );
+
 export const TitleBlock = styled.div<{ $longestWord: number }>`
   position: absolute;
   top: 30px;

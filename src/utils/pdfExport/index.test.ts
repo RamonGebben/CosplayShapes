@@ -51,6 +51,31 @@ const linkTargets = (doc: PDFDocument) =>
   );
 
 describe('patternPdf', () => {
+  it('prints a piece with a hole, such as a hat dome ring', async () => {
+    const result = buildPattern('hat-dome', {
+      dims: {
+        circumference: 1260,
+        height: 140,
+        gores: 8,
+        head: 570,
+        ease: 20,
+        ringParts: 1,
+        curlDepth: 40,
+        bandDepth: 40,
+      },
+      options: { curl: true, band: true },
+      material: getMaterial('fabric'),
+      thicknessMm: 0,
+      seamMm: 10,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
+    const doc = await PDFDocument.load(
+      await patternPdf(layout, PAPERS.a4, { ...META, title: 'Hat dome' }),
+    );
+    expect(doc.getPageCount()).toBe(layout.tiles.length + 1);
+  });
+
   it('writes a guide page plus one page per tile, at the paper’s true size', async () => {
     const layout = layoutFor(900);
     const bytes = await patternPdf(layout, PAPERS.a4, META);

@@ -36,7 +36,7 @@ export const QUARTERS = [0.25, 0.5, 0.75];
 export const isTabbed = (input: BuildInput) => input.material.join === 'tabbed';
 
 /** A lathe meridian: the profile swept to one angle around the axis. */
-const meridian = (
+export const meridian = (
   profile: Array<readonly [number, number]>,
   angle: number,
   keys: Array<string>,
@@ -499,12 +499,23 @@ const goredPattern = (
 const segmentJoins = (segments: Array<ProfileSegment>) =>
   segments.slice(0, -1).map(segment => segment.at(1));
 
-const QUARTER = Math.PI / 2;
+export const QUARTER = Math.PI / 2;
 
-/** A slice off the top of a ball, as low or tall as the height makes it. */
-const sliceDome = (input: BuildInput): BuildResult => {
-  const { circumference, height, gores } = input.dims;
-  const baseRadius = radiusOf(circumference);
+/**
+ * A dome's profile from the top down to its rim at y = 0, and the angle its
+ * surface leaves the rim at (π/2 is straight down).
+ */
+export const domeProfile = (
+  baseRadius: number,
+  height: number,
+  stretch: boolean,
+): { segments: Array<ProfileSegment>; rimAngle: number } => {
+  if (stretch)
+    return {
+      segments: [elliptical([0, 0], baseRadius, height, 0, QUARTER)],
+      rimAngle: QUARTER,
+    };
+  // A slice off the top of a ball, as low or tall as the height makes it.
   const sphereRadius = (baseRadius ** 2 + height ** 2) / (2 * height);
   const polar = Math.acos((sphereRadius - height) / sphereRadius);
   const centre = [0, height - sphereRadius] as const;
@@ -516,6 +527,12 @@ const sliceDome = (input: BuildInput): BuildResult => {
           circular(centre, sphereRadius, QUARTER, polar),
         ]
       : [circular(centre, sphereRadius, 0, polar)];
+  return { segments, rimAngle: polar };
+};
+
+const sliceDome = (input: BuildInput): BuildResult => {
+  const { circumference, height, gores } = input.dims;
+  const { segments } = domeProfile(radiusOf(circumference), height, false);
   return goredPattern(input, {
     segments,
     gores,
@@ -535,7 +552,7 @@ const stretchDome = (input: BuildInput): BuildResult => {
   const { circumference, height, gores } = input.dims;
   const baseRadius = radiusOf(circumference);
   return goredPattern(input, {
-    segments: [elliptical([0, 0], baseRadius, height, 0, QUARTER)],
+    segments: domeProfile(baseRadius, height, true).segments,
     gores,
     sideKeys: ['seam', 'height'],
     rimKey: 'circumference',
