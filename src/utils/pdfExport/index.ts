@@ -444,8 +444,15 @@ export const labelPlan = (
         );
         return { tile, outline, holes };
       })
+      // A page that shows only a piece's opening doesn't show the piece.
       .filter(
-        ({ outline }) => polygonArea(clipToRect(outline, area)) >= MIN_PART_MM2,
+        ({ outline, holes }) =>
+          polygonArea(clipToRect(outline, area)) -
+            holes.reduce(
+              (sum, hole) => sum + polygonArea(clipToRect(hole, area)),
+              0,
+            ) >=
+          MIN_PART_MM2,
       )
       .map(({ tile, outline, holes }) => ({
         tile,

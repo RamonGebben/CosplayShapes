@@ -1,6 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { PDFDict, PDFDocument, PDFName, PDFString } from 'pdf-lib';
+import {
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFString,
+  StandardFonts,
+} from 'pdf-lib';
+import { inside } from '~/utils/assembly';
 import { describe, expect, it } from 'vitest';
 import { spotFinder } from '~/utils/labelSpot';
 import { PAPERS, layoutPattern } from '~/utils/layout';
@@ -10,6 +17,7 @@ import {
   entryHeight,
   fitLabel,
   flowList,
+  labelPlan,
   labelPosition,
   pageRanges,
   patternPdf,
@@ -214,5 +222,54 @@ describe('flowList', () => {
   it('starts a new column when a tall entry would run past the foot', () => {
     const spots = flowList([one, entryHeight(4)], 2, one * 2);
     expect(spots[1]).toEqual({ column: 1, top: 0 });
+  });
+});
+
+describe('labelPlan', () => {
+  it('leaves out a page that shows only a piece’s opening', async () => {
+    // A ring whose head opening is bigger than a whole A4 page.
+    const result = buildPattern('hat-dome', {
+      dims: {
+        circumference: 4000,
+        height: 300,
+        gores: 12,
+        head: 1800,
+        ease: 20,
+        ringParts: 1,
+        curlDepth: 40,
+        bandDepth: 40,
+      },
+      options: { curl: false, band: false },
+      material: getMaterial('eva'),
+      thicknessMm: 0,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const plan = labelPlan(
+      layout,
+      { regular: font, bold: font, heading: font },
+      'EVA',
+    );
+    const ring = plan.find(({ placed }) => placed.piece.name === 'Base ring');
+    if (!ring) throw new Error('no ring');
+    const { piece, x, y } = ring.placed;
+    const [hole] = piece.holes;
+    const inOpening = layout.tiles.filter(({ column, row }) => {
+      const left = column * layout.tileWidth - x;
+      const top = row * layout.tileHeight - y;
+      const corners = [
+        [left, top],
+        [left + layout.tileWidth, top],
+        [left, top + layout.tileHeight],
+        [left + layout.tileWidth, top + layout.tileHeight],
+      ] as const;
+      return corners.every(corner => inside(corner, hole.cutLine));
+    });
+    expect(inOpening.length).toBeGreaterThan(0);
+    const listed = ring.parts.map(({ tile }) => tile);
+    inOpening.forEach(tile => expect(listed).not.toContainEqual(tile));
   });
 });
