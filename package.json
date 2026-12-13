@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "indexnow:submit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/indexnow-submit.mjs",
     "lint": "eslint .",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
