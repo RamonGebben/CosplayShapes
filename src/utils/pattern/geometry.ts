@@ -1,4 +1,4 @@
-import type { PatternEdge, Piece, Point, Polyline } from './types';
+import type { Hole, PatternEdge, Piece, Point, Polyline } from './types';
 
 export const range = (count: number) =>
   Array.from({ length: count }, (_, index) => index);
@@ -213,6 +213,10 @@ interface PieceInput {
   tabs?: Array<number>;
   tabDepth?: number;
   seamMm: number;
+  /** Openings inside the outline, as their finished edges. */
+  holes?: Array<Polyline>;
+  /** Where the label goes, when the middle of the piece's box is a hole. */
+  label?: Point;
 }
 
 /**
@@ -231,6 +235,8 @@ export const makePiece = ({
   tabs = [],
   tabDepth = 8,
   seamMm,
+  holes = [],
+  label,
 }: PieceInput): Piece => {
   const tabbed = tabs.length > 0 ? withTabs(outline, tabs, tabDepth) : outline;
   const cutLine = offsetPolygon(tabbed, seamMm);
@@ -250,10 +256,21 @@ export const makePiece = ({
     edges: edges.map(edge => ({ ...edge, points: move(edge.points) })),
     folds: [...folds, ...tabFolds].map(move),
     notches: notches.map(move),
-    label: [
-      inner.minX - minX + inner.width / 2,
-      inner.minY - minY + inner.height / 2,
-    ],
+    ...(holes.length > 0
+      ? {
+          holes: holes.map((hole): Hole => ({
+            outline: move(hole),
+            // The allowance goes into the opening, so it shrinks.
+            cutLine: move(offsetPolygon(hole, -seamMm)),
+          })),
+        }
+      : {}),
+    label: label
+      ? [label[0] - minX, label[1] - minY]
+      : [
+          inner.minX - minX + inner.width / 2,
+          inner.minY - minY + inner.height / 2,
+        ],
   };
 };
 

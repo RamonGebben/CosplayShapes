@@ -37,7 +37,7 @@ import {
 import { bounds, pieceSize, type Piece, type Polyline } from '~/utils/pattern';
 import type { LabelPlacement } from '~/utils/patternText';
 import { TAIL, bubblePath, edgeMarks } from '~/utils/assembly';
-import { pieceLabel, toPath } from '~/utils/svgExport';
+import { cutPath, outlinePath, pieceLabel, toPath } from '~/utils/svgExport';
 
 /** PDF points per millimetre: the whole reason the print comes out true. */
 const PT = 72 / 25.4;
@@ -438,14 +438,22 @@ export const labelPlan = (
           placed.x + dx,
           placed.y + dy,
         );
-        return { tile, outline };
+        const holes = (placed.piece.holes ?? []).map(hole =>
+          moved(hole.cutLine, placed.x + dx, placed.y + dy),
+        );
+        return { tile, outline, holes };
       })
       .filter(
         ({ outline }) => polygonArea(clipToRect(outline, area)) >= MIN_PART_MM2,
       )
-      .map(({ tile, outline }) => ({
+      .map(({ tile, outline, holes }) => ({
         tile,
-        find: spotFinder(clipToRect(outline, shrink(area, 1))),
+        find: spotFinder(
+          clipToRect(outline, shrink(area, 1)),
+          holes
+            .map(hole => clipToRect(hole, shrink(area, 1)))
+            .filter(hole => hole.length >= 3),
+        ),
       }));
     const tiles = parts.map(({ tile }) => tile);
     const fitted = (pad: number) =>
@@ -847,14 +855,12 @@ const tilePage = (
   here.forEach(({ piece, x, y }) => {
     const ox = x + dx;
     const oy = y + dy;
-    strokePath(page, toPath(piece.cutLine, true, ox, oy), {
-      width: CUT_LINE_MM,
-    });
+    strokePath(page, cutPath(piece, ox, oy), { width: CUT_LINE_MM });
     piece.notches.forEach(mark =>
       strokePath(page, toPath(mark, false, ox, oy), { width: NOTCH_LINE_MM }),
     );
     if (piece.stitch)
-      strokePath(page, toPath(piece.outline, true, ox, oy), {
+      strokePath(page, outlinePath(piece, ox, oy), {
         color: GUIDE,
         dash: [2, 1.5],
       });

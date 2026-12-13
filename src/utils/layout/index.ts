@@ -107,6 +107,14 @@ export const turnPiece = (piece: Piece): Piece => {
     edges: piece.edges.map(edge => ({ ...edge, points: move(edge.points) })),
     folds: piece.folds.map(move),
     notches: piece.notches.map(move),
+    ...(piece.holes
+      ? {
+          holes: piece.holes.map(hole => ({
+            outline: move(hole.outline),
+            cutLine: move(hole.cutLine),
+          })),
+        }
+      : {}),
     label,
   };
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipToRect, labelSpot, polygonArea } from '.';
+import { clipToRect, labelSpot, polygonArea, spotFinder } from '.';
 
 const square = [
   [0, 0],
@@ -49,5 +49,20 @@ describe('labelSpot', () => {
 
   it('says so when the box fits nowhere', () => {
     expect(labelSpot([...square], { width: 120, height: 10 })).toBeUndefined();
+  });
+});
+
+describe('spotFinder with holes', () => {
+  it('keeps a label out of a hole in the middle of the piece', () => {
+    const hole = [
+      [20, 20],
+      [80, 20],
+      [80, 80],
+      [20, 80],
+    ] as const;
+    const spot = spotFinder([...square], [[...hole]])({ width: 10, height: 6 });
+    expect(spot).toBeDefined();
+    const [x, y] = spot ?? [50, 50];
+    expect(x > 20 && x < 80 && y > 20 && y < 80).toBe(false);
   });
 });

@@ -73,7 +73,7 @@ export const formatFact = (fact: Fact, unit: Unit) => {
 export type LabelPlacement = 'across' | 'along' | 'beside';
 
 /** Bold label glyphs average about 0.56 of the font size across. */
-const GLYPH_EM = 0.56;
+export const GLYPH_EM = 0.56;
 
 /**
  * Where a piece's two-line label goes: across the piece when it fits, turned

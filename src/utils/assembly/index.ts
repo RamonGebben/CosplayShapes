@@ -115,6 +115,11 @@ export const inside = ([x, y]: Point, polygon: Polyline) =>
     return crosses ? !within : within;
   }, false);
 
+/** Whether a point lies on a piece: inside its outline and out of its holes. */
+const onPiece = (point: Point, piece: Piece) =>
+  inside(point, piece.outline) &&
+  !(piece.holes ?? []).some(hole => inside(point, hole.outline));
+
 /**
  * The marks for every joining edge of a piece, set `inset` mm inside the
  * edge with their tails pointing back at it.
@@ -131,7 +136,7 @@ export const edgeMarks = (
       point[0] + normal[0] * side * inset,
       point[1] + normal[1] * side * inset,
     ];
-    const side = inside(probe(1), piece.outline) ? 1 : -1;
+    const side = onPiece(probe(1), piece) ? 1 : -1;
     return [
       {
         join: edge.join,
