@@ -14,6 +14,20 @@ export const toPath = (points: Polyline, close = false, dx = 0, dy = 0) =>
     )
     .join(' ') + (close ? ' Z' : '');
 
+/**
+ * A piece's cut line or finished edge with the same line of each hole, as
+ * one path that fills even-odd.
+ */
+export const piecePath = (
+  piece: Piece,
+  line: 'cutLine' | 'outline',
+  dx = 0,
+  dy = 0,
+) =>
+  [piece[line], ...piece.holes.map(hole => hole[line])]
+    .map(points => toPath(points, true, dx, dy))
+    .join(' ');
+
 export interface PieceLabel {
   title: string;
   detail: string;
@@ -38,7 +52,7 @@ export const escapeXml = (text: string) =>
 
 /** A placed piece's stitch line (when it has one) and folds, as path data. */
 export const pieceGuides = (piece: Piece, x: number, y: number) => [
-  ...(piece.stitch ? [toPath(piece.outline, true, x, y)] : []),
+  ...(piece.stitch ? [piecePath(piece, 'outline', x, y)] : []),
   ...piece.folds.map(fold => toPath(fold, false, x, y)),
 ];
 
@@ -58,7 +72,7 @@ export const patternSvg = (layout: Layout, materialLabel: string) => {
     const guides = pieceGuides(piece, x, y);
     return [
       `<g id="piece-${piece.id}">`,
-      `<path class="cut" d="${toPath(piece.cutLine, true, x, y)}"/>`,
+      `<path class="cut" d="${piecePath(piece, 'cutLine', x, y)}"/>`,
       ...piece.notches.map(
         mark => `<path class="notch" d="${toPath(mark, false, x, y)}"/>`,
       ),

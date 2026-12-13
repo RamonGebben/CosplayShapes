@@ -21,6 +21,14 @@ export interface PatternEdge {
   hub?: boolean;
 }
 
+/** An opening cut out of a piece, such as a hat's head hole. */
+export interface Hole {
+  /** The finished edge of the opening. */
+  outline: Polyline;
+  /** Where the knife goes: inside the outline by the seam allowance. */
+  cutLine: Polyline;
+}
+
 export interface Piece {
   id: string;
   name: string;
@@ -32,6 +40,8 @@ export interface Piece {
   outline: Polyline;
   /** Where the knife goes: the outline plus tabs and seam allowance. */
   cutLine: Polyline;
+  /** Openings inside the outline; drawn with the outline, filled even-odd. */
+  holes: Array<Hole>;
   /** True when a seam allowance puts the stitch line inside the cut line. */
   stitch: boolean;
   edges: Array<PatternEdge>;

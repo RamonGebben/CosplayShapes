@@ -1,10 +1,15 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useTheme } from 'styled-components';
 import { bounds, type Piece } from '~/utils/pattern';
 import { bubblePath, type EdgeMark } from '~/utils/assembly';
-import { besideSpot, labelPlacement } from '~/utils/patternText';
-import { pieceLabel, round, toPath } from '~/utils/svgExport';
+import {
+  besideSpot,
+  labelPlacement,
+  screenLabelSpot,
+} from '~/utils/patternText';
+import { pieceLabel, piecePath, round, toPath } from '~/utils/svgExport';
 
 export interface PieceShapeProps {
   piece: Piece;
@@ -60,46 +65,56 @@ export const PieceShape = ({
     strokeWidth: line,
     fill: 'none',
   };
+  const label = pieceLabel(piece, materialLabel);
+  const longest = Math.max(label.title.length, label.detail.length);
+  // A box says where a label fits on a solid piece. A piece with a hole needs
+  // a search of its shape, the costly part of a render: only a new piece or
+  // zoom moves it, not a highlight or a status change.
+  const holed = piece.holes.length > 0;
+  const inside = useMemo(
+    () =>
+      layer === 'lines' && labelSize !== undefined && holed
+        ? screenLabelSpot(piece, longest, labelSize)
+        : undefined,
+    [layer, piece, longest, labelSize, holed],
+  );
   if (layer === 'paper')
     return (
       <path
         transform={translate}
-        d={toPath(piece.cutLine, true)}
+        d={piecePath(piece, 'cutLine')}
+        fillRule="evenodd"
         style={{ fill: theme.color('background', 'emphasis') }}
       />
     );
   const lit = highlight
     ? piece.edges.filter(edge => edge.keys.includes(highlight))
     : [];
-  const label = pieceLabel(piece, materialLabel);
   const box = bounds(piece.outline);
   const placement =
     labelSize === undefined
       ? undefined
-      : labelPlacement(
-          box,
-          Math.max(label.title.length, label.detail.length),
-          labelSize,
-        );
+      : holed
+        ? (inside?.placement ?? 'beside')
+        : labelPlacement(box, longest, labelSize);
   const beside =
     placement === 'beside' && labelSize !== undefined
-      ? besideSpot(
-          box,
-          Math.max(label.title.length, label.detail.length),
-          labelSize,
-          others,
-        )
+      ? besideSpot(box, longest, labelSize, others)
       : undefined;
-  const [lx, ly] = beside ? [beside.x, beside.y] : piece.label;
+  const [lx, ly] = beside
+    ? [beside.x, beside.y]
+    : inside
+      ? [inside.x, inside.y]
+      : piece.label;
   return (
     <g transform={translate}>
       <path
-        d={toPath(piece.cutLine, true)}
+        d={piecePath(piece, 'cutLine')}
         style={{ ...stroke, strokeWidth: CUT_LINE_PX, stroke: ink }}
       />
       {piece.stitch && (
         <path
-          d={toPath(piece.outline, true)}
+          d={piecePath(piece, 'outline')}
           strokeDasharray="5 4"
           style={{ ...stroke, stroke: guide }}
         />

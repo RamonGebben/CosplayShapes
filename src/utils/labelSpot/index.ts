@@ -134,10 +134,11 @@ const edgeIndex = (edges: Array<Edge>) => {
  * along a piece files its edges once. The finder gives where a box of the
  * given size sits wholly inside the polygon, as its centre: as far from the
  * outline as it can get, leaning toward the middle of the polygon's bounds;
- * undefined when the box fits nowhere.
+ * undefined when the box fits nowhere. A box never sits over a hole.
  */
-export const spotFinder = (polygon: Polyline) => {
-  const edges = edgesOf(polygon);
+export const spotFinder = (polygon: Polyline, holes: Array<Polyline> = []) => {
+  // Holes are more edges: counting crossings even-odd keeps them out.
+  const edges = [polygon, ...holes].flatMap(edgesOf);
   const near = edgeIndex(edges);
   const xs = polygon.map(([x]) => x);
   const ys = polygon.map(([, y]) => y);

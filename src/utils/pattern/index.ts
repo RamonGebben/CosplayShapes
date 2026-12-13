@@ -9,6 +9,7 @@ import {
   sphere,
   truncatedCone,
 } from './round';
+import { hatDome } from './hat';
 import { ellipsoid, paraboloidDish } from './ovalShapes';
 import { angledCylinder, curvedHorn, elbow } from './tube';
 import type { BuildInput, BuildResult } from './types';
@@ -17,6 +18,7 @@ export type {
   BuildInput,
   BuildResult,
   Fact,
+  Hole,
   ModelLine,
   ModelSpec,
   Pattern,
@@ -25,7 +27,7 @@ export type {
   Point,
   Polyline,
 } from './types';
-export { bounds, pieceSize } from './geometry';
+export { bounds, mapPiece, pieceSize } from './geometry';
 
 const BUILDERS: Record<ShapeSlug, (input: BuildInput) => BuildResult> = {
   cylinder,
@@ -36,6 +38,7 @@ const BUILDERS: Record<ShapeSlug, (input: BuildInput) => BuildResult> = {
   'truncated-cone': truncatedCone,
   dome,
   'pointed-dome': pointedDome,
+  'hat-dome': hatDome,
   sphere,
   ellipsoid,
   capsule,
@@ -52,6 +55,7 @@ export const MAX_LENGTH_MM = 5000;
 const GORED: Array<ShapeSlug> = [
   'dome',
   'pointed-dome',
+  'hat-dome',
   'sphere',
   'ellipsoid',
   'capsule',
@@ -86,8 +90,14 @@ const validate = (slug: ShapeSlug, input: BuildInput) => {
           };
         return undefined;
       }
-      if (value <= 0)
-        return { field: field.key, message: 'Enter a length greater than 0.' };
+      if (field.min === undefined ? value <= 0 : value < field.min)
+        return {
+          field: field.key,
+          message:
+            field.min === undefined
+              ? 'Enter a length greater than 0.'
+              : `Enter a length of ${field.min} or more.`,
+        };
       if (value > MAX_LENGTH_MM)
         return {
           field: field.key,

@@ -1,4 +1,10 @@
-import { bounds, pieceSize, type Piece, type Polyline } from '~/utils/pattern';
+import {
+  bounds,
+  mapPiece,
+  pieceSize,
+  type Piece,
+  type Polyline,
+} from '~/utils/pattern';
 
 export type PaperId =
   'a4' | 'a3' | 'a2' | 'a1' | 'a0' | 'letter' | 'legal' | 'tabloid' | 'arch-d';
@@ -95,20 +101,10 @@ const quarterTurn = (points: Polyline): Polyline =>
 
 /** Turns a piece 90° and moves it back so its cut line starts at (0, 0). */
 export const turnPiece = (piece: Piece): Piece => {
-  const turned = quarterTurn(piece.cutLine);
-  const { minX, minY } = bounds(turned);
-  const move = (points: Polyline) =>
-    quarterTurn(points).map(([x, y]) => [x - minX, y - minY] as const);
-  const [label] = move([piece.label]);
-  return {
-    ...piece,
-    outline: move(piece.outline),
-    cutLine: move(piece.cutLine),
-    edges: piece.edges.map(edge => ({ ...edge, points: move(edge.points) })),
-    folds: piece.folds.map(move),
-    notches: piece.notches.map(move),
-    label,
-  };
+  const { minX, minY } = bounds(quarterTurn(piece.cutLine));
+  return mapPiece(piece, points =>
+    quarterTurn(points).map(([x, y]) => [x - minX, y - minY] as const),
+  );
 };
 
 /** Shelf packing: tallest pieces first, filling rows across the sheet. */

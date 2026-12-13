@@ -3,6 +3,7 @@ import {
   arc,
   arcSamples,
   bounds,
+  circle,
   degrees,
   letter,
   makePiece,
@@ -36,7 +37,7 @@ export const QUARTERS = [0.25, 0.5, 0.75];
 export const isTabbed = (input: BuildInput) => input.material.join === 'tabbed';
 
 /** A lathe meridian: the profile swept to one angle around the axis. */
-const meridian = (
+export const meridian = (
   profile: Array<readonly [number, number]>,
   angle: number,
   keys: Array<string>,
@@ -59,10 +60,7 @@ export const caps = (
   const list = merged ? [{ ...radii[0], name: 'End cap' }] : radii;
   return list.map(({ radius, key, name, join }, index) => {
     const capRadius = insideCap ? radius : radius + input.thicknessMm / 2;
-    const outline = arc(capRadius, 0, TAU, arcSamples(capRadius, TAU)).slice(
-      0,
-      -1,
-    );
+    const outline = circle(capRadius);
     return makePiece({
       id: letter(firstIndex + index),
       name,
@@ -199,7 +197,7 @@ export const cylinder = (input: BuildInput): BuildResult => {
  * The flat piece of a cone wall: an annular sector between two radii, centred
  * so its arcs bow upwards. An inner radius of 0 makes the full cone's sector.
  */
-const sector = (outer: number, inner: number, sweep: number) => {
+export const sector = (outer: number, inner: number, sweep: number) => {
   const outerArc = arc(outer, -sweep / 2, sweep / 2, arcSamples(outer, sweep));
   const innerArc =
     inner > 0
@@ -501,10 +499,28 @@ const segmentJoins = (segments: Array<ProfileSegment>) =>
 
 const QUARTER = Math.PI / 2;
 
-/** A slice off the top of a ball, as low or tall as the height makes it. */
-const sliceDome = (input: BuildInput): BuildResult => {
-  const { circumference, height, gores } = input.dims;
-  const baseRadius = radiusOf(circumference);
+/**
+ * A dome's profile from the top down to its rim at y = 0, the angle its
+ * surface leaves the rim at (π/2 is straight down), and how high the dome is
+ * above its rim at a given distance from the axis.
+ */
+export const domeProfile = (
+  baseRadius: number,
+  height: number,
+  stretch: boolean,
+): {
+  segments: Array<ProfileSegment>;
+  rimAngle: number;
+  heightAt: (radius: number) => number;
+} => {
+  if (stretch)
+    return {
+      segments: [elliptical([0, 0], baseRadius, height, 0, QUARTER)],
+      rimAngle: QUARTER,
+      heightAt: radius =>
+        height * Math.sqrt(Math.max(0, 1 - (radius / baseRadius) ** 2)),
+    };
+  // A slice off the top of a ball, as low or tall as the height makes it.
   const sphereRadius = (baseRadius ** 2 + height ** 2) / (2 * height);
   const polar = Math.acos((sphereRadius - height) / sphereRadius);
   const centre = [0, height - sphereRadius] as const;
@@ -516,6 +532,16 @@ const sliceDome = (input: BuildInput): BuildResult => {
           circular(centre, sphereRadius, QUARTER, polar),
         ]
       : [circular(centre, sphereRadius, 0, polar)];
+  return {
+    segments,
+    rimAngle: polar,
+    heightAt: radius => centre[1] + Math.sqrt(sphereRadius ** 2 - radius ** 2),
+  };
+};
+
+const sliceDome = (input: BuildInput): BuildResult => {
+  const { circumference, height, gores } = input.dims;
+  const { segments } = domeProfile(radiusOf(circumference), height, false);
   return goredPattern(input, {
     segments,
     gores,
@@ -535,7 +561,7 @@ const stretchDome = (input: BuildInput): BuildResult => {
   const { circumference, height, gores } = input.dims;
   const baseRadius = radiusOf(circumference);
   return goredPattern(input, {
-    segments: [elliptical([0, 0], baseRadius, height, 0, QUARTER)],
+    segments: domeProfile(baseRadius, height, true).segments,
     gores,
     sideKeys: ['seam', 'height'],
     rimKey: 'circumference',

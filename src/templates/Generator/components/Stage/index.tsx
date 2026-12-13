@@ -19,7 +19,7 @@ import { ModelSlot } from './components/ModelSlot';
 import { StageFrame } from './components/StageFrame';
 import { StaleNote } from './components/StaleNote';
 import { Summary } from './components/Summary';
-import { TitleBlock } from './components/TitleBlock';
+import { TitleBlock, longestWord } from './components/TitleBlock';
 
 const ModelView = dynamic(
   () => import('~/organisms/ModelView').then(module => module.ModelView),
@@ -64,11 +64,7 @@ export const Stage = ({
   return (
     <StageFrame aria-label={`${shapeName} pattern preview`}>
       <Field aria-hidden="true" />
-      <TitleBlock
-        $longestWord={Math.max(
-          ...shapeName.split(' ').map(word => word.length),
-        )}
-      >
+      <TitleBlock $longestWord={longestWord(shapeName)}>
         <Display>
           {shapeName}
           {/* The title card shows the name; the page is about its pattern. */}
