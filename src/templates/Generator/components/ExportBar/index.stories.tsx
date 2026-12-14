@@ -26,6 +26,10 @@ export const Default: Story = {};
 
 export const Working: Story = { args: { making: true } };
 
+export const Saved: Story = { args: { status: 'done' } };
+
+export const SvgSaved: Story = { args: { status: 'svgDone' } };
+
 export const Failed: Story = { args: { status: 'failed' } };
 
 export const Copied: Story = { args: { status: 'copied' } };

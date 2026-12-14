@@ -1,7 +1,9 @@
 'use client';
 
+import { TextLink } from '~/atoms/TextLink';
 import { SplitButton } from '~/molecules/SplitButton';
 import type { PaperId } from '~/utils/layout';
+import { INSTAGRAM_HANDLE, PROFILES } from '~/utils/seo';
 import { Actions } from './components/Actions';
 import { Bar } from './components/Bar';
 import { Details } from './components/Details';
@@ -11,7 +13,8 @@ import { Summary } from './components/Summary';
 import { Tag } from './components/Tag';
 
 /** The last export's outcome, shown once no PDF is being made. */
-export type ExportStatus = 'idle' | 'done' | 'failed' | 'copied' | 'copyFailed';
+export type ExportStatus =
+  'idle' | 'done' | 'svgDone' | 'failed' | 'copied' | 'copyFailed';
 
 export interface ExportBarProps {
   pieces: string;
@@ -31,11 +34,24 @@ export interface ExportBarProps {
   pinned?: boolean;
 }
 
-const MESSAGES: Record<ExportStatus, { text: string; error: boolean }> = {
+interface Message {
+  text: string;
+  error: boolean;
+  /** A file was saved: ask the maker to tag what they make with it. */
+  ask?: boolean;
+}
+
+const MESSAGES: Record<ExportStatus, Message> = {
   idle: { text: '', error: false },
   done: {
     text: 'PDF saved. Print it at 100% and measure the square on page 1.',
     error: false,
+    ask: true,
+  },
+  svgDone: {
+    text: 'SVG saved. Import it into your cutter without resizing.',
+    error: false,
+    ask: true,
   },
   failed: {
     text: 'The PDF could not be made. Try again, or use the SVG.',
@@ -65,7 +81,7 @@ export const ExportBar = ({
   disabled,
   pinned = true,
 }: ExportBarProps) => {
-  const message = making
+  const message: Message = making
     ? { text: 'Making your PDF…', error: false }
     : MESSAGES[status];
   return (
@@ -76,6 +92,19 @@ export const ExportBar = ({
           <Status role="status" $error={message.error}>
             {message.text}
           </Status>
+          {message.ask && (
+            <span>
+              Made something with it? Tag{' '}
+              <TextLink
+                href={PROFILES.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {INSTAGRAM_HANDLE}
+              </TextLink>{' '}
+              on Instagram, I&apos;d love to see it.
+            </span>
+          )}
         </Details>
       </Summary>
       <Actions $pinned={pinned}>

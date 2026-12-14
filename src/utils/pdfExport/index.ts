@@ -35,6 +35,7 @@ import {
   type Tile,
 } from '~/utils/layout';
 import { bounds, pieceSize, type Piece, type Polyline } from '~/utils/pattern';
+import { INSTAGRAM_HANDLE, PROFILES } from '~/utils/seo';
 import type { LabelPlacement } from '~/utils/patternText';
 import { TAIL, bubblePath, edgeMarks } from '~/utils/assembly';
 import { pieceLabel, piecePath, toPath } from '~/utils/svgExport';
@@ -686,7 +687,48 @@ const pieceList = (
   return plan.slice(spots.length);
 };
 
-/** The guide pages' foot: the maker's credit and the way back to the shape. */
+/** The least room between the Instagram ask and the page link, in mm. */
+const FOOTER_GAP = 6;
+
+/**
+ * "Tag @cosplayshapes on Instagram" from x, the handle bold and clickable,
+ * when it ends before `end`. Returns whether it was drawn.
+ */
+const instagramAsk = (
+  page: PDFPage,
+  fonts: Fonts,
+  x: number,
+  y: number,
+  end: number,
+) => {
+  const size = 9;
+  const parts = [
+    { value: '  ·  Tag ', font: fonts.regular },
+    { value: INSTAGRAM_HANDLE, font: fonts.bold },
+    { value: ' on Instagram', font: fonts.regular },
+  ];
+  const widths = parts.map(
+    ({ value, font }) => font.widthOfTextAtSize(value, size) / PT,
+  );
+  if (x + widths.reduce((sum, width) => sum + width, 0) > end) return false;
+  parts.reduce((start, { value, font }, index) => {
+    text(page, font, value, start, y, { size });
+    if (value === INSTAGRAM_HANDLE)
+      linkArea(page, PROFILES.instagram, {
+        x: start,
+        y: y - size / PT / 2 - 0.5,
+        width: widths[index],
+        height: size / PT + 1,
+      });
+    return start + widths[index];
+  }, x);
+  return true;
+};
+
+/**
+ * The guide pages' foot: the maker's credit, the Instagram ask when the
+ * paper is wide enough for it, and the way back to the shape.
+ */
 const guideFooter = (
   page: PDFPage,
   fonts: Fonts,
@@ -700,9 +742,20 @@ const guideFooter = (
   const generated = text(page, fonts.regular, 'Generated with ', left, foot, {
     size: 9,
   });
-  text(page, fonts.bold, 'CosplayShapes', left + generated, foot, {
-    size: 9,
-  });
+  const credit =
+    generated +
+    text(page, fonts.bold, 'CosplayShapes', left + generated, foot, {
+      size: 9,
+    });
+  const linkWidth =
+    fonts.regular.widthOfTextAtSize(shortLink(meta.link), 9) / PT;
+  instagramAsk(
+    page,
+    fonts,
+    left + credit,
+    foot,
+    right - linkWidth - FOOTER_GAP,
+  );
   linkText(page, fonts.regular, meta.link, meta.share, right, foot, {
     size: 9,
     align: 'right',

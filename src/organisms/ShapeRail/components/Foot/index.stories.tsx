@@ -9,6 +9,8 @@ const meta = {
         Free. Prints at 100%.
         <br />
         Helped? <a href="#">Tip on Ko-fi</a>
+        <br />
+        Follow <a href="#">@cosplayshapes</a>
       </>
     ),
   },

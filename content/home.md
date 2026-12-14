@@ -81,6 +81,12 @@ Yes. Every shape, every export and every paper size is free. There's no
 account and nothing to sign up for. If it helped, you can leave a tip on
 [Ko-fi](https://ko-fi.com/T6T1M98RD). You don't have to.
 
+### Can I share what I made with it?
+
+Please do. Tag [@cosplayshapes on Instagram](https://www.instagram.com/cosplayshapes/)
+when you post your build. I'd love to see what you're making, and following
+the account is the easiest way to hear about new shapes and patterns.
+
 ### Do my measurements get uploaded anywhere?
 
 No. The patterns, the PDF and the SVG are all made in your browser, and
@@ -96,8 +102,9 @@ CosplayShapes is AI-free.
 Some of the text on this site was written with help from generative AI, to
 make this free tool easier to find. I do my best to review all of it, but
 it's mostly there for search engines to read. If you spot a mistake I missed,
-[report it via the feedback modal](#feedback) or
-[tell me on Ko-fi](https://ko-fi.com/T6T1M98RD) and I'll fix it by hand.
+[report it via the feedback modal](#feedback),
+[message @cosplayshapes on Instagram](https://www.instagram.com/cosplayshapes/)
+or [tell me on Ko-fi](https://ko-fi.com/T6T1M98RD) and I'll fix it by hand.
 
 ### Will the pattern print at the right size?
 

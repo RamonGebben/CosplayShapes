@@ -9,11 +9,20 @@ export const SITE = {
   url: 'https://cosplayshapes.com',
 } as const;
 
-/** Where people find the maker and the project elsewhere. */
+/** The site's Instagram handle: follow it, and tag it in what you make. */
+export const INSTAGRAM_HANDLE = '@cosplayshapes';
+
+/** Where people find the project elsewhere. */
 export const PROFILES = {
-  instagram: 'https://www.instagram.com/kernel.cosplay/',
+  instagram: 'https://www.instagram.com/cosplayshapes/',
   kofi: 'https://ko-fi.com/T6T1M98RD',
   github: 'https://github.com/RamonGebben/CosplayShapes',
+} as const;
+
+/** The maker's own Instagram, credited on the homepage. */
+export const MAKER = {
+  handle: '@kernel.cosplay',
+  instagram: 'https://www.instagram.com/kernel.cosplay/',
 } as const;
 
 export const shapePath = (slug: ShapeSlug) => `/${slug}`;
