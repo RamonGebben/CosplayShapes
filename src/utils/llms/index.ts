@@ -14,12 +14,14 @@ import {
 } from '~/utils/copy';
 import {
   EMBED_GUIDE_PATH,
+  PATTERN_LINKS_PATH,
   SITE,
   materialPath,
   patternPath,
   shapePath,
 } from '~/utils/seo';
-import { TIERS } from '~/utils/shapes';
+import { exampleQuery } from '~/utils/patternLinks';
+import { TIERS, getShape } from '~/utils/shapes';
 
 const entry = (meta: CopyMeta, path: string) =>
   `- [${meta.title}](${SITE.url}${path}): ${meta.description}`;
@@ -27,6 +29,19 @@ const entry = (meta: CopyMeta, path: string) =>
 /** A section listing pages, or nothing when there are none. */
 const listing = (title: string, entries: Array<string>) =>
   entries.length === 0 ? [] : [`## ${title}`, '', ...entries, ''];
+
+/** Enough to write a working link from here; the reference has every key. */
+const linking = () => {
+  const cylinder = getShape('cylinder');
+  return [
+    '## Linking to a set-up pattern',
+    '',
+    `A shape page opens with your sizes when its address carries them, so you can send someone a pattern ready to print. Start the query with \`v=1\` (required) and \`unit=cm\` or \`unit=in\`, then give every measurement the shape lists, in that unit. For example: ${SITE.url}${shapePath(cylinder.slug)}?${exampleQuery(cylinder)}`,
+    '',
+    `- [Pattern link reference](${SITE.url}${PATTERN_LINKS_PATH}): every shape's measurement keys, options, ranges and defaults, plus material, thickness, seam allowance and paper size.`,
+    '',
+  ];
+};
 
 export const llmsText = () => {
   const home = homeCopy();
@@ -66,6 +81,7 @@ export const llmsText = () => {
         entry(materialCopy(slug).meta, materialPath(slug)),
       ),
     ),
+    ...linking(),
     ...listing('Embedding', [entry(embedCopy().meta, EMBED_GUIDE_PATH)]),
     ...(questions.length > 0 ? ['## Questions', '', ...questions] : []),
   ]
