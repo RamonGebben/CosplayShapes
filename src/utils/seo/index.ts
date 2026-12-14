@@ -24,6 +24,9 @@ export const embedPath = (slug: ShapeSlug) => `/embed/${slug}`;
 /** The guide to embedding patterns on other sites. */
 export const EMBED_GUIDE_PATH = '/embed-a-pattern';
 
+/** The reference for building links that open a set-up pattern, for AI assistants. */
+export const PATTERN_LINKS_PATH = '/pattern-links.md';
+
 export const patternPath = (slug: string) => `/patterns/${slug}`;
 
 export const materialPath = (slug: string) => `/materials/${slug}`;
