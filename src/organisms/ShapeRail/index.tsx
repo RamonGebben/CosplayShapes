@@ -1,5 +1,5 @@
 import { Stack } from '~/atoms/Stack';
-import { PROFILES } from '~/utils/seo';
+import { INSTAGRAM_HANDLE, PROFILES } from '~/utils/seo';
 import { TIERS, type ShapeSlug } from '~/utils/shapes';
 import { Brand } from './components/Brand';
 import { Category } from './components/Category';
@@ -46,6 +46,11 @@ export const ShapeRail = ({ active }: { active?: ShapeSlug }) => (
       Helped?{' '}
       <a href={PROFILES.kofi} target="_blank" rel="noopener noreferrer">
         Tip on Ko-fi
+      </a>
+      <br />
+      Follow{' '}
+      <a href={PROFILES.instagram} target="_blank" rel="noopener noreferrer">
+        {INSTAGRAM_HANDLE}
       </a>
     </Foot>
   </Rail>

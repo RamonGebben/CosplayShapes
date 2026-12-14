@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SITE } from '~/utils/seo';
+import { PROFILES, SITE } from '~/utils/seo';
 import { SHAPES } from '~/utils/shapes';
 import {
   breadcrumbSchema,
@@ -33,7 +33,7 @@ describe('websiteSchema', () => {
   it('names who publishes the site and where else to find them', () => {
     const { publisher } = websiteSchema();
     expect(publisher.name).toBe(SITE.name);
-    expect(publisher.sameAs.length).toBeGreaterThan(0);
+    expect(publisher.sameAs).toContain(PROFILES.instagram);
   });
 });
 

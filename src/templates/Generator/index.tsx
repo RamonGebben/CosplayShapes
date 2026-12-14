@@ -130,11 +130,13 @@ export const Generator = ({
     }
   };
 
-  const onSvg = () =>
+  const onSvg = () => {
     downloadBlob(
       new Blob([patternSvg(layout, label)], { type: 'image/svg+xml' }),
       patternFileName(slug, 'svg'),
     );
+    setStatus('svgDone');
+  };
 
   return (
     <Frame>

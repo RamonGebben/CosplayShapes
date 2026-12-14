@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Grid } from '~/atoms/Grid';
 import { Section } from '~/atoms/Section';
 import { Caption, Display, Lead } from '~/atoms/Typography';
-import { PROFILES } from '~/utils/seo';
+import { INSTAGRAM_HANDLE, MAKER, PROFILES } from '~/utils/seo';
 import { TIERS } from '~/utils/shapes';
 import { Category } from './components/Category';
 import { Credits } from './components/Credits';
@@ -13,7 +13,7 @@ import { Intro } from './components/Intro';
 import { ShapeTile } from './components/ShapeTile';
 import { TierHeader } from './components/TierHeader';
 
-/** The maker's credit and Ko-fi tip link, shown in the intro or at the foot of the page. */
+/** The maker's credit, the Instagram ask and the Ko-fi tip link, shown in the intro or at the foot of the page. */
 const credit = (
   <>
     <p>
@@ -22,9 +22,16 @@ const credit = (
         ❤️
       </span>{' '}
       by{' '}
-      <a href={PROFILES.instagram} target="_blank" rel="noopener noreferrer">
-        @kernel.cosplay
+      <a href={MAKER.instagram} target="_blank" rel="noopener noreferrer">
+        {MAKER.handle}
       </a>
+    </p>
+    <p>
+      Made something? Tag{' '}
+      <a href={PROFILES.instagram} target="_blank" rel="noopener noreferrer">
+        {INSTAGRAM_HANDLE}
+      </a>{' '}
+      on Instagram
     </p>
     <p>
       Helped?{' '}
