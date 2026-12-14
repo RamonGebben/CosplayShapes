@@ -89,22 +89,23 @@ export const ExportBar = ({
       <Summary>
         <Details $tone="muted" $numeric>
           <b>{pieces}</b> on <b>{pages}</b> + a scale guide page
-          <Status role="status" $error={message.error}>
-            {message.text}
-          </Status>
-          {message.ask && (
-            <span>
-              Made something with it? Tag{' '}
-              <TextLink
-                href={PROFILES.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {INSTAGRAM_HANDLE}
-              </TextLink>{' '}
-              on Instagram, I&apos;d love to see it.
-            </span>
-          )}
+          {/* One live region, so the Instagram ask is read out with the outcome. */}
+          <span role="status">
+            <Status $error={message.error}>{message.text}</Status>
+            {message.ask && (
+              <span>
+                Made something with it? Tag{' '}
+                <TextLink
+                  href={PROFILES.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {INSTAGRAM_HANDLE}
+                </TextLink>{' '}
+                on Instagram, I&apos;d love to see it.
+              </span>
+            )}
+          </span>
         </Details>
       </Summary>
       <Actions $pinned={pinned}>

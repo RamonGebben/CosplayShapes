@@ -688,7 +688,7 @@ const pieceList = (
 };
 
 /** The least room between the Instagram ask and the page link, in mm. */
-const FOOTER_GAP = 6;
+export const FOOTER_GAP = 6;
 
 /**
  * "Tag @cosplayshapes on Instagram" from x, the handle bold and clickable,

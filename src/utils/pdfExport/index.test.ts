@@ -10,11 +10,12 @@ import {
 import { inside } from '~/utils/assembly';
 import { describe, expect, it } from 'vitest';
 import { spotFinder } from '~/utils/labelSpot';
-import { PAPERS, layoutPattern } from '~/utils/layout';
+import { PAGE_MARGIN_MM, PAPERS, layoutPattern } from '~/utils/layout';
 import { getMaterial } from '~/utils/materials';
 import { buildPattern } from '~/utils/pattern';
-import { PROFILES } from '~/utils/seo';
+import { INSTAGRAM_HANDLE, PROFILES } from '~/utils/seo';
 import {
+  FOOTER_GAP,
   entryHeight,
   fitLabel,
   flowList,
@@ -103,14 +104,47 @@ describe('patternPdf', () => {
     tiles.forEach(targets => expect(targets).toEqual([SHARE]));
   });
 
-  it('leaves out the Instagram ask when the page link leaves no room', async () => {
-    const link = `https://cosplayshapes.com/${'long-'.repeat(20)}`;
-    const bytes = await patternPdf(layoutFor(900), PAPERS.a4, {
-      ...META,
-      link,
-    });
-    const [guide] = linkTargets(await PDFDocument.load(bytes));
-    expect(guide).toEqual([SHARE, SHARE]);
+  it('drops the Instagram ask exactly when the page link would come within the gap', async () => {
+    // The guide footer as printed, measured the way the export measures it.
+    const fonts = await PDFDocument.create().then(async doc => ({
+      regular: await doc.embedFont(StandardFonts.Helvetica),
+      bold: await doc.embedFont(StandardFonts.HelveticaBold),
+    }));
+    const mm = (font: typeof fonts.regular, value: string) =>
+      font.widthOfTextAtSize(value, 9) / (72 / 25.4);
+    const left = PAGE_MARGIN_MM + 4;
+    const right = PAPERS.a4.width - left;
+    const askEnd =
+      left +
+      mm(fonts.regular, 'Generated with ') +
+      mm(fonts.bold, 'CosplayShapes') +
+      mm(fonts.regular, '  ·  Tag ') +
+      mm(fonts.bold, INSTAGRAM_HANDLE) +
+      mm(fonts.regular, ' on Instagram');
+    const linkFor = (length: number) =>
+      `cosplayshapes.com/patterns/${'m'.repeat(length)}`;
+    const room = (length: number) =>
+      right - mm(fonts.regular, linkFor(length)) - askEnd;
+    // The first link long enough to leave less than the gap.
+    const tooLong = Array.from({ length: 60 }, (_, n) => n).find(
+      n => room(n) < FOOTER_GAP,
+    );
+    if (tooLong === undefined || tooLong === 0)
+      throw new Error('No link length crosses the gap on A4');
+
+    const guideLinks = async (length: number) => {
+      const bytes = await patternPdf(layoutFor(900), PAPERS.a4, {
+        ...META,
+        link: `https://${linkFor(length)}`,
+      });
+      return linkTargets(await PDFDocument.load(bytes))[0];
+    };
+    expect(await guideLinks(tooLong - 1)).toEqual([
+      SHARE,
+      PROFILES.instagram,
+      SHARE,
+    ]);
+    expect(await guideLinks(tooLong)).toEqual([SHARE, SHARE]);
   });
 
   it('embeds Big Shoulders for the headings when its bytes are passed', async () => {
