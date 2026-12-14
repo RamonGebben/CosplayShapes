@@ -13,6 +13,7 @@ import { spotFinder } from '~/utils/labelSpot';
 import { PAPERS, layoutPattern } from '~/utils/layout';
 import { getMaterial } from '~/utils/materials';
 import { buildPattern } from '~/utils/pattern';
+import { PROFILES } from '~/utils/seo';
 import {
   entryHeight,
   fitLabel,
@@ -97,9 +98,19 @@ describe('patternPdf', () => {
   it('links every page to the exact pattern, QR code included', async () => {
     const bytes = await patternPdf(layoutFor(900), PAPERS.a4, META);
     const [guide, ...tiles] = linkTargets(await PDFDocument.load(bytes));
-    // The QR code and the footer link.
-    expect(guide).toEqual([SHARE, SHARE]);
+    // The QR code, the Instagram handle and the footer link.
+    expect(guide).toEqual([SHARE, PROFILES.instagram, SHARE]);
     tiles.forEach(targets => expect(targets).toEqual([SHARE]));
+  });
+
+  it('leaves out the Instagram ask when the page link leaves no room', async () => {
+    const link = `https://cosplayshapes.com/${'long-'.repeat(20)}`;
+    const bytes = await patternPdf(layoutFor(900), PAPERS.a4, {
+      ...META,
+      link,
+    });
+    const [guide] = linkTargets(await PDFDocument.load(bytes));
+    expect(guide).toEqual([SHARE, SHARE]);
   });
 
   it('embeds Big Shoulders for the headings when its bytes are passed', async () => {
