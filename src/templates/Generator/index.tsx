@@ -73,7 +73,15 @@ export const Generator = ({
   } = useGenerator(slug, search, preset && new URLSearchParams(preset));
   useUrlSync(state, edited);
   const [edge, setEdge] = useState(shape.fields[0].edge);
-  const [status, setStatus] = useState<ExportStatus>('idle');
+  // An export's outcome holds for the settings it was made from: change the
+  // pattern or the paper and the message goes, as it no longer describes it.
+  const [outcome, setOutcome] = useState<{
+    status: ExportStatus;
+    from: typeof state;
+  }>({ status: 'idle', from: state });
+  const status = outcome.from === state ? outcome.status : 'idle';
+  const setStatus = (next: ExportStatus) =>
+    setOutcome({ status: next, from: state });
   const [making, setMaking] = useState(false);
   const [embedding, setEmbedding] = useState(false);
   const material = getMaterial(state.material);
@@ -171,10 +179,7 @@ export const Generator = ({
           pieces={summary.pieces}
           pages={summary.pages}
           paper={state.paper}
-          onPaper={value => {
-            setStatus('idle');
-            dispatch({ type: 'paper', paper: value });
-          }}
+          onPaper={value => dispatch({ type: 'paper', paper: value })}
           onPdf={onPdf}
           onSvg={onSvg}
           onShare={onShare}
