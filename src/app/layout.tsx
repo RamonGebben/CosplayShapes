@@ -4,6 +4,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Atkinson_Hyperlegible, Big_Shoulders } from 'next/font/google';
 import { StyledComponentsRegistry } from '~/providers/StyledComponentsRegistry';
 import { ThemeProvider } from '~/providers/ThemeProvider';
+import { UmamiScript } from '~/atoms/UmamiScript';
 import { homeCopy } from '~/utils/copy';
 import { SITE } from '~/utils/seo';
 
@@ -62,6 +63,7 @@ export const viewport: Viewport = {
  * analytics. Site chrome lives in `(site)/layout`, the embed's in `embed/`.
  */
 const RootLayout = ({ children }: LayoutProps<'/'>) => {
+  const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID?.trim();
   return (
     <html lang="en" className={`${atkinson.variable} ${bigShoulders.variable}`}>
       <body>
@@ -70,6 +72,12 @@ const RootLayout = ({ children }: LayoutProps<'/'>) => {
         </StyledComponentsRegistry>
         <Analytics />
         <SpeedInsights />
+        {umamiWebsiteId && (
+          <UmamiScript
+            websiteId={umamiWebsiteId}
+            domain={new URL(SITE.url).hostname}
+          />
+        )}
       </body>
     </html>
   );
