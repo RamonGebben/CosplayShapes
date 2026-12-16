@@ -63,3 +63,6 @@ storybook-static
 .impeccable/questions/*.log
 .impeccable/critique/
 .impeccable/mocks/
+
+# social media drafts and assets: kept local, not in source control
+/social/
