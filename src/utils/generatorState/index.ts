@@ -83,13 +83,17 @@ const inUnit = (raw: string, from: Unit, to: Unit, extraPlaces = 0) => {
 // so diameters keep one more place.
 const DIAMETER_EXTRA_PLACES = 1;
 
+/** A circumference in mm as the text of its diameter field. */
+const diameterText = (circumferenceMm: number, unit: Unit) =>
+  toInputValue(circumferenceMm / Math.PI, unit, DIAMETER_EXTRA_PLACES);
+
 /** Works out one of a round field's pair from the other, blank if it doesn't parse. */
 const counterpart = (raw: string, unit: Unit, to: RoundMeasure) => {
   const value = parseInput(raw);
   if (value === undefined) return '';
   const mm = fromUnit(value, unit);
   return to === 'diameter'
-    ? toInputValue(mm / Math.PI, unit, DIAMETER_EXTRA_PLACES)
+    ? diameterText(mm, unit)
     : toInputValue(mm * Math.PI, unit);
 };
 
@@ -159,14 +163,7 @@ export const initialState = (
     diameters: Object.fromEntries(
       shape.fields
         .filter(isRoundField)
-        .map(field => [
-          field.key,
-          toInputValue(
-            examples[field.key] / Math.PI,
-            unit,
-            DIAMETER_EXTRA_PLACES,
-          ),
-        ]),
+        .map(field => [field.key, diameterText(examples[field.key], unit)]),
     ),
     measuredBy: {},
     typed: {},
@@ -238,7 +235,7 @@ const withDerived = (state: GeneratorState, option: string) => {
           .filter(({ field }) => isRoundField(field))
           .map(({ field, value }) => [
             field.key,
-            toInputValue(value / Math.PI, state.unit, DIAMETER_EXTRA_PLACES),
+            diameterText(value, state.unit),
           ]),
       ),
     },

@@ -71,12 +71,10 @@ const fieldExample = (field: ShapeField) =>
 
 /** What a field an option shows is while that option is off. */
 const followNote = (field: ShapeField) => {
-  if (field.kind !== 'length' || !field.when) return '';
-  const off = `With ${code(`${field.when}=0`)} it is`;
-  if (field.radiusOf)
-    return `${off} the radius of ${code(field.radiusOf)} instead.`;
-  if (field.sameAs) return `${off} the same as ${code(field.sameAs)} instead.`;
-  return '';
+  if (field.kind !== 'length' || !field.when || !field.follows) return '';
+  const { key, as } = field.follows;
+  const what = as === 'radius' ? 'the radius of' : 'the same as';
+  return `With ${code(`${field.when}=0`)} it is ${what} ${code(key)} instead.`;
 };
 
 const fieldRow = (field: ShapeField) => [

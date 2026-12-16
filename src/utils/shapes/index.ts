@@ -38,13 +38,12 @@ export interface LengthField {
   /** The option that shows this field; while it's off the field isn't used. */
   when?: string;
   /**
-   * While its option is off, the field is the radius of this round field.
-   * Turning the option on starts the field from that value. Kept as data,
-   * not a function, so shapes can be handed to client components.
+   * While its option is off, the field follows another: its value, or the
+   * radius of a round one. Turning the option on starts the field from that.
+   * Kept as data, not a function, so shapes can be handed to client
+   * components.
    */
-  radiusOf?: string;
-  /** While its option is off, the field is the same as this one, as radiusOf. */
-  sameAs?: string;
+  follows?: { key: string; as: 'same' | 'radius' };
   /**
    * The smallest length allowed, inclusive, such as 0 for room added to a
    * measurement. Without it a length must be more than 0.
@@ -486,7 +485,7 @@ export const SHAPES: Array<Shape> = [
         edge: 'bottom',
         hint: 'Around the bottom. The middle stays halfway up.',
         when: 'setBottom',
-        sameAs: 'top',
+        follows: { key: 'top', as: 'same' },
       },
     ],
     options: [
@@ -524,7 +523,7 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: 'From the rim straight up to the top, not over the curve.',
         when: 'setHeight',
-        radiusOf: 'circumference',
+        follows: { key: 'circumference', as: 'radius' },
       },
     ],
     options: [
@@ -1024,10 +1023,9 @@ export const followedValue = (
   field: ShapeField,
   mm: Record<string, number>,
 ) => {
-  if (field.kind !== 'length') return undefined;
-  if (field.radiusOf) return mm[field.radiusOf] / (2 * Math.PI);
-  if (field.sameAs) return mm[field.sameAs];
-  return undefined;
+  if (field.kind !== 'length' || !field.follows) return undefined;
+  const value = mm[field.follows.key];
+  return field.follows.as === 'radius' ? value / (2 * Math.PI) : value;
 };
 
 /**

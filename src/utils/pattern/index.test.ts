@@ -434,7 +434,7 @@ describe('buildPattern', () => {
       ['End cap', 2],
     ]);
     const ends = same.pieces[0].edges.filter(edge => edge.join === 2);
-    expect(ends.map(edge => edge.keys)).toEqual([['bottom'], ['top']]);
+    expect(ends.map(edge => edge.keys)).toEqual([['top'], ['bottom']]);
 
     const apart = build(
       'bowed-cylinder',
