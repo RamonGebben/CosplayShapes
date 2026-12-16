@@ -752,6 +752,21 @@ export const bowedCylinder = (input: BuildInput): BuildResult => {
     radiusOf,
   );
   const centre = [middleRadius, height / 2] as const;
+  // An arc upright at the middle can only reach an end within half the
+  // height of it, across; any further and it would fold back on itself.
+  if (
+    Math.max(
+      Math.abs(middleRadius - topRadius),
+      Math.abs(middleRadius - bottomRadius),
+    ) >
+    height / 2
+  )
+    return {
+      ok: false,
+      field: 'middle',
+      message:
+        'The middle is too far from the ends for this height. Make the bow smaller or the cylinder taller.',
+    };
   return goredPattern(input, {
     segments: [
       bowedHalf([topRadius, height], centre),

@@ -424,6 +424,15 @@ describe('buildPattern', () => {
     expect(widest[1]).toBeCloseTo(150, 6);
   });
 
+  it('refuses a bow deeper than half the bowed cylinder’s height', () => {
+    expect(
+      buildPattern(
+        'bowed-cylinder',
+        input(bowedDims({ middle: 900, height: 30 })),
+      ),
+    ).toMatchObject({ ok: false, field: 'middle' });
+  });
+
   it('caps a bowed cylinder’s ends: one shape twice when they match', () => {
     const same = build(
       'bowed-cylinder',
