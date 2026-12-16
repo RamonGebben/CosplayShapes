@@ -69,6 +69,14 @@ const fieldExample = (field: ShapeField) =>
     ? String(field.example)
     : `${toInputValue(field.example, 'cm')} (cm)`;
 
+/** What a field an option shows is while that option is off. */
+const followNote = (field: ShapeField) => {
+  if (field.kind !== 'length' || !field.when || !field.follows) return '';
+  const { key, as } = field.follows;
+  const what = as === 'radius' ? 'the radius of' : 'the same as';
+  return `With ${code(`${field.when}=0`)} it is ${what} ${code(key)} instead.`;
+};
+
 const fieldRow = (field: ShapeField) => [
   code(field.key),
   [
@@ -78,9 +86,7 @@ const fieldRow = (field: ShapeField) => [
       ? `Or give it across as ${code(`${field.key}_d`)} (${field.diameterLabel}).`
       : '',
     onlyWhen(field).trim(),
-    field.kind === 'length' && field.radiusOf && field.when
-      ? `With ${code(`${field.when}=0`)} it is the radius of ${code(field.radiusOf)} instead.`
-      : '',
+    followNote(field),
   ]
     .filter(Boolean)
     .join(' '),

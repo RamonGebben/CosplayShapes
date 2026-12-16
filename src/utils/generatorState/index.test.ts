@@ -39,6 +39,21 @@ describe('generatorReducer', () => {
     expect(state.diameters).toEqual({ top: '8.28', bottom: '10.19' });
   });
 
+  it('starts a revealed field, and its diameter, from what it followed', () => {
+    const typed = generatorReducer(initialState('bowed-cylinder'), {
+      type: 'dim',
+      key: 'top',
+      value: '31.4',
+    });
+    const state = generatorReducer(typed, {
+      type: 'option',
+      key: 'setBottom',
+      value: true,
+    });
+    expect(state.dims.bottom).toBe('31.4');
+    expect(state.diameters.bottom).toBe('9.99');
+  });
+
   it('fills in the diameter as the circumference is typed', () => {
     const state = generatorReducer(initialState('cylinder'), {
       type: 'dim',

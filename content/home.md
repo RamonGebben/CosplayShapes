@@ -45,6 +45,9 @@ rescaling before you print.
   [tapered prism](/tapered-prism) for a faceted look.
 - **Arm bands, wrist bands and straight tubes:** a [cylinder](/cylinder).
 - **Boot tops and slanted cuffs:** an [angled cylinder](/angled-cylinder).
+- **[Barrels](/patterns/barrel), kegs and [chalices](/patterns/chalice):** a
+  [bowed cylinder](/bowed-cylinder), bowed out for a barrel or in for a
+  chalice.
 - **Horns, claws and circular spikes:** a [cone](/cone) for a straight one, a
   [curved horn](/curved-horn) for one that curls, like a
   [demon horn](/patterns/demon-horn).

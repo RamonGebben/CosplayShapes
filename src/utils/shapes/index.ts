@@ -5,6 +5,7 @@ export type ShapeSlug =
   | 'curved-horn'
   | 'cone'
   | 'truncated-cone'
+  | 'bowed-cylinder'
   | 'dome'
   | 'pointed-dome'
   | 'hat-dome'
@@ -37,11 +38,12 @@ export interface LengthField {
   /** The option that shows this field; while it's off the field isn't used. */
   when?: string;
   /**
-   * While its option is off, the field is the radius of this round field.
-   * Turning the option on starts the field from that value. Kept as data,
-   * not a function, so shapes can be handed to client components.
+   * While its option is off, the field follows another: its value, or the
+   * radius of a round one. Turning the option on starts the field from that.
+   * Kept as data, not a function, so shapes can be handed to client
+   * components.
    */
-  radiusOf?: string;
+  follows?: { key: string; as: 'same' | 'radius' };
   /**
    * The smallest length allowed, inclusive, such as 0 for room added to a
    * measurement. Without it a length must be more than 0.
@@ -436,6 +438,67 @@ export const SHAPES: Array<Shape> = [
     options: [endsOption('Adds a round cap for each end.')],
   },
   {
+    slug: 'bowed-cylinder',
+    name: 'Bowed cylinder',
+    category: 'tubes',
+    example: 'Barrel prop',
+    intro:
+      'A tube with curved sides, bowed out like a barrel or in like a chalice, built from staves that run top to bottom. Use it for barrels, kegs, tankards, goblets and pillars. Measure around the ends and the middle, and the height between the ends.',
+    fields: [
+      {
+        kind: 'length',
+        key: 'top',
+        label: 'Top circumference',
+        diameterLabel: 'Top diameter',
+        example: 600,
+        edge: 'top',
+        hint: 'Around the top end. The bottom matches it unless you set the bottom apart.',
+      },
+      {
+        kind: 'length',
+        key: 'middle',
+        label: 'Middle circumference',
+        diameterLabel: 'Middle diameter',
+        example: 720,
+        edge: 'middle',
+        hint: 'Around the middle, halfway up. More than the ends bows it out like a barrel, less bows it in like a chalice.',
+      },
+      {
+        kind: 'length',
+        key: 'height',
+        label: 'Height',
+        example: 300,
+        edge: 'height',
+        hint: 'From end to end, straight up, not over the curve.',
+      },
+      {
+        ...goresField('tube'),
+        label: 'Staves',
+        hint: 'More staves make a rounder tube with more seams.',
+      },
+      {
+        kind: 'length',
+        key: 'bottom',
+        label: 'Bottom circumference',
+        diameterLabel: 'Bottom diameter',
+        example: 600,
+        edge: 'bottom',
+        hint: 'Around the bottom. The middle stays halfway up.',
+        when: 'setBottom',
+        follows: { key: 'top', as: 'same' },
+      },
+    ],
+    options: [
+      {
+        key: 'setBottom',
+        label: 'Set the bottom apart',
+        hint: 'Off, the bottom is as wide as the top.',
+        example: false,
+      },
+      endsOption('Adds a round cap for each end.'),
+    ],
+  },
+  {
     slug: 'dome',
     name: 'Dome',
     category: 'domes',
@@ -460,7 +523,7 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: 'From the rim straight up to the top, not over the curve.',
         when: 'setHeight',
-        radiusOf: 'circumference',
+        follows: { key: 'circumference', as: 'radius' },
       },
     ],
     options: [
@@ -956,10 +1019,14 @@ export const isRoundField = (field: ShapeField): field is RoundField =>
 export const hasRoundFields = (shape: Shape) => shape.fields.some(isRoundField);
 
 /** What a hidden field follows from the other measurements, in mm. */
-export const followedValue = (field: ShapeField, mm: Record<string, number>) =>
-  field.kind === 'length' && field.radiusOf
-    ? mm[field.radiusOf] / (2 * Math.PI)
-    : undefined;
+export const followedValue = (
+  field: ShapeField,
+  mm: Record<string, number>,
+) => {
+  if (field.kind !== 'length' || !field.follows) return undefined;
+  const value = mm[field.follows.key];
+  return field.follows.as === 'radius' ? value / (2 * Math.PI) : value;
+};
 
 /**
  * The measurements a shape is built from: what was read for each field in
