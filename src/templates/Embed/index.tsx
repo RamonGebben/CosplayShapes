@@ -21,6 +21,7 @@ import {
   type EmbedMode,
   type HostMessage,
 } from '~/utils/embedProtocol';
+import { trackDownload } from '~/utils/analytics';
 import { generatorReducer, type GeneratorAction } from '~/utils/generatorState';
 import { getMaterial } from '~/utils/materials';
 import { materialLabel, patternSummary } from '~/utils/patternText';
@@ -183,6 +184,12 @@ export const Embed = ({ slug, search }: EmbedProps) => {
         unit: state.unit,
         pagePath: shapePath(slug),
         share: link,
+      });
+      trackDownload(state, {
+        shape: slug,
+        format: 'pdf',
+        page: shapePath(slug),
+        source: 'embed',
       });
     } catch {
       setPdfFailed(true);

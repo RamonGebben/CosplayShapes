@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { ShapeRail } from '~/organisms/ShapeRail';
+import { track, trackDownload } from '~/utils/analytics';
 import { downloadBlob, patternFileName } from '~/utils/download';
 import { downloadPatternPdf } from '~/utils/pdfDownload';
 import { getMaterial } from '~/utils/materials';
@@ -93,6 +94,15 @@ export const Generator = ({
   const linkTo = (origin: string) => `${origin}${pagePath}?${toSearch(state)}`;
   const guideRef = useRef<HTMLDivElement>(null);
   const readingGuide = useReached(guideRef);
+  const trackFile = (format: 'pdf' | 'svg') =>
+    trackDownload(state, {
+      shape: slug,
+      format,
+      page: pagePath,
+      source: 'generator',
+    });
+  const trackShare = (method: 'share-sheet' | 'clipboard') =>
+    track('pattern-share', { shape: slug, page: pagePath, method });
 
   const onPdf = async () => {
     setMaking(true);
@@ -108,6 +118,7 @@ export const Generator = ({
         pagePath,
         share: linkTo(SITE.url),
       });
+      trackFile('pdf');
       setStatus('done');
     } catch {
       setStatus('failed');
@@ -120,18 +131,22 @@ export const Generator = ({
     // This host, so a link copied from a local or preview build opens there.
     const url = linkTo(window.location.origin);
     if (canShareSheet()) {
-      const shared = await navigator
+      const answered = await navigator
         .share({ title: `${title ?? shape.name} pattern`, url })
-        .then(() => true)
+        .then(() => {
+          trackShare('share-sheet');
+          return true;
+        })
         // Dismissing the sheet is an answer; any other failure falls back.
         .catch(
           (error: unknown) =>
             error instanceof DOMException && error.name === 'AbortError',
         );
-      if (shared) return;
+      if (answered) return;
     }
     try {
       await navigator.clipboard.writeText(url);
+      trackShare('clipboard');
       setStatus('copied');
     } catch {
       setStatus('copyFailed');
@@ -143,6 +158,7 @@ export const Generator = ({
       new Blob([patternSvg(layout, label)], { type: 'image/svg+xml' }),
       patternFileName(slug, 'svg'),
     );
+    trackFile('svg');
     setStatus('svgDone');
   };
 
@@ -183,7 +199,10 @@ export const Generator = ({
           onPdf={onPdf}
           onSvg={onSvg}
           onShare={onShare}
-          onEmbed={() => setEmbedding(true)}
+          onEmbed={() => {
+            setEmbedding(true);
+            track('embed-code-open', { shape: slug, page: pagePath });
+          }}
           status={status}
           making={making}
           disabled={stale}
