@@ -38,7 +38,7 @@ test('remembers the unit on the next shape from the rail', async ({ page }) => {
   await page.getByRole('button', { name: 'Imperial (in)' }).click();
   await page
     .getByRole('navigation', { name: 'Shapes' })
-    .getByRole('link', { name: 'Cylinder' })
+    .getByRole('link', { name: 'Cylinder', exact: true })
     .click();
   await expect(page).toHaveURL(/\/cylinder$/);
   await expect(
