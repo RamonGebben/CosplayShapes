@@ -28,15 +28,12 @@ export interface AnalyticsEvents {
   'embed-code-open': { shape: ShapeSlug; page: string };
 }
 
-type Umami = {
-  track: (event: string, data?: Record<string, string>) => void;
-};
-
-/** What Umami's script puts on the window, when it has loaded. */
-const umami = () =>
-  typeof window === 'undefined'
-    ? undefined
-    : (window as Window & { umami?: Umami }).umami;
+declare global {
+  interface Window {
+    /** Put there by Umami's script, once it has loaded. */
+    umami?: { track: (event: string, data?: object) => void };
+  }
+}
 
 /**
  * Sends an event to Umami. Does nothing when the script isn't there (no
@@ -47,8 +44,23 @@ export const track = <Name extends keyof AnalyticsEvents>(
   data: AnalyticsEvents[Name],
 ) => {
   try {
-    umami()?.track(name, data);
+    if (typeof window !== 'undefined') window.umami?.track(name, data);
   } catch {
     // Analytics must never break a download or a share.
   }
 };
+
+/** A pattern download, with the settings it was made with read off `state`. */
+export const trackDownload = (
+  state: Pick<GeneratorState, 'paper' | 'material' | 'unit'>,
+  event: Pick<
+    AnalyticsEvents['pattern-download'],
+    'shape' | 'format' | 'page' | 'source'
+  >,
+) =>
+  track('pattern-download', {
+    ...event,
+    paper: state.paper,
+    material: state.material,
+    unit: state.unit,
+  });

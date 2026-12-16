@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { track } from '.';
+import { track, trackDownload } from '.';
 
 const shareEvent = {
   shape: 'cylinder',
@@ -41,5 +41,31 @@ describe('track', () => {
     });
 
     expect(() => track('pattern-share', shareEvent)).not.toThrow();
+  });
+});
+
+describe('trackDownload', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('adds the paper, material and unit from the settings', () => {
+    const umamiTrack = vi.fn();
+    vi.stubGlobal('window', { umami: { track: umamiTrack } });
+
+    trackDownload(
+      { paper: 'a4', material: 'eva', unit: 'cm' },
+      { shape: 'cylinder', format: 'pdf', page: '/cylinder', source: 'embed' },
+    );
+
+    expect(umamiTrack).toHaveBeenCalledWith('pattern-download', {
+      shape: 'cylinder',
+      format: 'pdf',
+      page: '/cylinder',
+      source: 'embed',
+      paper: 'a4',
+      material: 'eva',
+      unit: 'cm',
+    });
   });
 });

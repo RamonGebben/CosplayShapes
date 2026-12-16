@@ -21,7 +21,7 @@ import {
   type EmbedMode,
   type HostMessage,
 } from '~/utils/embedProtocol';
-import { track } from '~/utils/analytics';
+import { trackDownload } from '~/utils/analytics';
 import { generatorReducer, type GeneratorAction } from '~/utils/generatorState';
 import { getMaterial } from '~/utils/materials';
 import { materialLabel, patternSummary } from '~/utils/patternText';
@@ -185,14 +185,11 @@ export const Embed = ({ slug, search }: EmbedProps) => {
         pagePath: shapePath(slug),
         share: link,
       });
-      track('pattern-download', {
+      trackDownload(state, {
         shape: slug,
         format: 'pdf',
-        page: '/embed',
+        page: shapePath(slug),
         source: 'embed',
-        paper: state.paper,
-        material: state.material,
-        unit: state.unit,
       });
     } catch {
       setPdfFailed(true);
