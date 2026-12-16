@@ -11,7 +11,10 @@ export interface AnalyticsEvents {
   'pattern-download': {
     shape: ShapeSlug;
     format: 'pdf' | 'svg';
-    /** The page it came from: the shape's, a use page's, or the embed. */
+    /**
+     * The page it came from: the shape's or a use page's. An embed reports
+     * its shape's page; `source` tells the two apart.
+     */
     page: string;
     source: 'generator' | 'embed';
     paper: GeneratorState['paper'];
