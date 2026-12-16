@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { ShapeRail } from '~/organisms/ShapeRail';
+import { track } from '~/utils/analytics';
 import { downloadBlob, patternFileName } from '~/utils/download';
 import { downloadPatternPdf } from '~/utils/pdfDownload';
 import { getMaterial } from '~/utils/materials';
@@ -93,6 +94,16 @@ export const Generator = ({
   const linkTo = (origin: string) => `${origin}${pagePath}?${toSearch(state)}`;
   const guideRef = useRef<HTMLDivElement>(null);
   const readingGuide = useReached(guideRef);
+  const trackDownload = (format: 'pdf' | 'svg') =>
+    track('pattern-download', {
+      shape: slug,
+      format,
+      page: pagePath,
+      source: 'generator',
+      paper: state.paper,
+      material: state.material,
+      unit: state.unit,
+    });
 
   const onPdf = async () => {
     setMaking(true);
@@ -108,6 +119,7 @@ export const Generator = ({
         pagePath,
         share: linkTo(SITE.url),
       });
+      trackDownload('pdf');
       setStatus('done');
     } catch {
       setStatus('failed');
@@ -120,18 +132,31 @@ export const Generator = ({
     // This host, so a link copied from a local or preview build opens there.
     const url = linkTo(window.location.origin);
     if (canShareSheet()) {
-      const shared = await navigator
+      const outcome = await navigator
         .share({ title: `${title ?? shape.name} pattern`, url })
-        .then(() => true)
+        .then(() => 'shared' as const)
         // Dismissing the sheet is an answer; any other failure falls back.
-        .catch(
-          (error: unknown) =>
-            error instanceof DOMException && error.name === 'AbortError',
+        .catch((error: unknown) =>
+          error instanceof DOMException && error.name === 'AbortError'
+            ? ('dismissed' as const)
+            : ('failed' as const),
         );
-      if (shared) return;
+      if (outcome === 'shared') {
+        track('pattern-share', {
+          shape: slug,
+          page: pagePath,
+          method: 'share-sheet',
+        });
+      }
+      if (outcome !== 'failed') return;
     }
     try {
       await navigator.clipboard.writeText(url);
+      track('pattern-share', {
+        shape: slug,
+        page: pagePath,
+        method: 'clipboard',
+      });
       setStatus('copied');
     } catch {
       setStatus('copyFailed');
@@ -143,6 +168,7 @@ export const Generator = ({
       new Blob([patternSvg(layout, label)], { type: 'image/svg+xml' }),
       patternFileName(slug, 'svg'),
     );
+    trackDownload('svg');
     setStatus('svgDone');
   };
 
@@ -183,7 +209,10 @@ export const Generator = ({
           onPdf={onPdf}
           onSvg={onSvg}
           onShare={onShare}
-          onEmbed={() => setEmbedding(true)}
+          onEmbed={() => {
+            setEmbedding(true);
+            track('embed-code-open', { shape: slug, page: pagePath });
+          }}
           status={status}
           making={making}
           disabled={stale}
