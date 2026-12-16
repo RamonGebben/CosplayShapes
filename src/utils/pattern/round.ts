@@ -408,6 +408,12 @@ interface GoredSpec {
   sideKeys: Array<string>;
   /** Keys for the open bottom edge, when the profile doesn't close there. */
   rimKey?: string;
+  /** Keys for the open top edge, when the profile doesn't close there. */
+  topKey?: string;
+  /** The joins the open ends belong to, when caps close them. */
+  endJoins?: { top: number; rim: number };
+  /** What the maker calls one panel, when not a gore. */
+  pieceName?: string;
   /** Lines across the gore at joins between segments, such as an equator. */
   across?: Array<{ join: number; keys: Array<string> }>;
   /** Notch the seams at every join as well as halfway. */
@@ -423,6 +429,9 @@ const goredPattern = (
     gores,
     sideKeys,
     rimKey,
+    topKey,
+    endJoins,
+    pieceName = 'Gore',
     across = [],
     notchJoins = false,
     facts,
@@ -440,7 +449,7 @@ const goredPattern = (
   ];
   const piece = makePiece({
     id: 'A',
-    name: 'Gore',
+    name: pieceName,
     cut: gores,
     outline,
     edges: [
@@ -448,7 +457,22 @@ const goredPattern = (
       { keys: sideKeys, points: right, join: 1 },
       { keys: sideKeys, points: left, join: 1 },
       ...(rimKey
-        ? [{ keys: [rimKey], points: [right[right.length - 1], left[0]] }]
+        ? [
+            {
+              keys: [rimKey],
+              points: [right[right.length - 1], left[0]],
+              ...(endJoins && { join: endJoins.rim }),
+            },
+          ]
+        : []),
+      ...(topKey
+        ? [
+            {
+              keys: [topKey],
+              points: [left[left.length - 1], right[0]],
+              ...(endJoins && { join: endJoins.top }),
+            },
+          ]
         : []),
       ...across.map(({ join, keys }) => ({
         keys,
@@ -467,6 +491,7 @@ const goredPattern = (
   const { profile } = gore;
   const insideJoins = segmentJoins(segments);
   const [baseRadius, baseY] = profile[0];
+  const [topRadius, topY] = profile[profile.length - 1];
   return {
     ok: true,
     pattern: {
@@ -479,6 +504,9 @@ const goredPattern = (
         lines: [
           ...(rimKey
             ? [{ keys: [rimKey], points: ring(baseRadius, baseY) }]
+            : []),
+          ...(topKey
+            ? [{ keys: [topKey], points: ring(topRadius, topY) }]
             : []),
           ...across.map(({ join, keys }) => ({
             keys,
@@ -655,4 +683,104 @@ export const capsule = (input: BuildInput): BuildResult => {
       { label: 'Straight middle', lengths: [length - radius * 2] },
     ],
   });
+};
+
+/** Below this the middle and an end are taken as the same size: no bow. */
+const MIN_BOW_MM = 0.01;
+
+/**
+ * One half of a bowed cylinder's side, from an end to the middle: an arc of a circle
+ * that meets the middle upright, so the two halves join smoothly there. A
+ * middle wider than the end bows out, a narrower one bows in. Runs top down.
+ */
+const bowedHalf = (
+  end: readonly [number, number],
+  middle: readonly [number, number],
+): ProfileSegment => {
+  const [first, last] = end[1] > middle[1] ? [end, middle] : [middle, end];
+  const bow = middle[0] - end[0];
+  if (Math.abs(bow) < MIN_BOW_MM) return line(first, last);
+  const rise = Math.abs(end[1] - middle[1]);
+  const arcRadius = (rise ** 2 + bow ** 2) / (2 * Math.abs(bow));
+  const sweep = Math.asin(rise / arcRadius);
+  const outwards = bow > 0;
+  // The middle sits on the circle's widest (or narrowest) point.
+  const centre = [
+    middle[0] - (outwards ? arcRadius : -arcRadius),
+    middle[1],
+  ] as const;
+  const atMiddle = outwards ? QUARTER : -QUARTER;
+  // Angles grow outwards from straight up, so down the outside of an outward
+  // bow they grow and down the inside of an inward one they shrink.
+  const down = outwards ? 1 : -1;
+  const endAngle =
+    end[1] > middle[1] ? atMiddle - down * sweep : atMiddle + down * sweep;
+  return end[1] > middle[1]
+    ? circular(centre, arcRadius, endAngle, atMiddle)
+    : circular(centre, arcRadius, atMiddle, endAngle);
+};
+
+const STAVE_NOTE =
+  'Staves join edge to edge. Line up the middle notches first, then glue out towards each end.';
+
+export const bowedCylinder = (input: BuildInput): BuildResult => {
+  const { top, middle, bottom, height, gores } = input.dims;
+  const [topRadius, middleRadius, bottomRadius] = [top, middle, bottom].map(
+    radiusOf,
+  );
+  const ends = Boolean(input.options.ends);
+  // Ends the same size share one cap shape, as on a cylinder.
+  const endJoins = { top: 2, rim: topRadius === bottomRadius ? 2 : 3 };
+  const centre = [middleRadius, height / 2] as const;
+  const result = goredPattern(input, {
+    segments: [
+      bowedHalf([topRadius, height], centre),
+      bowedHalf([bottomRadius, 0], centre),
+    ],
+    gores,
+    sideKeys: ['seam', 'height'],
+    topKey: 'top',
+    rimKey: 'bottom',
+    endJoins: ends ? endJoins : undefined,
+    pieceName: 'Stave',
+    across: [{ join: 0, keys: ['middle'] }],
+    facts: ({ length, widest, right }) => [
+      { label: 'Stave length', lengths: [length] },
+      { label: 'Widest point', lengths: [widest] },
+      {
+        label: 'Stave ends',
+        lengths: [right[0][0] * 2, right[right.length - 1][0] * 2],
+      },
+    ],
+  });
+  if (!result.ok) return result;
+  const notes = [STAVE_NOTE];
+  if (!ends) return { ok: true, pattern: { ...result.pattern, notes } };
+  const capPieces = caps(
+    input,
+    [
+      { radius: topRadius, key: 'top', name: 'Top cap', join: 2 },
+      {
+        radius: bottomRadius,
+        key: 'bottom',
+        name: 'Bottom cap',
+        join: endJoins.rim,
+      },
+    ],
+    1,
+  );
+  const { model } = result.pattern;
+  return {
+    ok: true,
+    pattern: {
+      ...result.pattern,
+      notes,
+      pieces: [...result.pattern.pieces, ...capPieces],
+      // Close the lathe across both ends, as the caps do.
+      model:
+        model.kind === 'lathe'
+          ? { ...model, profile: [[0, 0], ...model.profile, [0, height]] }
+          : model,
+    },
+  };
 };

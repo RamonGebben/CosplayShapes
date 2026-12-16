@@ -1,6 +1,7 @@
 import { getShape, isShown, type ShapeSlug } from '~/utils/shapes';
 import { box, prism, pyramid, taperedPrism } from './flat';
 import {
+  bowedCylinder,
   capsule,
   cone,
   cylinder,
@@ -36,6 +37,7 @@ const BUILDERS: Record<ShapeSlug, (input: BuildInput) => BuildResult> = {
   'curved-horn': curvedHorn,
   cone,
   'truncated-cone': truncatedCone,
+  'bowed-cylinder': bowedCylinder,
   dome,
   'pointed-dome': pointedDome,
   'hat-dome': hatDome,

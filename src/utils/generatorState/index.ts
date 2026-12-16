@@ -206,18 +206,43 @@ const lengthsInMm = (state: GeneratorState) =>
  * off, filled in from them so turning it on starts where the shape was. A
  * field already typed into keeps what was typed.
  */
-const derivedDims = (state: GeneratorState, option: string) => {
+const derivedFields = (state: GeneratorState, option: string) => {
   const mm = lengthsInMm(state);
-  return Object.fromEntries(
-    getShape(state.slug)
-      .fields.filter(field => field.when === option && !state.typed[field.key])
-      .flatMap(field => {
-        const value = followedValue(field, mm);
-        return value !== undefined && Number.isFinite(value)
-          ? [[field.key, toInputValue(value, state.unit)]]
-          : [];
-      }),
-  );
+  return getShape(state.slug)
+    .fields.filter(field => field.when === option && !state.typed[field.key])
+    .flatMap(field => {
+      const value = followedValue(field, mm);
+      return value !== undefined && Number.isFinite(value)
+        ? [{ field, value }]
+        : [];
+    });
+};
+
+/** The followed fields filled in, a round one's diameter with it. */
+const withDerived = (state: GeneratorState, option: string) => {
+  const derived = derivedFields(state, option);
+  return {
+    dims: {
+      ...state.dims,
+      ...Object.fromEntries(
+        derived.map(({ field, value }) => [
+          field.key,
+          toInputValue(value, state.unit),
+        ]),
+      ),
+    },
+    diameters: {
+      ...state.diameters,
+      ...Object.fromEntries(
+        derived
+          .filter(({ field }) => isRoundField(field))
+          .map(({ field, value }) => [
+            field.key,
+            toInputValue(value / Math.PI, state.unit, DIAMETER_EXTRA_PLACES),
+          ]),
+      ),
+    },
+  };
 };
 
 export const generatorReducer = (
@@ -268,9 +293,7 @@ export const generatorReducer = (
       return {
         ...state,
         options: { ...state.options, [action.key]: action.value },
-        ...(action.value && {
-          dims: { ...state.dims, ...derivedDims(state, action.key) },
-        }),
+        ...(action.value && withDerived(state, action.key)),
       };
     case 'choice':
       return {

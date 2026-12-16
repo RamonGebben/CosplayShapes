@@ -346,6 +346,112 @@ describe('buildPattern', () => {
     expect(result).toMatchObject({ ok: false, field: 'length' });
   });
 
+  const bowedDims = (dims: Partial<Record<string, number>> = {}) => ({
+    top: 600,
+    middle: 720,
+    bottom: 600,
+    height: 300,
+    gores: 8,
+    ...dims,
+  });
+
+  /** One half of a bowed side: the arc from an end to the upright middle. */
+  const bowLength = (end: number, middle: number, rise: number) => {
+    const bow = Math.abs(middle - end) / (2 * Math.PI);
+    const radius = (rise ** 2 + bow ** 2) / (2 * bow);
+    return radius * Math.asin(rise / radius);
+  };
+
+  it('makes bowed cylinder staves as long as the two bowed halves', () => {
+    const pattern = build('bowed-cylinder', input(bowedDims()));
+    const stave = pattern.pieces[0];
+    expect(stave).toMatchObject({ name: 'Stave', cut: 8 });
+    expect(bounds(stave.outline).height).toBeCloseTo(
+      2 * bowLength(600, 720, 150),
+      3,
+    );
+    // Every edge round the barrel adds up to what was typed for it.
+    expect(edgeLength(pattern, 'top') * 8).toBeCloseTo(600, 6);
+    expect(edgeLength(pattern, 'middle') * 8).toBeCloseTo(720, 6);
+    expect(edgeLength(pattern, 'bottom') * 8).toBeCloseTo(600, 6);
+    expect(pattern.notes[0]).toMatch(/^Staves join/);
+  });
+
+  it('bows the cylinder in, like a chalice, when the middle is narrower', () => {
+    const pattern = build('bowed-cylinder', input(bowedDims({ middle: 300 })));
+    const { width } = bounds(pattern.pieces[0].outline);
+    expect(width * 8).toBeCloseTo(600, 6);
+    expect(edgeLength(pattern, 'middle') * 8).toBeCloseTo(300, 6);
+    expect(bounds(pattern.pieces[0].outline).height).toBeCloseTo(
+      2 * bowLength(600, 300, 150),
+      3,
+    );
+    const model = pattern.model;
+    if (model.kind !== 'lathe') throw new Error('Expected a lathe');
+    const narrowest = model.profile.reduce((low, point) =>
+      point[0] < low[0] ? point : low,
+    );
+    expect(narrowest[0] * 2 * Math.PI).toBeCloseTo(300, 6);
+    expect(narrowest[1]).toBeCloseTo(150, 6);
+  });
+
+  it('makes a bowed cylinder with no bow a straight tube', () => {
+    const pattern = build(
+      'bowed-cylinder',
+      input(bowedDims({ top: 600, middle: 600, bottom: 600 })),
+    );
+    const { width, height } = bounds(pattern.pieces[0].outline);
+    expect(width * 8).toBeCloseTo(600, 6);
+    expect(height).toBeCloseTo(300, 6);
+  });
+
+  it('keeps a bowed cylinder’s middle halfway up when the ends differ', () => {
+    const pattern = build(
+      'bowed-cylinder',
+      input(bowedDims({ top: 500, bottom: 650 })),
+    );
+    expect(edgeLength(pattern, 'top') * 8).toBeCloseTo(500, 6);
+    expect(edgeLength(pattern, 'bottom') * 8).toBeCloseTo(650, 6);
+    expect(bounds(pattern.pieces[0].outline).height).toBeCloseTo(
+      bowLength(500, 720, 150) + bowLength(650, 720, 150),
+      3,
+    );
+    const model = pattern.model;
+    if (model.kind !== 'lathe') throw new Error('Expected a lathe');
+    const widest = model.profile.reduce((high, point) =>
+      point[0] > high[0] ? point : high,
+    );
+    expect(widest[1]).toBeCloseTo(150, 6);
+  });
+
+  it('caps a bowed cylinder’s ends: one shape twice when they match', () => {
+    const same = build(
+      'bowed-cylinder',
+      input(bowedDims(), { options: { ends: true } }),
+    );
+    expect(same.pieces.map(piece => [piece.name, piece.cut])).toEqual([
+      ['Stave', 8],
+      ['End cap', 2],
+    ]);
+    const ends = same.pieces[0].edges.filter(edge => edge.join === 2);
+    expect(ends.map(edge => edge.keys)).toEqual([['bottom'], ['top']]);
+
+    const apart = build(
+      'bowed-cylinder',
+      input(bowedDims({ bottom: 650 }), { options: { ends: true } }),
+    );
+    expect(apart.pieces.map(piece => [piece.name, piece.cut])).toEqual([
+      ['Stave', 8],
+      ['Top cap', 1],
+      ['Bottom cap', 1],
+    ]);
+    const joinOf = (key: string) =>
+      apart.pieces[0].edges.find(edge => edge.keys.includes(key))?.join;
+    expect(joinOf('top')).toBe(apart.pieces[1].edges[0].join);
+    expect(joinOf('bottom')).toBe(apart.pieces[2].edges[0].join);
+    expect(joinOf('top')).not.toBe(joinOf('bottom'));
+  });
+
   it('cuts a foam box as separate faces and a card box as one tabbed net', () => {
     const dims = { width: 120, depth: 50, height: 90 };
     const foam = build('box', input(dims, { options: { lid: true } }));
