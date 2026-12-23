@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { getMaterial } from '~/utils/materials';
 import { bounds, buildPattern, type BuildInput, type Polyline } from '.';
-import { notchAlong, offsetPolygon, rect } from './geometry';
+import {
+  arcSamples,
+  notchAlong,
+  offsetPolygon,
+  rect,
+  steps,
+  tabRow,
+  withTabs,
+} from './geometry';
 import { hornPoint, hornSections } from './tube';
 
 const input = (
@@ -644,6 +652,76 @@ describe('solid models', () => {
         nx * (cx - centre[0]) + ny * (cy - centre[1]) + nz * (cz - centre[2]);
       expect(outwards).toBeGreaterThan(0);
     });
+  });
+});
+
+describe('tabs', () => {
+  it('makes span tabs their own depth, and edge tabs theirs', () => {
+    const tabbed = bounds(withTabs(rect(100, 100), [0], 8, [[2, 3]], 12));
+    expect(tabbed.minY).toBeCloseTo(-8, 6);
+    expect(tabbed.minY + tabbed.height).toBeCloseTo(112, 6);
+  });
+
+  it('spaces a row of tabs evenly, with a gap after each', () => {
+    const line = steps(0, 360, 360).map(x => [x, 0] as const);
+    const spans = tabRow(line, 0, 360, 36);
+    expect(spans).toEqual([0, 2, 4, 6, 8].map(at => [at * 36, at * 36 + 36]));
+  });
+
+  it('handles a long edge in one pass', () => {
+    const line = steps(0, 200000, 200000).map(x => [x, 0] as const);
+    const started = performance.now();
+    expect(tabRow(line, 0, 200000, 36).length).toBeGreaterThan(2000);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('folds each span tab on the chord it hangs from', () => {
+    const pattern = buildPattern(
+      'cone-hat',
+      input(
+        {
+          head: 550,
+          ease: 20,
+          height: 400,
+          brimWidth: 150,
+          droop: 0,
+          brimParts: 1,
+        },
+        { options: { tabs: true } },
+      ),
+    );
+    if (!pattern.ok) throw new Error(pattern.message);
+    pattern.pattern.pieces[0].folds.forEach(fold =>
+      expect(fold).toHaveLength(2),
+    );
+  });
+});
+
+describe('arcSamples', () => {
+  it('stops at a cap however big the arc', () => {
+    expect(arcSamples(1e9, Math.PI * 2)).toBe(20000);
+  });
+});
+
+describe('walls too low for their thickness', () => {
+  it.each([
+    ['cone', { circumference: 570, height: 0.001 }],
+    ['truncated-cone', { top: 300, bottom: 500, height: 0.001 }],
+    [
+      'cone-hat',
+      {
+        head: 550,
+        ease: 20,
+        height: 0.001,
+        brimWidth: 150,
+        droop: 0,
+        brimParts: 1,
+      },
+    ],
+  ] as const)('refuses a %s far lower than it is thick', (slug, dims) => {
+    expect(
+      buildPattern(slug, input({ ...dims }, { thicknessMm: 6 })),
+    ).toMatchObject({ ok: false, field: 'height' });
   });
 });
 

@@ -183,6 +183,16 @@ describe('cone hat', () => {
     );
   });
 
+  it.each([1, 2, 3, 5])(
+    'notches the crown wherever the brim in %i parts has a notch or a seam',
+    parts => {
+      const pattern = build('cone-hat', input({ ...HAT, brimParts: parts }));
+      const crown = piece(pattern, 'Crown');
+      // Quarters for a whole ring; otherwise every part's middle and seam.
+      expect(crown.notches).toHaveLength(parts === 1 ? 3 : 2 * parts - 1);
+    },
+  );
+
   it('refuses a droop steeper than 45°', () => {
     expect(
       buildPattern('cone-hat', input({ ...HAT, droop: 50 })),
@@ -229,6 +239,42 @@ describe('curled cone hat', () => {
       build('curled-cone-hat', input({ ...CURLED, brimParts: 2 })).pieces,
     );
     expect(steps[steps.length - 1]).toContain('G');
+  });
+
+  it('refuses a curl that brings the tip back down through the brim', () => {
+    expect(
+      buildPattern(
+        'curled-cone-hat',
+        input({ ...CURLED, length: 600, bend: 270, sections: 8 }),
+      ),
+    ).toMatchObject({ ok: false, field: 'bend' });
+  });
+
+  it('notches the base section to meet a brim in three parts', () => {
+    const pattern = build(
+      'curled-cone-hat',
+      input({ ...CURLED, brimParts: 3 }),
+    );
+    const quarters = build('curled-cone-hat', input(CURLED));
+    // Three tip-side notches stay; the base has five, not three.
+    expect(piece(pattern, 'Base section').notches).toHaveLength(8);
+    expect(piece(quarters, 'Base section').notches).toHaveLength(6);
+  });
+
+  it('keeps card seam tabs their usual depth when joining tabs are on', () => {
+    const card = { material: getMaterial('paper') };
+    const plain = piece(
+      build('curled-cone-hat', input(CURLED, card)),
+      'Section 2',
+    );
+    const tabbed = piece(
+      build(
+        'curled-cone-hat',
+        input(CURLED, { ...card, options: { tabs: true } }),
+      ),
+      'Section 2',
+    );
+    expect(tabbed.cutLine).toEqual(plain.cutLine);
   });
 
   it('refuses a tip as wide as the head opening', () => {

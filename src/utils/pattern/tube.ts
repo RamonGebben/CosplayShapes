@@ -551,7 +551,12 @@ export interface HornBase {
   join?: number;
   /** A row of tabs on the base edge, this far apart, to fix it to that. */
   tabSpanMm?: number;
-  tabDepth?: number;
+  tabSpanDepth?: number;
+  /**
+   * Where the base edge is notched, as fractions of the way round from the
+   * seam, so it lines up with what it joins. The quarters when not given.
+   */
+  baseNotches?: Array<number>;
   /** Why the tip can't be as wide as the base, when it isn't a horn. */
   tipMessage: string;
   /** What the maker calls the whole, for the curl being too tight. */
@@ -667,14 +672,18 @@ export const hornParts = (
         },
       ],
       notches: [
-        ...quarterNotches(top, outline),
+        ...(index === 0 && options.baseNotches
+          ? options.baseNotches.map(at => notchAlong(top, at, outline))
+          : quarterNotches(top, outline)),
         ...quarterNotches(bottom, outline),
       ],
       tabs: isTabbed(input) ? [top.length - 1] : [],
       tabSpans: baseTabs
         ? tabRow(outline, 0, top.length - 1, options.tabSpanMm ?? 0)
         : [],
-      ...(options.tabDepth === undefined ? {} : { tabDepth: options.tabDepth }),
+      ...(baseTabs && options.tabSpanDepth !== undefined
+        ? { tabSpanDepth: options.tabSpanDepth }
+        : {}),
       seamMm: input.seamMm,
     });
   });

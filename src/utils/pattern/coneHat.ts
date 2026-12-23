@@ -1,4 +1,5 @@
 import {
+  MAX_DRAWN_MM,
   TAU,
   degrees,
   letter,
@@ -10,7 +11,14 @@ import {
   tabRow,
 } from './geometry';
 import { ringPart } from './hat';
-import { QUARTERS, isTabbed, meridian, sector, wallOffset } from './round';
+import {
+  QUARTERS,
+  TOO_LOW,
+  isTabbed,
+  meridian,
+  sector,
+  wallOffset,
+} from './round';
 import { HORN_NOTE, hornParts } from './tube';
 import type { BuildInput, BuildResult, Fact, ModelLine, Piece } from './types';
 
@@ -32,6 +40,17 @@ const brimHasSides = (input: BuildInput) =>
 /** Tabs no deeper than half the brim, so they stay hidden under it. */
 const tabDepth = (input: BuildInput) =>
   Math.min(TAB_DEPTH_MM, input.dims.brimWidth / 2);
+
+/**
+ * Where the crown's bottom edge is notched, from its seam: wherever the brim
+ * has a notch or a seam between parts, so every one of them meets a mark
+ * once the crown's seam sits on one of the brim's.
+ */
+const crownNotches = (input: BuildInput) => {
+  const { brimParts: parts } = input.dims;
+  if (parts === 1) return QUARTERS;
+  return range(2 * parts - 1).map(index => (index + 1) / (2 * parts));
+};
 
 interface Brim {
   pieces: Array<Piece>;
@@ -128,6 +147,7 @@ export const coneHat = (input: BuildInput): BuildResult => {
     headRadius + wallOffset(input, Math.hypot(headRadius, height), height);
   const midHeight = (midRadius * height) / headRadius;
   const slant = Math.hypot(midRadius, midHeight);
+  if (slant > MAX_DRAWN_MM) return TOO_LOW;
   const sweep = (TAU * midRadius) / slant;
   const sides = brimHasSides(input);
   const joins = { seams: 1, parts: 2, crown: sides ? 3 : 2 };
@@ -150,10 +170,10 @@ export const coneHat = (input: BuildInput): BuildResult => {
         join: joins.seams,
       },
     ],
-    notches: QUARTERS.map(at => notchAlong(outerArc, at, outline)),
+    notches: crownNotches(input).map(at => notchAlong(outerArc, at, outline)),
     tabs: isTabbed(input) ? [outerArc.length - 1] : [],
     tabSpans: tabs ? tabRow(outline, 0, outerArc.length - 1, TAB_SPAN_MM) : [],
-    tabDepth: tabs ? tabDepth(input) : undefined,
+    tabSpanDepth: tabs ? tabDepth(input) : undefined,
     seamMm: input.seamMm,
   });
   const brimPart = brim(input, headRadius, joins, 'B');
@@ -209,7 +229,10 @@ export const curledConeHat = (input: BuildInput): BuildResult => {
     {
       key: 'head',
       join: joins.crown,
-      ...(tabs ? { tabSpanMm: TAB_SPAN_MM, tabDepth: tabDepth(input) } : {}),
+      ...(tabs
+        ? { tabSpanMm: TAB_SPAN_MM, tabSpanDepth: tabDepth(input) }
+        : {}),
+      baseNotches: crownNotches(input),
       tipMessage:
         'The tip has to be narrower than the head opening. Make the tip smaller.',
       noun: 'crown',
@@ -217,6 +240,23 @@ export const curledConeHat = (input: BuildInput): BuildResult => {
   );
   if (!horn.ok) return horn;
   const brimPart = brim(input, headRadius, joins, letter(sections));
+  // Curled past about half a turn, the crown comes back down; it can't pass
+  // through the brim or into the head opening on its way.
+  const brimAt = (out: number) =>
+    out <= headRadius
+      ? 0
+      : (-brimPart.drop * (out - headRadius)) / (brimPart.radius - headRadius);
+  const throughBrim = horn.vertices.some(
+    ([x, y, z]) =>
+      Math.hypot(x, z) < brimPart.radius && y < brimAt(Math.hypot(x, z)) - 1e-6,
+  );
+  if (throughBrim)
+    return {
+      ok: false,
+      field: 'bend',
+      message:
+        'The curl brings the tip back down through the brim. Curl it less.',
+    };
   // The brim as two rings after the crown's, joined by quads that face up.
   const first = horn.vertices.length;
   const vertices = [

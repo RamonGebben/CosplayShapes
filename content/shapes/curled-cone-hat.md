@@ -31,7 +31,8 @@ turns a little, and together they make the curl.
 3. Choose the **Crown length**, along the middle of the curl from your head
    to the tip.
 4. Choose the **Curl**: how far the crown turns. 90° bends the tip over
-   sideways, 150° folds it right over, and 270° rolls it into a hook.
+   sideways and 150° folds it right over. Curl it much further and the tip
+   comes back down to the brim, so the tool asks you to curl it less.
 5. Choose the **Brim width**, from the crown out to the edge of the brim.
 
 ## Sections
