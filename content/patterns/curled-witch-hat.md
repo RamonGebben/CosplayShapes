@@ -11,7 +11,7 @@ preset:
   tip: 1
   length: 45
   bend: 150
-  sections: 6
+  sections: 5
   brimWidth: 15
   droop: 10
   brimParts: 2
@@ -51,7 +51,7 @@ wizard hat that just leans.
 
 ## Sections and joints
 
-The crown is cut as six sections, from the base section to the tip
+The crown is cut as five sections, from the base section to the tip
 section. More sections make a smoother curl with more joints. If the tool
 says the curl is too tight, make the crown longer or curl it less.
 

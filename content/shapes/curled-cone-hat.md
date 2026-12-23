@@ -37,7 +37,7 @@ turns a little, and together they make the curl.
 ## Sections
 
 More sections make a smoother curl with more joints. Each joint can turn at
-most 90°, so a long curl needs at least a few sections. Six suits most hats.
+most 90°, so a long curl needs at least a few sections. Five suits most hats.
 
 If the tool says the curl is too tight, the inside of the crown would fold.
 Make the crown longer or curl it less.

@@ -562,7 +562,7 @@ export const SHAPES: Array<Shape> = [
         kind: 'count',
         key: 'sections',
         label: 'Sections',
-        example: 6,
+        example: 5,
         min: 2,
         max: 16,
         edge: 'joint',
