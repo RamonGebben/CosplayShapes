@@ -39,11 +39,18 @@ const lip = (baseRadius: number, rimAngle: number, depth: number) => {
 };
 
 /**
- * One part of the flat base ring: the whole ring with the head opening as a
- * hole, or an arc of it centred on straight up, so its arcs bow upwards.
+ * One part of a flat ring: the whole ring with the head opening as a hole,
+ * or an arc of it centred on straight up, so its arcs bow upwards. A sweep
+ * short of a full turn, for a ring unrolled from a shallow cone, always has
+ * straight sides to join, even in one part.
  */
-const ringPart = (outer: number, inner: number, parts: number) => {
-  if (parts === 1) {
+export const ringPart = (
+  outer: number,
+  inner: number,
+  parts: number,
+  sweep = TAU,
+) => {
+  if (parts === 1 && sweep >= TAU) {
     const outerLoop = circle(outer);
     const innerLoop = circle(inner);
     return {
@@ -54,7 +61,7 @@ const ringPart = (outer: number, inner: number, parts: number) => {
       sides: [],
     };
   }
-  const { outerArc, innerArc, outline } = sector(outer, inner, TAU / parts);
+  const { outerArc, innerArc, outline } = sector(outer, inner, sweep / parts);
   return {
     outline,
     holes: [],

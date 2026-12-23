@@ -76,30 +76,83 @@ export const offsetPolygon = (polygon: Polyline, distance: number) => {
   });
 };
 
+/** The two outer corners of a tab on the run from a to b, at 45° from each end. */
+const tabCorners = (a: Point, b: Point, depth: number, winding: number) => {
+  const along = sub(b, a);
+  const tabDepth = Math.min(depth, lengthOf(along) / 3);
+  const direction = normalise(along);
+  const out = scale(outwardNormal(a, b, winding), tabDepth);
+  return [
+    add(add(a, scale(direction, tabDepth)), out),
+    add(add(b, scale(direction, -tabDepth)), out),
+  ];
+};
+
 /**
- * Inserts a glue tab on each listed edge (vertex index to the next vertex).
- * The tab tapers at 45° and never takes more than a third of a short edge.
+ * A run of a polygon's vertices, from one index to a later one, that carries
+ * one tab across its chord: a curve too finely sampled for a tab per edge.
+ */
+export type TabSpan = readonly [number, number];
+
+/**
+ * Inserts a glue tab on each listed edge (vertex index to the next vertex),
+ * and one across each span. The tab tapers at 45° and never takes more than
+ * a third of a short edge.
  */
 export const withTabs = (
   polygon: Polyline,
   edgeIndices: Array<number>,
   depth: number,
+  spans: Array<TabSpan> = [],
 ) => {
   const winding = Math.sign(signedArea(polygon));
   return polygon.flatMap((point, index) => {
+    if (spans.some(([from, to]) => index > from && index < to)) return [];
+    const span = spans.find(([from]) => from === index);
+    if (span)
+      return [point, ...tabCorners(point, polygon[span[1]], depth, winding)];
     if (!edgeIndices.includes(index)) return [point];
     const next = polygon[(index + 1) % polygon.length];
-    const along = sub(next, point);
-    const span = lengthOf(along);
-    const tabDepth = Math.min(depth, span / 3);
-    const direction = normalise(along);
-    const out = scale(outwardNormal(point, next, winding), tabDepth);
-    return [
-      point,
-      add(add(point, scale(direction, tabDepth)), out),
-      add(add(next, scale(direction, -tabDepth)), out),
-    ];
+    return [point, ...tabCorners(point, next, depth, winding)];
   });
+};
+
+/**
+ * Every other stretch of about `spanMm` along the outline from one vertex
+ * index to a later one, as tab spans: a row of tabs with gaps between them,
+ * so they fold round a curve without overlapping.
+ */
+export const tabRow = (
+  polygon: Polyline,
+  from: number,
+  to: number,
+  spanMm: number,
+): Array<TabSpan> => {
+  const run = polygon.slice(from, to + 1);
+  const distances = run.reduce<Array<number>>(
+    (sums, point, index) =>
+      index === 0
+        ? [0]
+        : [...sums, sums[index - 1] + lengthOf(sub(point, run[index - 1]))],
+    [],
+  );
+  const total = distances[distances.length - 1];
+  const count = Math.max(2, Math.round(total / spanMm));
+  const nearest = (target: number) =>
+    distances.reduce(
+      (best, distance, index) =>
+        Math.abs(distance - target) < Math.abs(distances[best] - target)
+          ? index
+          : best,
+      0,
+    );
+  const marks = [
+    ...new Set(range(count + 1).map(step => nearest((total * step) / count))),
+  ];
+  return marks
+    .slice(0, -1)
+    .map((mark, index): TabSpan => [from + mark, from + marks[index + 1]])
+    .filter((_, index) => index % 2 === 0);
 };
 
 /** The edges of a polygon that get tabs, as their two end points. */
@@ -211,6 +264,8 @@ interface PieceInput {
   folds?: Array<Polyline>;
   notches?: Array<Polyline>;
   tabs?: Array<number>;
+  /** Runs of the outline that each carry one tab, such as a row along a curve. */
+  tabSpans?: Array<TabSpan>;
   tabDepth?: number;
   seamMm: number;
   /** Openings inside the outline, as their finished edges. */
@@ -260,12 +315,16 @@ export const makePiece = ({
   folds = [],
   notches = [],
   tabs = [],
+  tabSpans = [],
   tabDepth = 8,
   seamMm,
   holes = [],
   label,
 }: PieceInput): Piece => {
-  const tabbed = tabs.length > 0 ? withTabs(outline, tabs, tabDepth) : outline;
+  const tabbed =
+    tabs.length > 0 || tabSpans.length > 0
+      ? withTabs(outline, tabs, tabDepth, tabSpans)
+      : outline;
   const cutLine = offsetPolygon(tabbed, seamMm);
   const { minX, minY } = bounds(cutLine);
   const inner = bounds(outline);
@@ -285,7 +344,11 @@ export const makePiece = ({
       // Card tabs fold on their own lines; the rest of the outline is a cut.
       stitch: seamMm > 0,
       edges,
-      folds: [...folds, ...edgeSegments(outline, tabs)],
+      folds: [
+        ...folds,
+        ...edgeSegments(outline, tabs),
+        ...tabSpans.map(([start, end]) => outline.slice(start, end + 1)),
+      ],
       notches,
       label: label ?? [
         inner.minX + inner.width / 2,

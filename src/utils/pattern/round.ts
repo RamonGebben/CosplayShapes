@@ -212,7 +212,7 @@ export const sector = (outer: number, inner: number, sweep: number) => {
 };
 
 /** Horizontal shift of a slanted wall moved half the thickness along its normal. */
-const wallOffset = (input: BuildInput, slant: number, height: number) =>
+export const wallOffset = (input: BuildInput, slant: number, height: number) =>
   ((input.thicknessMm / 2) * slant) / height;
 
 export const cone = (input: BuildInput): BuildResult => {

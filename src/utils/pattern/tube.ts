@@ -9,6 +9,7 @@ import {
   radiusOf,
   range,
   steps,
+  tabRow,
 } from './geometry';
 import { MIN_TAPER_MM, QUARTERS, caps, isTabbed } from './round';
 import type {
@@ -542,19 +543,44 @@ export const hornPoint = (
   return plus(section.apex, times(line, reach));
 };
 
-export const curvedHorn = (input: BuildInput): BuildResult => {
-  const { base, tip, length, bend, sections } = input.dims;
+/** How a curved horn's base is named, joined and tabbed when it's part of more. */
+export interface HornBase {
+  /** The measurement the base edge matches. */
+  key: string;
+  /** The join the base edge is part of, when something closes it. */
+  join?: number;
+  /** A row of tabs on the base edge, this far apart, to fix it to that. */
+  tabSpanMm?: number;
+  tabDepth?: number;
+  /** Why the tip can't be as wide as the base, when it isn't a horn. */
+  tipMessage: string;
+  /** What the maker calls the whole, for the curl being too tight. */
+  noun: string;
+}
+
+export interface HornDims {
+  base: number;
+  tip: number;
+  length: number;
+  bend: number;
+  sections: number;
+}
+
+/**
+ * A curved horn's pieces and solid model, joined seams first and then the
+ * joints between sections, from 1 up to `2 × sections − 1`.
+ */
+export const hornParts = (
+  input: BuildInput,
+  { base, tip, length, bend, sections }: HornDims,
+  options: HornBase,
+) => {
   if (base - tip < MIN_TAPER_MM)
-    return {
-      ok: false,
-      field: 'tip',
-      message:
-        'The tip has to be narrower than the base. For a tube the same size all along use the Elbow.',
-    };
+    return { ok: false as const, field: 'tip', message: options.tipMessage };
   const joints = sections - 1;
   if (bend / joints > MAX_JOINT_DEGREES)
     return {
-      ok: false,
+      ok: false as const,
       field: 'sections',
       message: `Use at least ${Math.ceil(bend / MAX_JOINT_DEGREES) + 1} sections: each joint can turn at most ${MAX_JOINT_DEGREES}°.`,
     };
@@ -593,10 +619,9 @@ export const curvedHorn = (input: BuildInput): BuildResult => {
   );
   if (folds)
     return {
-      ok: false,
+      ok: false as const,
       field: 'bend',
-      message:
-        'The curl is too tight for how wide the horn is, so the inside would fold. Bend it less or make it longer.',
+      message: `The curl is too tight for how wide the ${options.noun} is, so the inside would fold. Bend it less or make it longer.`,
     };
   const name = (index: number) =>
     index === 0
@@ -608,6 +633,7 @@ export const curvedHorn = (input: BuildInput): BuildResult => {
     const top = wide.map(({ point }) => point);
     const bottom = narrow.map(({ point }) => point).reverse();
     const outline = [...top, ...bottom];
+    const baseTabs = index === 0 && options.tabSpanMm !== undefined;
     return makePiece({
       id: letter(index),
       name: name(index),
@@ -616,9 +642,13 @@ export const curvedHorn = (input: BuildInput): BuildResult => {
       // Seams first, one per section, then the joints between them in order.
       edges: [
         {
-          keys: index === 0 ? ['base'] : ['joint'],
+          keys: index === 0 ? [options.key] : ['joint'],
           points: top,
-          ...(index === 0 ? {} : { join: sections + index }),
+          ...(index === 0
+            ? options.join === undefined
+              ? {}
+              : { join: options.join }
+            : { join: sections + index }),
         },
         {
           keys: index === sections - 1 ? ['tip'] : ['joint'],
@@ -641,6 +671,10 @@ export const curvedHorn = (input: BuildInput): BuildResult => {
         ...quarterNotches(bottom, outline),
       ],
       tabs: isTabbed(input) ? [top.length - 1] : [],
+      tabSpans: baseTabs
+        ? tabRow(outline, 0, top.length - 1, options.tabSpanMm ?? 0)
+        : [],
+      ...(options.tabDepth === undefined ? {} : { tabDepth: options.tabDepth }),
       seamMm: input.seamMm,
     });
   });
@@ -660,29 +694,51 @@ export const curvedHorn = (input: BuildInput): BuildResult => {
       0,
     );
   return {
+    ok: true as const,
+    pieces,
+    facts: [
+      { label: 'Each joint turns', degrees: bend / joints },
+      { label: 'Length on the outside', lengths: [sideLength(count / 2)] },
+      { label: 'Length on the inside', lengths: [sideLength(0)] },
+    ],
+    vertices,
+    faces: tubeFaces(rings),
+    lines: [
+      ringLine(vertices, 0, [options.key]),
+      ringLine(vertices, rings - 1, ['tip']),
+      ...range(joints).map(index => ringLine(vertices, index + 1, ['joint'])),
+      tubeLine(vertices, rings, AROUND / 2, ['seam', 'length', 'bend']),
+    ],
+  };
+};
+
+export const HORN_NOTE =
+  'Join the sections in letter order from the base. Line up the seams along the inside of the curl and the middle notches along the outside.';
+
+export const curvedHorn = (input: BuildInput): BuildResult => {
+  const { base, tip, length, bend, sections } = input.dims;
+  const horn = hornParts(
+    input,
+    { base, tip, length, bend, sections },
+    {
+      key: 'base',
+      tipMessage:
+        'The tip has to be narrower than the base. For a tube the same size all along use the Elbow.',
+      noun: 'horn',
+    },
+  );
+  if (!horn.ok) return horn;
+  return {
     ok: true,
     pattern: {
-      pieces,
-      facts: [
-        { label: 'Each joint turns', degrees: bend / joints },
-        { label: 'Length on the outside', lengths: [sideLength(count / 2)] },
-        { label: 'Length on the inside', lengths: [sideLength(0)] },
-      ],
-      notes: [
-        'Join the sections in letter order from the base. Line up the seams along the inside of the curl and the middle notches along the outside.',
-      ],
+      pieces: horn.pieces,
+      facts: horn.facts,
+      notes: [HORN_NOTE],
       model: {
         kind: 'solid',
-        vertices,
-        faces: tubeFaces(rings),
-        lines: [
-          ringLine(vertices, 0, ['base']),
-          ringLine(vertices, rings - 1, ['tip']),
-          ...range(joints).map(index =>
-            ringLine(vertices, index + 1, ['joint']),
-          ),
-          tubeLine(vertices, rings, AROUND / 2, ['seam', 'length', 'bend']),
-        ],
+        vertices: horn.vertices,
+        faces: horn.faces,
+        lines: horn.lines,
       },
     },
   };

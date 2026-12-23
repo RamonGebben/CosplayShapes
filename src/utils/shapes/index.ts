@@ -5,6 +5,8 @@ export type ShapeSlug =
   | 'curved-horn'
   | 'cone'
   | 'truncated-cone'
+  | 'cone-hat'
+  | 'curled-cone-hat'
   | 'bowed-cylinder'
   | 'dome'
   | 'pointed-dome'
@@ -201,6 +203,66 @@ const endsOption = (hint: string): ShapeOption => ({
   hint,
   example: false,
 });
+
+const headFields: Array<LengthField> = [
+  {
+    kind: 'length',
+    key: 'head',
+    label: 'Head circumference',
+    example: 570,
+    edge: 'head',
+    hint: 'Around your head where the hat sits, just above the ears.',
+  },
+  {
+    kind: 'length',
+    key: 'ease',
+    label: 'Room for padding',
+    example: 20,
+    edge: 'head',
+    hint: 'Added to your head size for padding, a wig or thick hair.',
+    min: 0,
+  },
+];
+
+const brimFields: Array<ShapeField> = [
+  {
+    kind: 'length',
+    key: 'brimWidth',
+    label: 'Brim width',
+    example: 150,
+    edge: 'brimWidth',
+    hint: 'From the crown out to the edge of the brim, along the brim.',
+  },
+  {
+    kind: 'count',
+    key: 'droop',
+    label: 'Brim droop',
+    example: 0,
+    min: 0,
+    max: 45,
+    edge: 'droop',
+    hint: 'How far the brim slopes down from flat: 0 keeps it flat, 10 to 20 gives a soft droop.',
+    unit: '°',
+    unitName: 'degrees',
+  },
+  {
+    kind: 'count',
+    key: 'brimParts',
+    label: 'Brim parts',
+    example: 1,
+    min: 1,
+    max: 8,
+    edge: 'brimParts',
+    hint: 'Cut the brim in parts to fit smaller sheets, such as foam floor mats.',
+  },
+];
+
+const tabsOption: ShapeOption = {
+  key: 'tabs',
+  label: 'Add joining tabs',
+  hint: 'A row of tabs round the bottom of the crown that fold out under the brim, to glue or stitch it on.',
+  example: false,
+};
 
 export const SHAPES: Array<Shape> = [
   {
@@ -438,6 +500,79 @@ export const SHAPES: Array<Shape> = [
     options: [endsOption('Adds a round cap for each end.')],
   },
   {
+    slug: 'cone-hat',
+    name: 'Cone hat',
+    category: 'tubes',
+    example: 'Witch hat',
+    intro:
+      'A pointed hat you can wear: a cone, in one piece with one seam, that sits on your head, on a brim round the head opening. Use it for witch and wizard hats. Cut the brim in parts to fit smaller sheets, and let it droop for a softer look.',
+    fields: [
+      ...headFields,
+      {
+        kind: 'length',
+        key: 'height',
+        label: 'Crown height',
+        example: 400,
+        edge: 'height',
+        hint: 'From the head opening straight up to the tip, not along the slope.',
+      },
+      ...brimFields,
+    ],
+    options: [tabsOption],
+  },
+  {
+    slug: 'curled-cone-hat',
+    name: 'Curled cone hat',
+    category: 'bent-tubes',
+    example: 'Crooked witch hat',
+    intro:
+      'A cone hat whose crown curls over as it rises, built from wedge-shaped sections like a curved horn, on a brim round the head opening. Use it for crooked witch hats and bent wizard hats. Set how long the crown is along the curl and how far it turns.',
+    fields: [
+      ...headFields,
+      {
+        kind: 'length',
+        key: 'tip',
+        label: 'Tip circumference',
+        diameterLabel: 'Tip diameter',
+        example: 10,
+        edge: 'tip',
+        hint: 'A few millimetres makes a sharp point that can still be cut.',
+      },
+      {
+        kind: 'length',
+        key: 'length',
+        label: 'Crown length',
+        example: 400,
+        edge: 'length',
+        hint: 'Along the middle of the curl, from the head opening to the tip.',
+      },
+      {
+        kind: 'count',
+        key: 'bend',
+        label: 'Curl',
+        example: 150,
+        min: 10,
+        max: 270,
+        edge: 'bend',
+        hint: 'How far the crown turns from the head to the tip: 90 bends the tip over sideways.',
+        unit: '°',
+        unitName: 'degrees',
+      },
+      {
+        kind: 'count',
+        key: 'sections',
+        label: 'Sections',
+        example: 6,
+        min: 2,
+        max: 16,
+        edge: 'joint',
+        hint: 'More sections make a smoother curl with more joints.',
+      },
+      ...brimFields,
+    ],
+    options: [tabsOption],
+  },
+  {
     slug: 'bowed-cylinder',
     name: 'Bowed cylinder',
     category: 'tubes',
@@ -601,23 +736,7 @@ export const SHAPES: Array<Shape> = [
         hint: 'From the rim straight up to the top, not over the curve.',
       },
       goresField('cap'),
-      {
-        kind: 'length',
-        key: 'head',
-        label: 'Head circumference',
-        example: 570,
-        edge: 'head',
-        hint: 'Around your head where the hat sits, just above the ears.',
-      },
-      {
-        kind: 'length',
-        key: 'ease',
-        label: 'Room for padding',
-        example: 20,
-        edge: 'head',
-        hint: 'Added to your head size for padding, a wig or thick hair.',
-        min: 0,
-      },
+      ...headFields,
       {
         kind: 'count',
         key: 'ringParts',
