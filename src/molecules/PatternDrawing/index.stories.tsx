@@ -96,3 +96,39 @@ export const RingWithHole: Story = {
     ).toBeInTheDocument();
   },
 };
+
+const coneHat = buildPattern('cone-hat', {
+  dims: {
+    head: 570,
+    ease: 20,
+    height: 350,
+    brimWidth: 120,
+    droop: 15,
+    brimParts: 2,
+  },
+  options: { tabs: true },
+  material: getMaterial('paper'),
+  thicknessMm: 0,
+  seamMm: 0,
+});
+
+if (!coneHat.ok) throw new Error(coneHat.message);
+
+/** A row of tabs round a curved edge, each folding on the curve itself. */
+export const TabRowOnACurve: Story = {
+  args: {
+    layout: layoutPattern(coneHat.pattern.pieces, PAPERS.a4),
+    title: 'Flat pattern for a cone hat',
+    highlight: 'head',
+    showPages: false,
+    materialLabel: 'Card',
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(/A · Crown/),
+    ).toBeInTheDocument();
+    await expect(
+      await within(canvasElement).findByText(/B · Brim part/),
+    ).toBeInTheDocument();
+  },
+};

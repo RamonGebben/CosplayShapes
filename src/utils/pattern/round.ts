@@ -1,6 +1,7 @@
 import {
   TAU,
   arc,
+  MAX_DRAWN_MM,
   arcSamples,
   bounds,
   circle,
@@ -212,7 +213,18 @@ export const sector = (outer: number, inner: number, sweep: number) => {
 };
 
 /** Horizontal shift of a slanted wall moved half the thickness along its normal. */
-const wallOffset = (input: BuildInput, slant: number, height: number) =>
+/**
+ * A wall far lower than the material is thick slopes so gently that half the
+ * thickness moves it metres out. Past MAX_DRAWN_MM there's nothing to cut.
+ */
+export const TOO_LOW = {
+  ok: false as const,
+  field: 'height',
+  message:
+    "That's too low for the material's thickness. Make it taller, or turn off thickness compensation.",
+};
+
+export const wallOffset = (input: BuildInput, slant: number, height: number) =>
   ((input.thicknessMm / 2) * slant) / height;
 
 export const cone = (input: BuildInput): BuildResult => {
@@ -222,6 +234,7 @@ export const cone = (input: BuildInput): BuildResult => {
     radius + wallOffset(input, Math.hypot(radius, height), height);
   const midHeight = (midRadius * height) / radius;
   const slant = Math.hypot(midRadius, midHeight);
+  if (slant > MAX_DRAWN_MM) return TOO_LOW;
   const sweep = (TAU * midRadius) / slant;
   const { outerArc, outline } = sector(slant, 0, sweep);
   const ends = Boolean(input.options.ends);
@@ -312,6 +325,7 @@ export const truncatedCone = (input: BuildInput): BuildResult => {
   const midNarrow = narrow + offset;
   const outer = (midWide * slant) / (midWide - midNarrow);
   const inner = outer - slant;
+  if (outer > MAX_DRAWN_MM) return TOO_LOW;
   const sweep = (TAU * midWide) / outer;
   const { outerArc, innerArc, outline } = sector(outer, inner, sweep);
   const wideKey = wideIsBottom ? 'bottom' : 'top';

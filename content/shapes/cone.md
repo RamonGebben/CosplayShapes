@@ -10,7 +10,7 @@ keywords:
   - horn pattern
   - spike template
   - eva foam cone
-related: [truncated-cone, curved-horn, pyramid, pointed-dome]
+related: [truncated-cone, curved-horn, cone-hat, pyramid, pointed-dome]
 ---
 
 A cone unrolls into a single fan-shaped piece with one seam. Getting the angle of that fan right by hand means compasses and maths. Here you enter the base and the height, and the arc, radius and seam length are worked out for you.
@@ -18,7 +18,8 @@ A cone unrolls into a single fan-shaped piece with one seam. Getting the angle o
 ## What you can make
 
 - Straight horns, spikes and claws
-- Hat tips, witch hats and wizard hats
+- Hat tips, and brimless witch and wizard hats. For a hat with a brim, use
+  the [cone hat](/cone-hat)
 - Unicorn horns and narwhal tusks
 - Spearheads, rocket noses and rivets on a big scale
 

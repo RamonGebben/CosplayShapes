@@ -21,9 +21,21 @@ export const arc = (
     angle => [radius * Math.sin(angle), -radius * Math.cos(angle)] as const,
   );
 
+/** Past this, a curve is far bigger than anything the generator lets through. */
+const MAX_ARC_SAMPLES = 20000;
+
+/**
+ * The longest a drawn line may be: twice the five metre cap on what's typed,
+ * so a value that passes the field checks can't run the geometry away.
+ */
+export const MAX_DRAWN_MM = 10000;
+
 /** Enough samples that a curve's chords stay within a fraction of a mm. */
 export const arcSamples = (radius: number, sweep: number) =>
-  Math.max(8, Math.ceil((Math.abs(sweep) * radius) / 2));
+  Math.min(
+    MAX_ARC_SAMPLES,
+    Math.max(8, Math.ceil((Math.abs(sweep) * radius) / 2)),
+  );
 
 export const signedArea = (polygon: Polyline) =>
   polygon.reduce((sum, [x1, y1], index) => {
@@ -76,30 +88,88 @@ export const offsetPolygon = (polygon: Polyline, distance: number) => {
   });
 };
 
+/** The two outer corners of a tab on the run from a to b, at 45° from each end. */
+const tabCorners = (a: Point, b: Point, depth: number, winding: number) => {
+  const along = sub(b, a);
+  const tabDepth = Math.min(depth, lengthOf(along) / 3);
+  const direction = normalise(along);
+  const out = scale(outwardNormal(a, b, winding), tabDepth);
+  return [
+    add(add(a, scale(direction, tabDepth)), out),
+    add(add(b, scale(direction, -tabDepth)), out),
+  ];
+};
+
 /**
- * Inserts a glue tab on each listed edge (vertex index to the next vertex).
- * The tab tapers at 45° and never takes more than a third of a short edge.
+ * A run of a polygon's vertices, from one index to a later one, that carries
+ * one tab across its chord: a curve too finely sampled for a tab per edge.
+ */
+export type TabSpan = readonly [number, number];
+
+/**
+ * Inserts a glue tab on each listed edge (vertex index to the next vertex),
+ * and one across each span, which can be deeper. The tab tapers at 45° and
+ * never takes more than a third of a short edge.
  */
 export const withTabs = (
   polygon: Polyline,
   edgeIndices: Array<number>,
   depth: number,
+  spans: Array<TabSpan> = [],
+  spanDepth = depth,
 ) => {
   const winding = Math.sign(signedArea(polygon));
   return polygon.flatMap((point, index) => {
+    if (spans.some(([from, to]) => index > from && index < to)) return [];
+    const span = spans.find(([from]) => from === index);
+    if (span)
+      return [
+        point,
+        ...tabCorners(point, polygon[span[1]], spanDepth, winding),
+      ];
     if (!edgeIndices.includes(index)) return [point];
     const next = polygon[(index + 1) % polygon.length];
-    const along = sub(next, point);
-    const span = lengthOf(along);
-    const tabDepth = Math.min(depth, span / 3);
-    const direction = normalise(along);
-    const out = scale(outwardNormal(point, next, winding), tabDepth);
-    return [
-      point,
-      add(add(point, scale(direction, tabDepth)), out),
-      add(add(next, scale(direction, -tabDepth)), out),
-    ];
+    return [point, ...tabCorners(point, next, depth, winding)];
   });
+};
+
+/**
+ * Every other stretch of about `spanMm` along the outline from one vertex
+ * index to a later one, as tab spans: a row of tabs with gaps between them,
+ * so they fold round a curve without overlapping.
+ */
+export const tabRow = (
+  polygon: Polyline,
+  from: number,
+  to: number,
+  spanMm: number,
+): Array<TabSpan> => {
+  const run = polygon.slice(from, to + 1);
+  const distances = run.reduce<Array<number>>((sums, point, index) => {
+    sums.push(
+      index === 0 ? 0 : sums[index - 1] + lengthOf(sub(point, run[index - 1])),
+    );
+    return sums;
+  }, []);
+  const total = distances[distances.length - 1];
+  const count = Math.max(2, Math.round(total / spanMm));
+  const step = total / count;
+  // Each sample belongs to the mark it rounds to; keep the closest per mark.
+  const closest = distances.reduce((best, distance, index) => {
+    const mark = Math.round(distance / step);
+    const held = best.get(mark);
+    if (
+      held === undefined ||
+      Math.abs(distance - mark * step) < Math.abs(distances[held] - mark * step)
+    )
+      best.set(mark, index);
+    return best;
+  }, new Map<number, number>());
+  const marks = [...closest.values()];
+  return marks
+    .slice(0, -1)
+    .map((mark, index): TabSpan => [from + mark, from + marks[index + 1]])
+    .filter((_, index) => index % 2 === 0);
 };
 
 /** The edges of a polygon that get tabs, as their two end points. */
@@ -211,7 +281,11 @@ interface PieceInput {
   folds?: Array<Polyline>;
   notches?: Array<Polyline>;
   tabs?: Array<number>;
+  /** Runs of the outline that each carry one tab, such as a row along a curve. */
+  tabSpans?: Array<TabSpan>;
   tabDepth?: number;
+  /** How deep the span tabs are, when not the same as the edge tabs. */
+  tabSpanDepth?: number;
   seamMm: number;
   /** Openings inside the outline, as their finished edges. */
   holes?: Array<Polyline>;
@@ -260,12 +334,17 @@ export const makePiece = ({
   folds = [],
   notches = [],
   tabs = [],
+  tabSpans = [],
   tabDepth = 8,
+  tabSpanDepth = tabDepth,
   seamMm,
   holes = [],
   label,
 }: PieceInput): Piece => {
-  const tabbed = tabs.length > 0 ? withTabs(outline, tabs, tabDepth) : outline;
+  const tabbed =
+    tabs.length > 0 || tabSpans.length > 0
+      ? withTabs(outline, tabs, tabDepth, tabSpans, tabSpanDepth)
+      : outline;
   const cutLine = offsetPolygon(tabbed, seamMm);
   const { minX, minY } = bounds(cutLine);
   const inner = bounds(outline);
@@ -285,7 +364,11 @@ export const makePiece = ({
       // Card tabs fold on their own lines; the rest of the outline is a cut.
       stitch: seamMm > 0,
       edges,
-      folds: [...folds, ...edgeSegments(outline, tabs)],
+      folds: [
+        ...folds,
+        ...edgeSegments(outline, tabs),
+        ...tabSpans.map(([start, end]) => [outline[start], outline[end]]),
+      ],
       notches,
       label: label ?? [
         inner.minX + inner.width / 2,

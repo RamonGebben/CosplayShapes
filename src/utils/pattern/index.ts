@@ -10,6 +10,7 @@ import {
   sphere,
   truncatedCone,
 } from './round';
+import { coneHat, curledConeHat } from './coneHat';
 import { hatDome } from './hat';
 import { ellipsoid, paraboloidDish } from './ovalShapes';
 import { angledCylinder, curvedHorn, elbow } from './tube';
@@ -37,6 +38,8 @@ const BUILDERS: Record<ShapeSlug, (input: BuildInput) => BuildResult> = {
   'curved-horn': curvedHorn,
   cone,
   'truncated-cone': truncatedCone,
+  'cone-hat': coneHat,
+  'curled-cone-hat': curledConeHat,
   'bowed-cylinder': bowedCylinder,
   dome,
   'pointed-dome': pointedDome,

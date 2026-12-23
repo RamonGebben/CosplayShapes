@@ -51,6 +51,9 @@ rescaling before you print.
 - **Horns, claws and circular spikes:** a [cone](/cone) for a straight one, a
   [curved horn](/curved-horn) for one that curls, like a
   [demon horn](/patterns/demon-horn).
+- **[Witch hats](/patterns/witch-hat) and [wizard hats](/patterns/wizard-hat):**
+  a [cone hat](/cone-hat), or a [curled cone hat](/curled-cone-hat) for a
+  [crooked one](/patterns/curled-witch-hat).
 - **[Helmet crowns](/patterns/helmet-dome), [pauldrons](/patterns/pauldron)
   and shield bosses:** a [dome](/dome), or a [pointed dome](/pointed-dome) for
   a peaked helmet.
