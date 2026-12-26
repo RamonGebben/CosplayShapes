@@ -105,8 +105,15 @@ export const PatternDrawing = ({
               };
             }),
             labelSize,
+            {
+              minX: view.x,
+              minY: view.y,
+              width: view.width,
+              height: view.height,
+            },
           ),
-    [layout, labelSize, materialLabel],
+    // The view's own numbers, not the object, which is new every render.
+    [layout, labelSize, materialLabel, view.x, view.y, view.width, view.height],
   );
   return (
     <Surface ref={surface}>

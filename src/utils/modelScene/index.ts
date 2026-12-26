@@ -1,14 +1,26 @@
 import * as THREE from 'three';
 import type { ModelLine, ModelSpec } from '~/utils/pattern';
 import { boxCorners, fitDistance } from './fit';
-import { INITIAL_ROTATION, type Rotation } from './rotation';
+import {
+  INITIAL_LENS,
+  INITIAL_ROTATION,
+  type Lens,
+  type Rotation,
+} from './rotation';
 
 export { boxCorners, fitDistance } from './fit';
 export {
+  INITIAL_LENS,
   INITIAL_ROTATION,
+  ZOOM_LIMIT,
   clampPitch,
+  panBy,
   rotateByDrag,
   rotateByKey,
+  wheelFactor,
+  zoomBy,
+  zoomByKey,
+  type Lens,
   type Rotation,
 } from './rotation';
 
@@ -26,6 +38,11 @@ export interface Scene {
   content: THREE.Group;
   gradient: THREE.DataTexture;
   rotation: Rotation;
+  lens: Lens;
+  /** The seams drawn as tubes, kept to thin them as the lens zooms in. */
+  tubes: Array<{ mesh: THREE.Mesh; line: ModelLine; radius: number }>;
+  /** The ink outline round the body and the model's centre it scales on. */
+  hull?: { mesh: THREE.Mesh; centre: THREE.Vector3 };
   /** Points on the model, kept to refit the camera on resize. */
   corners: Array<readonly [number, number, number]>;
 }
@@ -159,8 +176,7 @@ export const bodyGeometry = (model: ModelSpec) => {
   return geometry;
 };
 
-/** A seam as a thin tube, since WebGL lines are always one pixel wide. */
-const tube = (line: ModelLine, radius: number, material: THREE.Material) => {
+const tubeGeometry = (line: ModelLine, radius: number) => {
   const path = new THREE.CurvePath<THREE.Vector3>();
   line.points
     .slice(1)
@@ -169,10 +185,33 @@ const tube = (line: ModelLine, radius: number, material: THREE.Material) => {
         new THREE.LineCurve3(toVector(line.points[index]), toVector(point)),
       ),
     );
-  return new THREE.Mesh(
-    new THREE.TubeGeometry(path, line.points.length * 2, radius, 8, false),
-    material,
-  );
+  return new THREE.TubeGeometry(path, line.points.length * 2, radius, 8, false);
+};
+
+/** A seam as a thin tube, since WebGL lines are always one pixel wide. */
+const tube = (line: ModelLine, radius: number, material: THREE.Material) =>
+  new THREE.Mesh(tubeGeometry(line, radius), material);
+
+/** How much bigger than the body its ink outline is drawn, unzoomed. */
+const HULL_GROWTH = 0.035;
+
+/**
+ * Keeps seams and the outline the same width on screen however far the
+ * lens has zoomed, rather than swelling into bands up close.
+ */
+const fitLines = (current: Scene) => {
+  const { zoom } = current.lens;
+  current.tubes.forEach(({ mesh, line, radius }) => {
+    mesh.geometry.dispose();
+    mesh.geometry = tubeGeometry(line, radius / zoom);
+  });
+  if (current.hull) {
+    const growth = HULL_GROWTH / zoom;
+    current.hull.mesh.scale.setScalar(1 + growth);
+    current.hull.mesh.position
+      .copy(current.hull.centre)
+      .multiplyScalar(-growth);
+  }
 };
 
 const inkLine = (line: ModelLine, material: THREE.LineBasicMaterial) =>
@@ -247,24 +286,41 @@ export const fillContent = (
     geometry.clone(),
     new THREE.MeshBasicMaterial({ color: colors.ink, side: THREE.BackSide }),
   );
-  hull.scale.setScalar(1.035);
-  hull.position.copy(centre).multiplyScalar(-0.035);
   const ink = new THREE.LineBasicMaterial({ color: colors.ink });
   const litMaterial = new THREE.MeshBasicMaterial({ color: colors.lit });
-  const lines = model.lines.map(line =>
-    highlight && line.keys.includes(highlight)
-      ? tube(line, size * 0.009, litMaterial)
-      : model.kind === 'solid'
-        ? tube(
-            line,
-            size * 0.004,
-            new THREE.MeshBasicMaterial({ color: colors.ink }),
-          )
-        : inkLine(line, ink),
-  );
-  current.content.add(hull, body, ...lines);
+  const tubes = model.lines.flatMap(line => {
+    if (highlight && line.keys.includes(highlight))
+      return [{ line, radius: size * 0.009, material: litMaterial }];
+    if (model.kind === 'solid')
+      return [
+        {
+          line,
+          radius: size * 0.004,
+          material: new THREE.MeshBasicMaterial({ color: colors.ink }),
+        },
+      ];
+    return [];
+  });
+  const meshes = tubes.map(({ line, radius, material }) => ({
+    mesh: tube(line, radius, material),
+    line,
+    radius,
+  }));
+  const plain = model.lines
+    .filter(line => !tubes.some(tubed => tubed.line === line))
+    .map(line => inkLine(line, ink));
+  current.tubes = meshes;
+  current.hull = { mesh: hull, centre };
+  fitLines(current);
+  current.content.add(hull, body, ...meshes.map(({ mesh }) => mesh), ...plain);
   current.content.position.copy(centre).multiplyScalar(-1);
   current.corners = outlinePoints(geometry, centre);
+  fitCamera(current);
+};
+
+/** Points the camera through the lens, thinning the seams to match. */
+export const applyLens = (current: Scene) => {
+  fitLines(current);
   fitCamera(current);
 };
 
@@ -278,7 +334,15 @@ export const fitCamera = (current: Scene) => {
     tanHalfHeight * camera.aspect,
     tanHalfHeight,
   );
-  camera.position.set(0, 0, distance);
+  // Zooming narrows the lens rather than moving in, so the camera never
+  // ends up inside a long model; the pan slides it across the view.
+  const visible = 2 * distance * tanHalfHeight;
+  camera.position.set(
+    current.lens.panX * visible,
+    current.lens.panY * visible,
+    distance,
+  );
+  camera.zoom = current.lens.zoom;
   camera.near = distance / 50;
   camera.far = distance * 4;
   camera.updateProjectionMatrix();
@@ -309,6 +373,8 @@ export const createScene = (renderer: THREE.WebGLRenderer): Scene => {
     content,
     gradient: celRamp(),
     rotation: INITIAL_ROTATION,
+    lens: INITIAL_LENS,
+    tubes: [],
     corners: boxCorners(1, 1, 1),
   };
 };

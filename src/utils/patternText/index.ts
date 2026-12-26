@@ -237,15 +237,49 @@ export interface ScreenLabel {
   anchor: BesideSpot['anchor'];
 }
 
+/** Far enough to cover anything off the edge of a view. */
+const BEYOND = 1e6;
+
+/** Four boxes covering everything outside a view, for labels to avoid. */
+export const outside = (view: Box): Array<Box> => [
+  {
+    minX: -BEYOND,
+    minY: -BEYOND,
+    width: 2 * BEYOND,
+    height: BEYOND + view.minY,
+  },
+  {
+    minX: -BEYOND,
+    minY: view.minY + view.height,
+    width: 2 * BEYOND,
+    height: BEYOND,
+  },
+  {
+    minX: -BEYOND,
+    minY: -BEYOND,
+    width: BEYOND + view.minX,
+    height: 2 * BEYOND,
+  },
+  {
+    minX: view.minX + view.width,
+    minY: -BEYOND,
+    width: BEYOND,
+    height: 2 * BEYOND,
+  },
+];
+
 /**
  * Every placed piece's label at once: on the piece where it fits, else
- * beside it, each beside label kept clear of every piece and of the labels
- * set before it. `longest` is the longer of the piece's two label lines.
+ * beside it, each beside label kept clear of every piece, of the labels
+ * set before it and, given the view, of the edges of what's on screen.
+ * `longest` is the longer of the piece's two label lines.
  */
 export const screenLabels = (
   placed: Array<{ piece: Piece; x: number; y: number; longest: number }>,
   fontSize: number,
+  view?: Box,
 ): Array<ScreenLabel> => {
+  const offView = view ? outside(view) : [];
   const cutBoxes = placed.map(({ piece, x, y }) => {
     const box = bounds(piece.cutLine);
     return { ...box, minX: box.minX + x, minY: box.minY + y };
@@ -273,7 +307,11 @@ export const screenLabels = (
         { ...outline, minX: outline.minX + x, minY: outline.minY + y },
         longest,
         fontSize,
-        [...cutBoxes.filter((_, other) => other !== index), ...taken],
+        [
+          ...cutBoxes.filter((_, other) => other !== index),
+          ...taken,
+          ...offView,
+        ],
       );
       return {
         labels: [

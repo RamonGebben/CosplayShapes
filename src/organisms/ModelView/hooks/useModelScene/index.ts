@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import {
+  applyLens,
   createRenderer,
   createScene,
   disposeScene,
   fillContent,
   fitCamera,
   renderScene,
+  type Lens,
   type Rotation,
   type Scene,
   type SceneColors,
@@ -77,5 +79,15 @@ export const useModelScene = ({
     [],
   );
 
-  return setRotation;
+  const setLens = useCallback((update: (lens: Lens) => Lens) => {
+    const current = sceneRef.current;
+    if (!current) return;
+    const before = current.lens;
+    current.lens = update(before);
+    if (current.lens.zoom === before.zoom) fitCamera(current);
+    else applyLens(current);
+    renderScene(current);
+  }, []);
+
+  return { setRotation, setLens };
 };

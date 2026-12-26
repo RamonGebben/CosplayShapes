@@ -182,6 +182,23 @@ describe('screenLabels', () => {
     );
   });
 
+  it('keeps a label beside the last piece on screen', () => {
+    // A sliver hard against the right of the view, with room to its left.
+    const [label] = screenLabels(
+      [{ piece: laidPiece(6, 40), x: 94, y: 30, longest: 16 }],
+      5,
+      { minX: 0, minY: 0, width: 100, height: 100 },
+    );
+    const width = 16 * 5 * 0.56;
+    const right =
+      label.anchor === 'end'
+        ? label.x
+        : label.anchor === 'middle'
+          ? label.x + width / 2
+          : label.x + width;
+    expect(94 + right).toBeLessThanOrEqual(100);
+  });
+
   it('leaves a label that fits on its piece', () => {
     const [label] = screenLabels(
       [{ piece: laidPiece(200, 100), x: 0, y: 0, longest: 16 }],
