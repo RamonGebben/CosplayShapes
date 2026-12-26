@@ -132,14 +132,21 @@ const besideEdge = (
 ) => {
   const { point, direction } = along(points, at);
   const normal: Point = [-direction[1], direction[0]];
-  const probe = (side: number): Point => [
-    point[0] + normal[0] * side * inset,
-    point[1] + normal[1] * side * inset,
+  const probe = (side: number, by: number): Point => [
+    point[0] + normal[0] * side * by,
+    point[1] + normal[1] * side * by,
   ];
-  const side = onPiece(probe(1), piece) ? 1 : -1;
+  // On a piece narrower than the inset, neither side lands on it: come in
+  // closer to the edge rather than set the mark off the piece.
+  const fit = [inset, inset / 2, inset / 4]
+    .flatMap(by => [1, -1].map(side => ({ side, by })))
+    .find(({ side, by }) => onPiece(probe(side, by), piece)) ?? {
+    side: -1,
+    by: inset,
+  };
   return {
-    at: probe(side),
-    toward: [-normal[0] * side, -normal[1] * side] as Point,
+    at: probe(fit.side, fit.by),
+    toward: [-normal[0] * fit.side, -normal[1] * fit.side] as Point,
   };
 };
 
@@ -165,7 +172,7 @@ export interface BevelMark {
   at: Point;
 }
 
-/** Past the middle notch from the join mark, so the two never meet. */
+/** Past the middle notch from the join mark, on an edge long enough. */
 const BEVEL_ALONG = 1 - ALONG;
 
 /** Under half a degree an edge is cut straight down, so it gets no angle. */
@@ -173,10 +180,26 @@ const STRAIGHT_DEGREES = 0.5;
 
 export const bevelText = (degrees: number) => `${Math.round(degrees)}°`;
 
-/** The bevel angle for every bevelled edge of a piece, `inset` mm inside it. */
+const curveLength = (curve: Polyline) =>
+  curve
+    .slice(1)
+    .reduce(
+      (sum, point, index) =>
+        sum +
+        lengthOf([point[0] - curve[index][0], point[1] - curve[index][1]]),
+      0,
+    );
+
+/**
+ * The bevel angle for every bevelled edge of a piece, `inset` mm inside it.
+ * Along the edge it sits clear of the join mark by `clearance` mm, centre to
+ * centre; on an edge too short for that it moves in behind the join mark
+ * instead, so the two never print on top of each other.
+ */
 export const edgeBevels = (
   piece: Piece,
   inset = MARK_INSET_MM,
+  clearance = 2 * MARK_INSET_MM,
 ): Array<BevelMark> =>
   piece.edges.flatMap(edge => {
     if (
@@ -185,10 +208,13 @@ export const edgeBevels = (
       edge.points.length < 2
     )
       return [];
+    const roomy = curveLength(edge.points) * (BEVEL_ALONG - ALONG) >= clearance;
     return [
       {
         text: bevelText(edge.bevel),
-        at: besideEdge(piece, edge.points, BEVEL_ALONG, inset).at,
+        at: roomy
+          ? besideEdge(piece, edge.points, BEVEL_ALONG, inset).at
+          : besideEdge(piece, edge.points, ALONG, inset + clearance).at,
       },
     ];
   });
