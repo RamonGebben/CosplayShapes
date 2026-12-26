@@ -73,6 +73,16 @@ const hubsOf = (pieces: Array<Piece>, join: number) =>
 
 const lengthOf = ([x, y]: Point) => Math.hypot(x, y);
 
+const curveLength = (curve: Polyline) =>
+  curve
+    .slice(1)
+    .reduce(
+      (sum, point, index) =>
+        sum +
+        lengthOf([point[0] - curve[index][0], point[1] - curve[index][1]]),
+      0,
+    );
+
 /** The point and direction a fraction of the way along a polyline. */
 const along = (curve: Polyline, at: number) => {
   const segments = curve.slice(1).map((point, index) => ({
@@ -80,8 +90,7 @@ const along = (curve: Polyline, at: number) => {
     to: point,
     length: lengthOf([point[0] - curve[index][0], point[1] - curve[index][1]]),
   }));
-  const total = segments.reduce((sum, { length }) => sum + length, 0);
-  const target = total * at;
+  const target = curveLength(curve) * at;
   const { found, before } = segments.reduce(
     (state, segment, index) =>
       state.found === -1 && state.before + segment.length >= target
@@ -180,26 +189,18 @@ const STRAIGHT_DEGREES = 0.5;
 
 export const bevelText = (degrees: number) => `${Math.round(degrees)}°`;
 
-const curveLength = (curve: Polyline) =>
-  curve
-    .slice(1)
-    .reduce(
-      (sum, point, index) =>
-        sum +
-        lengthOf([point[0] - curve[index][0], point[1] - curve[index][1]]),
-      0,
-    );
-
 /**
  * The bevel angle for every bevelled edge of a piece, `inset` mm inside it.
- * Along the edge it sits clear of the join mark by `clearance` mm, centre to
- * centre; on an edge too short for that it moves in behind the join mark
- * instead, so the two never print on top of each other.
+ * It's placed from where the edge's join mark lands, `markInset` in as
+ * edgeMarks sets it: past the middle notch from the mark, at least
+ * `clearance` mm along from it; on an edge too short for that, straight in
+ * behind the mark, so the two never print on top of each other.
  */
 export const edgeBevels = (
   piece: Piece,
   inset = MARK_INSET_MM,
   clearance = 2 * MARK_INSET_MM,
+  markInset = inset,
 ): Array<BevelMark> =>
   piece.edges.flatMap(edge => {
     if (
@@ -208,15 +209,16 @@ export const edgeBevels = (
       edge.points.length < 2
     )
       return [];
-    const roomy = curveLength(edge.points) * (BEVEL_ALONG - ALONG) >= clearance;
-    return [
-      {
-        text: bevelText(edge.bevel),
-        at: roomy
-          ? besideEdge(piece, edge.points, BEVEL_ALONG, inset).at
-          : besideEdge(piece, edge.points, ALONG, inset + clearance).at,
-      },
+    const text = bevelText(edge.bevel);
+    const past = () => besideEdge(piece, edge.points, BEVEL_ALONG, inset).at;
+    if (curveLength(edge.points) * (BEVEL_ALONG - ALONG) >= clearance)
+      return [{ text, at: past() }];
+    const mark = besideEdge(piece, edge.points, ALONG, markInset);
+    const behind: Point = [
+      mark.at[0] - mark.toward[0] * clearance,
+      mark.at[1] - mark.toward[1] * clearance,
     ];
+    return [{ text, at: onPiece(behind, piece) ? behind : past() }];
   });
 
 /** What a piece's label says about how many to cut, and how many flipped. */

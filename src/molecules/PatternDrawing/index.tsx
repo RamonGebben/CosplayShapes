@@ -5,7 +5,7 @@ import { TAIL, edgeBevels, edgeMarks } from '~/utils/assembly';
 import { useMemo, useRef } from 'react';
 import { useTheme } from 'styled-components';
 import type { Layout } from '~/utils/layout';
-import { screenLabels } from '~/utils/patternText';
+import { insideSpots, screenLabels } from '~/utils/patternText';
 import { pieceLabel } from '~/utils/svgExport';
 import type { Unit } from '~/utils/units';
 import { PieceShape } from './components/PieceShape';
@@ -89,21 +89,33 @@ export const PatternDrawing = ({
   const labelSize = showDetail ? 13 / view.scale : undefined;
   // Join numbers read at 10 px however far the stage is zoomed.
   const markSize = showDetail && showMarks ? 10 / view.scale : undefined;
-  // Only a new layout, label text or zoom moves a label, not a highlight.
+  // Far enough in that a join bubble's tail stops just short of its edge.
+  const markInset =
+    markSize === undefined
+      ? 0
+      : markSize * MARK_RADIUS * (1 + TAIL) + 1.5 / view.scale;
+  // Each piece's label text and, for a piece with a hole, where it fits on
+  // it: the costly search, redone for new pieces, text or zoom only.
+  const entries = useMemo(
+    () =>
+      layout.placed.map(({ piece, x, y }) => {
+        const { title, detail } = pieceLabel(piece, materialLabel);
+        return { piece, x, y, longest: Math.max(title.length, detail.length) };
+      }),
+    [layout, materialLabel],
+  );
+  const inside = useMemo(
+    () => (labelSize === undefined ? [] : insideSpots(entries, labelSize)),
+    [entries, labelSize],
+  );
+  // Then the labels set beside pieces, which also keep to the view; cheap,
+  // so a resize that only moves the view redoes just this.
   const labels = useMemo(
     () =>
       labelSize === undefined
         ? []
         : screenLabels(
-            layout.placed.map(({ piece, x, y }) => {
-              const { title, detail } = pieceLabel(piece, materialLabel);
-              return {
-                piece,
-                x,
-                y,
-                longest: Math.max(title.length, detail.length),
-              };
-            }),
+            entries,
             labelSize,
             {
               minX: view.x,
@@ -111,9 +123,10 @@ export const PatternDrawing = ({
               width: view.width,
               height: view.height,
             },
+            inside,
           ),
     // The view's own numbers, not the object, which is new every render.
-    [layout, labelSize, materialLabel, view.x, view.y, view.width, view.height],
+    [entries, inside, labelSize, view.x, view.y, view.width, view.height],
   );
   return (
     <Surface ref={surface}>
@@ -203,10 +216,7 @@ export const PatternDrawing = ({
               markSize === undefined
                 ? []
                 : // Far enough in that the bubble's tail stops just short.
-                  edgeMarks(
-                    piece,
-                    markSize * MARK_RADIUS * (1 + TAIL) + 1.5 / view.scale,
-                  )
+                  edgeMarks(piece, markInset)
             }
             markSize={markSize}
             bevels={
@@ -217,6 +227,7 @@ export const PatternDrawing = ({
                     markSize * BEVEL_INSET + 1.5 / view.scale,
                     // A join bubble and half an angle's width, side by side.
                     markSize * 2.2,
+                    markInset,
                   )
             }
             materialLabel={materialLabel}

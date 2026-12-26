@@ -1,5 +1,10 @@
-import { TAU, range } from './geometry';
-import { facetPieces, type Facet, type Vertex } from './facets';
+import { TAU, bounds, insetPolygon, range } from './geometry';
+import {
+  facetPieces,
+  type Facet,
+  type FacetResult,
+  type Vertex,
+} from './facets';
 import type { BuildInput, BuildResult, Fact, ModelSpec } from './types';
 
 /**
@@ -8,7 +13,7 @@ import type { BuildInput, BuildResult, Fact, ModelSpec } from './types';
  * count allows, and at the front too for a multiple of 4, so the outline
  * reaches the width and depth asked for; otherwise a flat side faces front.
  */
-export const ovalCorners = (
+const ovalCorners = (
   sides: number,
   width: number,
   depth: number,
@@ -20,43 +25,54 @@ export const ovalCorners = (
   });
 
 /** How far an outline reaches side to side and front to back. */
-export const outlineSize = (corners: Array<readonly [number, number]>) => {
-  const span = (values: Array<number>) =>
-    Math.max(...values) - Math.min(...values);
-  return [span(corners.map(([x]) => x)), span(corners.map(([, z]) => z))];
+const outlineSize = (corners: Array<readonly [number, number]>) => {
+  const { width, height } = bounds(corners);
+  return [width, height];
 };
 
 const BEVEL_NOTE =
   'Each piece is the outside of a facet. Tilt the knife from straight down by the angle printed on each edge, sloping in under the piece, and the facets meet in crisp lines.';
 
-/** The notes every gem shape gives. */
-export const gemNotes = (input: BuildInput) =>
-  input.material.join === 'butt' ? [BEVEL_NOTE] : [];
+const BASE_NOTE =
+  'Cut the base straight down. The facets sit on top of it, so their bottom edges are bevelled to sit flat.';
+
+/** The notes every gem shape gives, with the base's when it has a seat. */
+const gemNotes = (input: BuildInput, seat = 0) => [
+  ...(input.material.join === 'butt' ? [BEVEL_NOTE] : []),
+  ...(seat > 0 ? [BASE_NOTE] : []),
+];
 
 /**
- * The model of a flat-backed gem whose facets sit on a base of this
- * thickness: the base's straight-cut edge shows as a band under the facets.
+ * How far a flat-backed gem in foam lifts its facets: they sit on top of the
+ * base, so the widest part rises by its thickness and the whole gem keeps the
+ * height asked for. Nothing for a gem pointed underneath or not in foam.
+ */
+const seatFor = (input: BuildInput, double: boolean) =>
+  !double && input.material.join === 'butt' ? input.thicknessMm : 0;
+
+/**
+ * The model of a flat-backed gem whose facets sit on a base: the base's
+ * straight-cut edge shows as a band under the facets, down to the ground.
+ * The base is the solid's last face, as stackedSolid lists it.
  */
 const withBaseBand = (
   model: Extract<ModelSpec, { kind: 'solid' }>,
-  ring: Array<number>,
-  base: number,
   edgeKeys: (edge: number) => Array<string> = () => ['width', 'depth'],
 ): ModelSpec => {
+  // The base runs round backwards, as it faces down.
+  const ring = [...(model.faces.at(-1) ?? [])].reverse();
   const start = model.vertices.length;
   const under = (index: number) => start + index;
   const next = (index: number) => (index + 1) % ring.length;
+  const ground = ring.map(index => {
+    const [x, , z] = model.vertices[index];
+    return [x, 0, z] as const;
+  });
   return {
     ...model,
-    vertices: [
-      ...model.vertices,
-      ...ring.map(index => {
-        const [x, , z] = model.vertices[index];
-        return [x, 0, z] as const;
-      }),
-    ],
+    vertices: [...model.vertices, ...ground],
     faces: [
-      ...model.faces.filter((_, index) => index !== base),
+      ...model.faces.slice(0, -1),
       ring.map((_, index) => under(index)).reverse(),
       ...ring.map((_, index) => [
         ring[next(index)],
@@ -67,25 +83,47 @@ const withBaseBand = (
     ],
     lines: [
       ...model.lines,
-      ...ring.map((_, index) => ({
+      ...ground.map((point, index) => ({
         keys: edgeKeys(index),
-        points: [
-          [model.vertices[ring[index]][0], 0, model.vertices[ring[index]][2]],
-          [
-            model.vertices[ring[next(index)]][0],
-            0,
-            model.vertices[ring[next(index)]][2],
-          ],
-        ] as Array<readonly [number, number, number]>,
+        points: [point, ground[next(index)]],
       })),
     ],
   };
 };
 
+/**
+ * A gem's pattern from its cut facets: its notes, and on a flat back in
+ * foam the band its base adds to the model.
+ */
+const finishGem = (
+  input: BuildInput,
+  { pieces, model }: Extract<FacetResult, { ok: true }>,
+  facts: Array<Fact>,
+  seat: number,
+  edgeKeys?: (edge: number) => Array<string>,
+): BuildResult => ({
+  ok: true,
+  pattern: {
+    pieces,
+    facts,
+    notes: gemNotes(input, seat),
+    model:
+      seat > 0 && model.kind === 'solid'
+        ? withBaseBand(model, edgeKeys)
+        : model,
+  },
+});
+
+const TABLE_TOO_WIDE = {
+  ok: false,
+  field: 'table',
+  message: 'Make the flat top narrower than the gem’s width.',
+} as const;
+
 type Corners = Array<readonly [number, number]>;
 
 /** One level of a stacked solid: its corners at a height. */
-export interface Ring {
+interface Ring {
   corners: Corners;
   y: number;
   /**
@@ -96,14 +134,14 @@ export interface Ring {
 }
 
 /** The faces between one ring and the next. */
-export interface Band {
+interface Band {
   name: string;
   /** What the edges running from one ring to the next show. */
   keys: Array<string>;
 }
 
 /** How a stack ends: in a point, or a flat face across its last ring. */
-export type StackEnd =
+type StackEnd =
   | { kind: 'point'; y: number; name: string; keys: Array<string> }
   | { kind: 'flat'; name: string; seat?: boolean };
 
@@ -115,7 +153,7 @@ const pairKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
  * each side. The facets run from the top band down, then the top end, then
  * the bottom end, which is the order their pieces are listed in.
  */
-export const stackedSolid = ({
+const stackedSolid = ({
   rings,
   bands,
   top,
@@ -247,16 +285,8 @@ const buildGem = (input: BuildInput, table?: number): BuildResult => {
   const { sides, width, depth, height } = input.dims;
   const double = Boolean(input.options.double);
   const below = double ? input.dims.below : 0;
-  if (table !== undefined && table >= width)
-    return {
-      ok: false,
-      field: 'table',
-      message: 'Make the flat top narrower than the gem’s width.',
-    };
-  // In foam the facets sit on top of the base, so the widest part is lifted
-  // by its thickness and the whole gem keeps the height asked for.
-  const seat =
-    !double && input.material.join === 'butt' ? input.thicknessMm : 0;
+  if (table !== undefined && table >= width) return TABLE_TOO_WIDE;
+  const seat = seatFor(input, double);
   if (seat >= height) return TOO_THICK_TO_SEAT;
   const ring = ovalCorners(sides, width, depth);
   const sloping = double ? 'Top facets' : 'Facets';
@@ -311,26 +341,7 @@ const buildGem = (input: BuildInput, table?: number): BuildResult => {
       : []),
     ...bevelFact(input, result.largestBevel),
   ];
-  const model =
-    seat > 0 && result.model.kind === 'solid'
-      ? withBaseBand(result.model, girdleCorners, solid.facets.length - 1)
-      : result.model;
-  return {
-    ok: true,
-    pattern: {
-      pieces: result.pieces,
-      facts,
-      notes: [
-        ...gemNotes(input),
-        ...(seat > 0
-          ? [
-              'Cut the base straight down. The facets sit on top of it, so their bottom edges are bevelled to sit flat.',
-            ]
-          : []),
-      ],
-      model,
-    },
-  };
+  return finishGem(input, result, facts, seat);
 };
 
 export const bipyramid = (input: BuildInput): BuildResult => buildGem(input);
@@ -411,57 +422,7 @@ export const crystalPoint = (input: BuildInput): BuildResult => {
       : []),
     ...bevelFact(input, result.largestBevel),
   ];
-  return {
-    ok: true,
-    pattern: {
-      pieces: result.pieces,
-      facts,
-      notes: gemNotes(input),
-      model: result.model,
-    },
-  };
-};
-
-/**
- * A convex outline moved in by `inset` on every side, or undefined when an
- * edge would vanish or turn inside out.
- */
-export const insetCorners = (corners: Corners, inset: number) => {
-  const count = corners.length;
-  const area = corners.reduce((sum, [x1, z1], index) => {
-    const [x2, z2] = corners[(index + 1) % count];
-    return sum + x1 * z2 - x2 * z1;
-  }, 0);
-  const lines = corners.map(([x, z], index) => {
-    const [nx, nz] = corners[(index + 1) % count];
-    const length = Math.hypot(nx - x, nz - z);
-    const [dx, dz] = [(nx - x) / length, (nz - z) / length];
-    const [ix, iz] = area > 0 ? [-dz, dx] : [dz, -dx];
-    return { direction: [dx, dz], at: [x + ix * inset, z + iz * inset] };
-  });
-  const moved = lines.map((line, index) => {
-    const before = lines[(index - 1 + count) % count];
-    const cross =
-      before.direction[0] * line.direction[1] -
-      before.direction[1] * line.direction[0];
-    const t =
-      ((line.at[0] - before.at[0]) * line.direction[1] -
-        (line.at[1] - before.at[1]) * line.direction[0]) /
-      cross;
-    return [
-      before.at[0] + before.direction[0] * t,
-      before.at[1] + before.direction[1] * t,
-    ] as const;
-  });
-  const kept = lines.every((line, index) => {
-    const [from, to] = [moved[index], moved[(index + 1) % count]];
-    return (
-      (to[0] - from[0]) * line.direction[0] +
-        (to[1] - from[1]) * line.direction[1] >
-      1e-6
-    );
-  });
-  return kept ? moved : undefined;
+  return finishGem(input, result, facts, 0);
 };
 
 /** How much of the deepest inset the steps down to the flat bottom use. */
@@ -475,7 +436,7 @@ const deepestInset = (corners: Corners, limit: number) =>
   range(40).reduce(
     ([low, high]) => {
       const middle = (low + high) / 2;
-      return insetCorners(corners, middle) ? [middle, high] : [low, middle];
+      return insetPolygon(corners, middle) ? [middle, high] : [low, middle];
     },
     [0, limit],
   )[0];
@@ -484,11 +445,7 @@ const deepestInset = (corners: Corners, limit: number) =>
  * A rectangle width by depth, or an octagon with each corner cut `corner`
  * back along both sides, running front, right, back, left like ovalCorners.
  */
-export const stepOutline = (
-  width: number,
-  depth: number,
-  corner: number,
-): Corners => {
+const stepOutline = (width: number, depth: number, corner: number): Corners => {
   const [x, z] = [width / 2, depth / 2];
   if (corner <= 0)
     return [
@@ -547,14 +504,8 @@ export const stepCut = (input: BuildInput): BuildResult => {
   const below = double ? input.dims.below : 0;
   if (clipped && corner >= Math.min(width, depth) / 2)
     return STEP_ERRORS.corner;
-  if (table >= width)
-    return {
-      ok: false,
-      field: 'table',
-      message: 'Make the flat top narrower than the gem’s width.',
-    };
-  const seat =
-    !double && input.material.join === 'butt' ? input.thicknessMm : 0;
+  if (table >= width) return TABLE_TOO_WIDE;
+  const seat = seatFor(input, double);
   if (seat >= height) return TOO_THICK_TO_SEAT;
   const girdle = stepOutline(width, depth, corner);
   const inset = (width - table) / 2;
@@ -563,7 +514,7 @@ export const stepCut = (input: BuildInput): BuildResult => {
   const crown = range(steps).map(index => {
     const step = index + 1;
     return {
-      corners: insetCorners(girdle, (inset * (step * (step + 1))) / 2 / total),
+      corners: insetPolygon(girdle, (inset * (step * (step + 1))) / 2 / total),
       y: below + seat + ((height - seat) * step) / steps,
     };
   });
@@ -577,7 +528,7 @@ export const stepCut = (input: BuildInput): BuildResult => {
     ? range(steps).map(index => {
         const t = (index + 1) / steps;
         return {
-          corners: insetCorners(girdle, reach * (1 - (1 - t) ** 2)),
+          corners: insetPolygon(girdle, reach * (1 - (1 - t) ** 2)),
           y: below * (1 - t),
         };
       })
@@ -635,30 +586,5 @@ export const stepCut = (input: BuildInput): BuildResult => {
     },
     ...bevelFact(input, result.largestBevel),
   ];
-  const girdleStart = pavilion.length * girdle.length;
-  const model =
-    seat > 0 && result.model.kind === 'solid'
-      ? withBaseBand(
-          result.model,
-          range(girdle.length).map(index => girdleStart + index),
-          solid.facets.length - 1,
-          sideKeys,
-        )
-      : result.model;
-  return {
-    ok: true,
-    pattern: {
-      pieces: result.pieces,
-      facts,
-      notes: [
-        ...gemNotes(input),
-        ...(seat > 0
-          ? [
-              'Cut the base straight down. The facets sit on top of it, so their bottom edges are bevelled to sit flat.',
-            ]
-          : []),
-      ],
-      model,
-    },
-  };
+  return finishGem(input, result, facts, seat, sideKeys);
 };

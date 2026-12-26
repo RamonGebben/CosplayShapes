@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { ActionButton } from '~/atoms/ActionButton';
 import { CloseButton } from '~/atoms/CloseButton';
+import { useModalDialog } from '~/hooks/useModalDialog';
 import { EmbedFrame } from '~/atoms/EmbedFrame';
 import { Grid } from '~/atoms/Grid';
 import { Row } from '~/atoms/Row';
@@ -51,7 +52,10 @@ export const EmbedDialog = ({
   search,
   summary,
 }: EmbedDialogProps) => {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const { ref: dialogRef, onClose: onDialogClose } = useModalDialog(
+    open,
+    onClose,
+  );
   const id = useId();
   const titleId = `${id}-title`;
   const ids = {
@@ -65,13 +69,6 @@ export const EmbedDialog = ({
   const [size, setSize] = useState<EmbedSize>('responsive');
   const [copy, setCopy] = useState<CopyStatus>('idle');
   const snippet = embedSnippet({ slug, search, summary, mode, theme, size });
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
 
   const choose =
     <T,>(set: (value: T) => void) =>
@@ -90,13 +87,7 @@ export const EmbedDialog = ({
   };
 
   return (
-    <Sheet
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onClose={() => {
-        if (open) onClose();
-      }}
-    >
+    <Sheet ref={dialogRef} aria-labelledby={titleId} onClose={onDialogClose}>
       <Row
         $justify="between"
         $gap="s"

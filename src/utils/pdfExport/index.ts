@@ -37,6 +37,7 @@ import {
 import { bounds, pieceSize, type Piece, type Polyline } from '~/utils/pattern';
 import { INSTAGRAM_HANDLE, PROFILES } from '~/utils/seo';
 import {
+  besideCandidates,
   leastCrowded,
   type Box,
   type LabelPlacement,
@@ -265,6 +266,9 @@ const LABEL = { title: 10, detail: 9, gap: 5 };
 const MARK_SIZE = 7;
 const MARK_RADIUS_MM = 2.3;
 
+/** In far enough that a join bubble's tail stops just short of its edge. */
+const MARK_INSET = MARK_RADIUS_MM * (1 + TAIL) + 0.6;
+
 /** How far a label reaches above and below its title's centre, in mm. */
 const REACH = { before: 2, after: LABEL.gap + 2 };
 
@@ -302,51 +306,24 @@ export const besidePosition = ({
   const clamp = (value: number, min: number, max: number) =>
     Math.min(max, Math.max(min, value));
   const { before, after } = REACH;
-  const right = box.minX + box.width;
-  const bottom = box.minY + box.height;
-  const middleX = box.minX + box.width / 2;
-  const middleY = box.minY + box.height / 2;
-  const at = (x: number, y: number) => {
-    const left = clamp(x, area.x + 1, area.x + area.width - width - 1);
-    const centre = clamp(y, area.y + before, area.y + area.height - after);
-    return {
-      x: left,
-      y: centre,
-      box: {
-        minX: left,
-        minY: centre - before,
-        width,
-        height: before + after,
-      },
-    };
-  };
-  const besideRight = right + BESIDE_GAP;
-  const besideLeft = box.minX - BESIDE_GAP - width;
-  const under = bottom + BESIDE_GAP + before;
-  const over = box.minY - BESIDE_GAP - after;
-  const {
-    x,
-    y,
-    box: taken,
-  } = leastCrowded(
-    [
-      at(besideRight, middleY),
-      at(besideLeft, middleY),
-      at(middleX - width / 2, under),
-      at(middleX - width / 2, over),
-      at(besideRight, box.minY + before),
-      at(besideRight, bottom - after),
-      at(besideLeft, box.minY + before),
-      at(besideLeft, bottom - after),
-      at(box.minX, under),
-      at(right - width, under),
-      at(box.minX, over),
-      at(right - width, over),
-    ],
-    // Pulled back onto the page, a label could land on its own piece.
-    [box, ...obstacles],
-  );
-  return { x, y, box: taken };
+  const height = before + after;
+  // Each spot pulled inside the printable area, so no label leaves the page.
+  const onPage = besideCandidates(
+    box,
+    { width, height },
+    BESIDE_GAP,
+    before,
+  ).map(({ box: spot }) => ({
+    box: {
+      ...spot,
+      minX: clamp(spot.minX, area.x + 1, area.x + area.width - width - 1),
+      minY: clamp(spot.minY, area.y, area.y + area.height - height),
+    },
+  }));
+  // Pulled back onto the page, a label could land on its own piece.
+  const { box: taken } = leastCrowded(onPage, [box, ...obstacles]);
+  // Drawn from its left end, the title centred `before` below its top.
+  return { x: taken.minX, y: taken.minY + before, box: taken };
 };
 
 /**
@@ -987,8 +964,7 @@ const tilePage = (
   });
   // Join numbers, then labels, go on after every line, so none crosses them.
   here.forEach(({ piece, x, y }) =>
-    // In far enough that the bubble's tail stops just short of the edge.
-    edgeMarks(piece, MARK_RADIUS_MM * (1 + TAIL) + 0.6).forEach(mark => {
+    edgeMarks(piece, MARK_INSET).forEach(mark => {
       const cx = mark.at[0] + x + dx;
       const cy = mark.at[1] + y + dy;
       page.drawSvgPath(bubblePath([cx, cy], mark.toward, MARK_RADIUS_MM), {
@@ -1011,6 +987,7 @@ const tilePage = (
       piece,
       MARK_SIZE / PT + 1,
       MARK_RADIUS_MM + MARK_SIZE / PT + 1,
+      MARK_INSET,
     ).forEach(bevel =>
       haloText(
         page,

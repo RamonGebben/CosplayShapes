@@ -116,16 +116,16 @@ export interface Shape {
   options: Array<ShapeOption>;
   choices?: Array<ShapeChoice>;
   /**
-   * The maker measures the outside of the finished piece and thickness goes
-   * inwards, rather than measuring what it goes round.
+   * What the maker measures and where the pattern is drawn. `around` (the
+   * default): the body or form it goes round, drawn at the material's
+   * middle. `outside`: the finished piece's outside, the material going
+   * inwards, drawn at its middle. `faces`: the outside too, each piece its
+   * face's outside with bevelled edges taking the material in.
    */
-  measuresOutside?: boolean;
-  /**
-   * Each piece is a face's outside, and bevelled edges take the thickness
-   * inwards, rather than the pattern being drawn at the material's middle.
-   */
-  bevelled?: boolean;
+  measure?: ShapeMeasure;
 }
+
+export type ShapeMeasure = 'around' | 'outside' | 'faces';
 
 const SLOPE_HINT = 'Straight up from the base, not along the slope.';
 
@@ -859,7 +859,7 @@ export const SHAPES: Array<Shape> = [
       { ...endsOption('Adds a flat oval cap on the cut edge.'), when: 'open' },
     ],
     choices: [seamAtChoice],
-    measuresOutside: true,
+    measure: 'outside',
   },
   {
     slug: 'capsule',
@@ -907,7 +907,7 @@ export const SHAPES: Array<Shape> = [
     ],
     options: [endsOption('Adds a flat oval cap across the rim.')],
     choices: [seamAtChoice],
-    measuresOutside: true,
+    measure: 'outside',
   },
   {
     slug: 'box',
@@ -1076,8 +1076,7 @@ export const SHAPES: Array<Shape> = [
     example: 'Armour gem',
     intro:
       'Triangle facets rising to a point: a flat-backed gem for armour, or pointed at both ends for a floating crystal. Each facet is its own piece, with its bevel marked for foam. The same width and depth make a circular gem.',
-    measuresOutside: true,
-    bevelled: true,
+    measure: 'faces',
     fields: [
       {
         kind: 'count',
@@ -1140,8 +1139,7 @@ export const SHAPES: Array<Shape> = [
     example: 'Armour gem',
     intro:
       'A cut gem with a flat top: a ring of sloping facets down to its widest part, then a flat back for armour or a point underneath. Each facet is its own piece, with its bevel marked for foam. The same width and depth make a circular gem.',
-    measuresOutside: true,
-    bevelled: true,
+    measure: 'faces',
     fields: [
       {
         kind: 'count',
@@ -1211,8 +1209,7 @@ export const SHAPES: Array<Shape> = [
     example: 'Quartz crystal',
     intro:
       'A faceted crystal column ending in a pointed tip, flat at the bottom or pointed at both ends. Narrow it towards the tip for a shard. Each facet is its own piece, with its bevel marked for foam. Make several at different lengths for a cluster.',
-    measuresOutside: true,
-    bevelled: true,
+    measure: 'faces',
     fields: [
       {
         kind: 'count',
@@ -1299,8 +1296,7 @@ export const SHAPES: Array<Shape> = [
     example: 'Emerald gem',
     intro:
       'A rectangular gem that rises in steps to a flat top, like an emerald. Clip the corners for an emerald-cut octagon. Flat back for armour, or steps down underneath too. Each facet is its own piece, with its bevel marked for foam.',
-    measuresOutside: true,
-    bevelled: true,
+    measure: 'faces',
     fields: [
       {
         kind: 'count',

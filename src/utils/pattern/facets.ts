@@ -1,10 +1,10 @@
 import {
   degrees,
+  insetPolygon,
   letter,
   makePiece,
   notch,
   range,
-  signedArea,
 } from './geometry';
 import type {
   BuildInput,
@@ -297,56 +297,6 @@ const assignTabs = (
   return fits ? tabbed : undefined;
 };
 
-/**
- * Whether a piece still has an inside face once every edge is bevelled:
- * each edge moves in by the thickness times the tangent of its bevel.
- */
-const survivesBevels = (outline: Polyline, insets: Array<number>) => {
-  const winding = Math.sign(signedArea(outline));
-  const count = outline.length;
-  const lines = outline.map((point, index) => {
-    const next = outline[(index + 1) % count];
-    const length = distance(point, next);
-    const direction: Point = [
-      (next[0] - point[0]) / length,
-      (next[1] - point[1]) / length,
-    ];
-    const inward: Point =
-      winding > 0
-        ? [-direction[1], direction[0]]
-        : [direction[1], -direction[0]];
-    return {
-      direction,
-      at: [
-        point[0] + inward[0] * insets[index],
-        point[1] + inward[1] * insets[index],
-      ] as Point,
-    };
-  });
-  const corners = lines.map((line, index) => {
-    const before = lines[(index - 1 + count) % count];
-    const denominator =
-      before.direction[0] * line.direction[1] -
-      before.direction[1] * line.direction[0];
-    const t =
-      ((line.at[0] - before.at[0]) * line.direction[1] -
-        (line.at[1] - before.at[1]) * line.direction[0]) /
-      denominator;
-    return [
-      before.at[0] + before.direction[0] * t,
-      before.at[1] + before.direction[1] * t,
-    ] as Point;
-  });
-  return lines.every((line, index) => {
-    const [from, to] = [corners[index], corners[(index + 1) % count]];
-    return (
-      (to[0] - from[0]) * line.direction[0] +
-        (to[1] - from[1]) * line.direction[1] >
-      0
-    );
-  });
-};
-
 const TOO_THICK = {
   ok: false,
   field: 'thickness',
@@ -406,12 +356,14 @@ export const facetPieces = (
   if (butt && input.thicknessMm > 0) {
     const tooThin = shaped.some(
       ({ outline, bevels }) =>
-        !survivesBevels(
+        // Each edge moves in by the thickness times its bevel's tangent:
+        // a piece with no inside face left can't be cut.
+        insetPolygon(
           outline,
           bevels.map(
             bevel => input.thicknessMm * Math.tan((bevel * Math.PI) / 180),
           ),
-        ),
+        ) === undefined,
     );
     if (tooThin) return TOO_THICK;
   }

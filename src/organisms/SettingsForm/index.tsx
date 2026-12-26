@@ -12,9 +12,14 @@ import type {
   GeneratorAction,
   GeneratorState,
 } from '~/utils/generatorState';
-import { MATERIALS, getMaterial, type MaterialId } from '~/utils/materials';
+import {
+  MATERIALS,
+  getMaterial,
+  type JoinStyle,
+  type MaterialId,
+} from '~/utils/materials';
 import type { Fact } from '~/utils/pattern';
-import { hasRoundFields, type Shape } from '~/utils/shapes';
+import { hasRoundFields, type Shape, type ShapeMeasure } from '~/utils/shapes';
 import type { Unit } from '~/utils/units';
 import { Column } from './components/Column';
 import { MeasureHelp } from './components/MeasureHelp';
@@ -37,6 +42,18 @@ export interface SettingsFormProps {
   facts: Array<Fact>;
   notes: Array<string>;
 }
+
+/** What Compensate for thickness means for how this shape is measured. */
+const compensateHint = (measure: ShapeMeasure = 'around', join: JoinStyle) => {
+  if (measure === 'around')
+    return 'Measure the body or form it goes around. The pattern is drawn at the middle of the material so it still fits.';
+  if (measure === 'outside')
+    return 'Measure the outside of the finished piece. The material goes inside those sizes and the pattern is drawn at its middle.';
+  // Only foam and Worbla get bevels; other materials just meet at the edge.
+  return join === 'butt'
+    ? 'Measure the outside of the finished piece. Each piece is its outside face, and the bevels on its edges take the material inwards.'
+    : 'Measure the outside of the finished piece. Each piece is its outside face.';
+};
 
 export const SettingsForm = ({
   shape,
@@ -120,15 +137,7 @@ export const SettingsForm = ({
         </FieldRow>
         <ToggleField
           label="Compensate for thickness"
-          hint={
-            shape.bevelled
-              ? material.join === 'butt'
-                ? 'Measure the outside of the finished piece. Each piece is its outside face, and the bevels on its edges take the material inwards.'
-                : 'Measure the outside of the finished piece. Each piece is its outside face.'
-              : shape.measuresOutside
-                ? 'Measure the outside of the finished piece. The material goes inside those sizes and the pattern is drawn at its middle.'
-                : 'Measure the body or form it goes around. The pattern is drawn at the middle of the material so it still fits.'
-          }
+          hint={compensateHint(shape.measure, material.join)}
           checked={state.compensate}
           onChange={value => dispatch({ type: 'compensate', value })}
         />

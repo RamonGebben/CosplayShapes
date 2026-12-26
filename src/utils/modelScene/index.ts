@@ -196,9 +196,34 @@ const tubeGeometry = (line: ModelLine, radius: number) => {
   return new THREE.TubeGeometry(path, line.points.length * 2, radius, 8, false);
 };
 
-/** A seam as a thin tube, since WebGL lines are always one pixel wide. */
-const tube = (line: ModelLine, radius: number, material: THREE.Material) =>
-  new THREE.Mesh(tubeGeometry(line, radius), material);
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** A straight seam: two points, drawn as a scaled unit cylinder. */
+const isStraight = (line: ModelLine) => line.points.length === 2;
+
+/**
+ * A seam as a thin tube, since WebGL lines are always one pixel wide. A
+ * straight one shares `unit`, a cylinder one wide and long stood on end,
+ * turned and stretched onto its edge, so changing its width later is only a
+ * rescale; a curved one gets a tube of its own.
+ */
+const tube = (
+  line: ModelLine,
+  radius: number,
+  material: THREE.Material,
+  unit: THREE.BufferGeometry,
+) => {
+  if (!isStraight(line))
+    return new THREE.Mesh(tubeGeometry(line, radius), material);
+  const [from, to] = line.points.map(toVector);
+  const mesh = new THREE.Mesh(unit, material);
+  const length = from.distanceTo(to);
+  mesh.position.copy(from).add(to).multiplyScalar(0.5);
+  if (length > 0)
+    mesh.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize());
+  mesh.scale.set(radius, length, radius);
+  return mesh;
+};
 
 /** How much bigger than the body its ink outline is drawn, unzoomed. */
 const HULL_GROWTH = 0.035;
@@ -233,11 +258,15 @@ const fitLines = (current: Scene) => {
   const { zoom } = current.lens;
   const perPixel = unitsPerPixel(current);
   current.tubes.forEach(({ mesh, line, radius, kind }) => {
+    const width = Math.min(radius / zoom, MAX_PX[kind] * perPixel);
+    // A straight seam only rescales; a curved one is rebuilt.
+    if (isStraight(line)) {
+      mesh.scale.x = width;
+      mesh.scale.z = width;
+      return;
+    }
     mesh.geometry.dispose();
-    mesh.geometry = tubeGeometry(
-      line,
-      Math.min(radius / zoom, MAX_PX[kind] * perPixel),
-    );
+    mesh.geometry = tubeGeometry(line, width);
   });
   if (current.hull) {
     const { mesh, centre, half } = current.hull;
@@ -324,45 +353,29 @@ export const fillContent = (
   );
   const ink = new THREE.LineBasicMaterial({ color: colors.ink });
   const litMaterial = new THREE.MeshBasicMaterial({ color: colors.lit });
-  const tubes = model.lines.flatMap(
-    (
-      line,
-    ): Array<{
-      line: ModelLine;
-      radius: number;
-      material: THREE.Material;
-      kind: 'lit' | 'ink';
-    }> => {
-      if (highlight && line.keys.includes(highlight))
-        return [
-          {
-            line,
-            radius: size * 0.009,
-            material: litMaterial,
-            kind: 'lit',
-          },
-        ];
-      if (model.kind === 'solid')
-        return [
-          {
-            line,
-            radius: size * 0.004,
-            material: new THREE.MeshBasicMaterial({ color: colors.ink }),
-            kind: 'ink',
-          },
-        ];
-      return [];
+  // One cylinder shared by every straight seam, stretched onto each.
+  const unit = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true);
+  const inkSeam = new THREE.MeshBasicMaterial({ color: colors.ink });
+  // In one pass: the lit seams and a solid's seams as tubes, the rest of a
+  // smooth model's lines as plain ink.
+  const { meshes, plain } = model.lines.reduce<{
+    meshes: Scene['tubes'];
+    plain: Array<THREE.Line>;
+  }>(
+    (sorted, line) => {
+      const lit = Boolean(highlight && line.keys.includes(highlight));
+      if (!lit && model.kind !== 'solid')
+        return { ...sorted, plain: [...sorted.plain, inkLine(line, ink)] };
+      const kind = lit ? 'lit' : 'ink';
+      const radius = size * (lit ? 0.009 : 0.004);
+      const mesh = tube(line, radius, lit ? litMaterial : inkSeam, unit);
+      return {
+        ...sorted,
+        meshes: [...sorted.meshes, { mesh, line, radius, kind }],
+      };
     },
+    { meshes: [], plain: [] },
   );
-  const meshes = tubes.map(({ line, radius, material, kind }) => ({
-    mesh: tube(line, radius, material),
-    line,
-    radius,
-    kind,
-  }));
-  const plain = model.lines
-    .filter(line => !tubes.some(tubed => tubed.line === line))
-    .map(line => inkLine(line, ink));
   current.tubes = meshes;
   current.hull = { mesh: hull, centre, half: size / 2 };
   current.content.add(hull, body, ...meshes.map(({ mesh }) => mesh), ...plain);

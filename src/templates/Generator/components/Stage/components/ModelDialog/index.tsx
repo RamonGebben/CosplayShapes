@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import { Box } from '~/atoms/Box';
 import { CloseButton } from '~/atoms/CloseButton';
+import { useModalDialog } from '~/hooks/useModalDialog';
 import { Row } from '~/atoms/Row';
 import { Caption, Heading } from '~/atoms/Typography';
 import { ModelView } from '~/organisms/ModelView';
@@ -33,24 +34,14 @@ export const ModelDialog = ({
   shapeName,
   onUnavailable,
 }: ModelDialogProps) => {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const { ref: dialogRef, onClose: onDialogClose } = useModalDialog(
+    open,
+    onClose,
+  );
   const titleId = `${useId()}-title`;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
-
   return (
-    <Sheet
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onClose={() => {
-        if (open) onClose();
-      }}
-    >
+    <Sheet ref={dialogRef} aria-labelledby={titleId} onClose={onDialogClose}>
       <Row
         $justify="between"
         $gap="s"
