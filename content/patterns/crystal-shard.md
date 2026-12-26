@@ -50,7 +50,8 @@ starts with a five-sided shard, 4 cm wide at the bottom and 19 cm long.
 ## Putting it together
 
 1. Cut out the sides, the tip facets and the bottom.
-2. Bevel each edge at its printed angle.
+2. Bevel each edge at its printed angle, in under the piece. A negative angle
+   tilts out past the line instead.
 3. Glue the sides into a tapered column, then add the tip.
 4. Leave the bottom off when the shard glues onto armour. Glue the open end
    on with contact cement.

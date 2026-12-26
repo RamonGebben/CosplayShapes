@@ -52,7 +52,9 @@ each face, and the bevels take the foam inwards.
 ## Materials
 
 - **EVA foam:** 2 to 6 mm foam, depending on the size. Cut each edge at the
-  angle printed on it, tilting the knife in under the piece.
+  angle printed on it, tilting the knife in under the piece. A negative
+  angle, which a long tip on a short, narrowing column can give, tilts the
+  other way, out past the line, because the facets fold inwards there.
 - **Worbla:** good for small, hard crystals. The bevels are marked too.
 - **Paper and cardboard:** each face has its own glue tabs, one on every
   seam.
