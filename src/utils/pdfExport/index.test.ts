@@ -1,11 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  PDFArray,
   PDFDict,
   PDFDocument,
   PDFName,
+  PDFRawStream,
   PDFString,
   StandardFonts,
+  decodePDFRawStream,
 } from 'pdf-lib';
 import { inside } from '~/utils/assembly';
 import { describe, expect, it } from 'vitest';
@@ -100,6 +103,42 @@ describe('patternPdf', () => {
       await patternPdf(layout, PAPERS.a4, { ...META, title: 'Bipyramid' }),
     );
     expect(doc.getPageCount()).toBe(layout.tiles.length + 1);
+  });
+
+  // What the guide page draws, as the hex its standard-font text is set in.
+  const guideText = async (material: 'eva' | 'paper') => {
+    const result = buildPattern('bipyramid', {
+      dims: { sides: 8, width: 100, depth: 75, height: 30, below: 30 },
+      options: { double: false },
+      material: getMaterial(material),
+      thicknessMm: 4,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
+    const doc = await PDFDocument.load(
+      await patternPdf(layout, PAPERS.a4, META),
+    );
+    const contents = doc.getPage(0).node.Contents();
+    const streams =
+      contents instanceof PDFArray
+        ? contents.asArray().map(ref => doc.context.lookup(ref))
+        : [contents];
+    return streams
+      .filter(stream => stream instanceof PDFRawStream)
+      .map(stream =>
+        new TextDecoder().decode(decodePDFRawStream(stream).decode()),
+      )
+      .join('')
+      .toUpperCase();
+  };
+  const hex = (value: string) =>
+    Buffer.from(value, 'latin1').toString('hex').toUpperCase();
+
+  it('draws which way bevels slope when the pattern has any, and only then', async () => {
+    const caption = hex('Back and front the same.');
+    expect(await guideText('eva')).toContain(caption);
+    expect(await guideText('paper')).not.toContain(caption);
   });
 
   it('writes a guide page plus one page per tile, at the paper’s true size', async () => {

@@ -98,8 +98,8 @@ const strokePath = (
   });
 
 /** Fills an SVG path given in page millimetres, y down from the top edge. */
-const fillPath = (page: PDFPage, d: string) =>
-  page.drawSvgPath(d, { x: 0, y: page.getHeight(), scale: PT, color: INK });
+const fillPath = (page: PDFPage, d: string, color: Color = INK) =>
+  page.drawSvgPath(d, { x: 0, y: page.getHeight(), scale: PT, color });
 
 interface TextOptions {
   size?: number;
@@ -557,6 +557,106 @@ const sectionHeading = (
   y: number,
 ) => text(page, fonts.heading, value, x, y, { size: 16 });
 
+/** The material in the bevel guide, the cut through it, and the knife. */
+const FOAM = rgb(0.88, 0.88, 0.9);
+const BEVEL_CUT = rgb(0.9, 0.2, 0.45);
+const BLADE = rgb(0.4, 0.4, 0.43);
+
+const BEVEL_EXAMPLES = [
+  { degrees: 0, lines: ['0°: straight down.', 'Back and front the same.'] },
+  {
+    degrees: 30,
+    lines: ['30°: slope in under the piece.', 'The back is smaller.'],
+  },
+  {
+    degrees: -30,
+    lines: ['-30°: slope out past the line.', 'The back is bigger.'],
+  },
+] as const;
+
+/** How tall bevelGuide draws, in mm. */
+const BEVEL_GUIDE_MM = 36;
+
+/**
+ * Three slices through the material at a cut edge, pattern side up, with
+ * the printed cut line dropped through it dashed and the knife on the waste
+ * side: what a plain, a positive and a negative bevel angle look like, for
+ * anyone who thinks in pictures.
+ */
+const bevelGuide = (
+  page: PDFPage,
+  fonts: Fonts,
+  x: number,
+  y: number,
+  width: number,
+) => {
+  const gap = 6;
+  const panel = Math.min(60, (width - gap * 2) / 3);
+  const depth = 12;
+  const block = Math.min(32, panel - 14);
+  BEVEL_EXAMPLES.forEach(({ degrees: angle, lines }, index) => {
+    const left = x + index * (panel + gap);
+    const top = y + 5;
+    const bottom = top + depth;
+    const line = left + block;
+    const tilt = (angle * Math.PI) / 180;
+    const foot = line - depth * Math.tan(tilt);
+    const outline = `M${left} ${top}L${line} ${top}L${foot} ${bottom}L${left} ${bottom}`;
+    fillPath(page, `${outline}Z`, FOAM);
+    strokePath(page, outline, { width: 0.3 });
+    // The knife lies along the cut, just off it on the waste side.
+    const [dx, dy] = [-Math.sin(tilt), Math.cos(tilt)];
+    const at = (along: number, off: number) =>
+      `${line + dx * along + dy * off} ${top + dy * along - dx * off}`;
+    const reach = depth / Math.cos(tilt);
+    strokePath(page, `M${at(reach * 0.2, 1.6)}L${at(reach * 0.8, 1.6)}`, {
+      color: BLADE,
+      width: 1.6,
+    });
+    strokePath(page, `M${line} ${y}L${line} ${bottom + 3}`, {
+      width: 0.25,
+      dash: [0.8, 0.8],
+    });
+    strokePath(page, `M${line} ${top}L${foot} ${bottom}`, {
+      color: BEVEL_CUT,
+      width: 0.8,
+    });
+    if (angle !== 0) {
+      // The angle between straight down and the cut, from the top corner.
+      const radius = 7;
+      const end = `${line + dx * radius} ${top + dy * radius}`;
+      strokePath(
+        page,
+        `M${line} ${top + radius}A${radius} ${radius} 0 0 ${angle > 0 ? 0 : 1} ${end}`,
+        { width: 0.3 },
+      );
+    }
+    text(page, fonts.regular, 'pattern side', left + 1.5, top + 2.4, {
+      size: 6,
+      color: FAINT,
+    });
+    // On the material, clear of the cut, the arc and the knife.
+    text(
+      page,
+      fonts.bold,
+      `${angle}°`,
+      line - (angle > 0 ? 8.5 : 2),
+      top + depth - 2.5,
+      { size: 8, align: 'right' },
+    );
+    lines.forEach((value, row) =>
+      text(
+        page,
+        row === 0 ? fonts.bold : fonts.regular,
+        value,
+        left,
+        bottom + 7 + row * 4.2,
+        { size: 8.5 },
+      ),
+    );
+  });
+};
+
 /**
  * The page map: one cell per printed page, in their places in the grid.
  * Returns the map's size in mm.
@@ -893,8 +993,18 @@ const guidePage = (
     return top + lines.length * 4.8 + 2;
   }, stepsTop + 9);
 
+  // Which way each printed bevel angle slopes, drawn, when there are any.
+  const bevelled = layout.placed.some(
+    ({ piece }) => edgeBevels(piece).length > 0,
+  );
+  const bevelTop = stepsEnd + 10;
+  if (bevelled) {
+    sectionHeading(page, fonts, 'CUTTING THE BEVELS', left, bevelTop);
+    bevelGuide(page, fonts, left, bevelTop + 7, width);
+  }
+
   // The page map beside the piece list when it is narrow, above it when wide.
-  const sectionTop = stepsEnd + 10;
+  const sectionTop = bevelled ? bevelTop + 7 + BEVEL_GUIDE_MM + 6 : bevelTop;
   const bodyTop = sectionTop + 9;
   const bodyBottom = footer - 10;
   const beside = layout.columns <= 3;
