@@ -184,7 +184,12 @@ export const PatternDrawing = ({
             bevels={
               markSize === undefined
                 ? []
-                : edgeBevels(piece, markSize * BEVEL_INSET + 1.5 / view.scale)
+                : edgeBevels(
+                    piece,
+                    markSize * BEVEL_INSET + 1.5 / view.scale,
+                    // A join bubble and half an angle's width, side by side.
+                    markSize * 2.2,
+                  )
             }
             materialLabel={materialLabel}
             others={layout.placed
