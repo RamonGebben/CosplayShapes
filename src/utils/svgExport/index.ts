@@ -1,4 +1,4 @@
-import { cutText } from '~/utils/assembly';
+import { cutText, edgeBevels } from '~/utils/assembly';
 import type { Layout } from '~/utils/layout';
 import type { Piece, Polyline } from '~/utils/pattern';
 
@@ -77,6 +77,10 @@ export const patternSvg = (layout: Layout, materialLabel: string) => {
         mark => `<path class="notch" d="${toPath(mark, false, x, y)}"/>`,
       ),
       ...guides.map(d => `<path class="score" d="${d}"/>`),
+      ...edgeBevels(piece, 4).map(
+        bevel =>
+          `<text class="bevel" x="${round(x + bevel.at[0])}" y="${round(y + bevel.at[1] + 1)}" text-anchor="middle">${escapeXml(bevel.text)}</text>`,
+      ),
       `<text x="${round(x + lx)}" y="${round(y + ly)}" text-anchor="middle">${escapeXml(label.title)}</text>`,
       `<text x="${round(x + lx)}" y="${round(y + ly + 5)}" text-anchor="middle">${escapeXml(label.detail)}</text>`,
       '</g>',
@@ -90,6 +94,7 @@ export const patternSvg = (layout: Layout, materialLabel: string) => {
     '.notch{fill:none;stroke:#000;stroke-width:1}',
     `.score{fill:none;stroke:${SCORE_COLOR};stroke-width:0.25;stroke-dasharray:2 1.5}`,
     'text{font:3.5px sans-serif;fill:#000}',
+    '.bevel{font-size:3px}',
     '</style>',
     ...pieces,
     '</svg>',

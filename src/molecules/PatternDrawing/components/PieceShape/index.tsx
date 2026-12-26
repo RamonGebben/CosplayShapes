@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useTheme } from 'styled-components';
 import { bounds, type Piece } from '~/utils/pattern';
-import { bubblePath, type EdgeMark } from '~/utils/assembly';
+import { bubblePath, type BevelMark, type EdgeMark } from '~/utils/assembly';
 import {
   besideSpot,
   labelPlacement,
@@ -29,6 +29,8 @@ export interface PieceShapeProps {
   /** Each joining edge's number; edges with the same number go together. */
   marks?: Array<EdgeMark>;
   markSize?: number;
+  /** Each bevelled edge's angle, drawn at the join numbers' size. */
+  bevels?: Array<BevelMark>;
 }
 
 /**
@@ -41,6 +43,9 @@ const LIT_LINE_PX = 3;
 
 /** A join mark's circle, as a share of its number's size. */
 export const MARK_RADIUS = 0.75;
+
+/** How far in a bevel angle's middle sits, as a share of the marks' size. */
+export const BEVEL_INSET = 1.1;
 
 /** One piece: its paper, or its cut line, guides, notches, lit edges and label. */
 export const PieceShape = ({
@@ -55,6 +60,7 @@ export const PieceShape = ({
   others = [],
   marks = [],
   markSize,
+  bevels = [],
 }: PieceShapeProps) => {
   const theme = useTheme();
   const translate = `translate(${round(x)} ${round(y)})`;
@@ -169,6 +175,27 @@ export const PieceShape = ({
               {mark.join}
             </text>
           </g>
+        ))}
+      {markSize &&
+        bevels.map((bevel, index) => (
+          <text
+            key={`bevel-${index}`}
+            x={bevel.at[0]}
+            y={bevel.at[1]}
+            textAnchor="middle"
+            dominantBaseline="central"
+            style={{
+              fontSize: markSize,
+              fontWeight: 700,
+              fill: ink,
+              paintOrder: 'stroke',
+              stroke: theme.color('background', 'emphasis'),
+              strokeWidth: markSize * 0.4,
+              strokeLinejoin: 'round',
+            }}
+          >
+            {bevel.text}
+          </text>
         ))}
       {labelSize && placement && (
         <text

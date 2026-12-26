@@ -18,7 +18,8 @@ export type ShapeSlug =
   | 'box'
   | 'pyramid'
   | 'prism'
-  | 'tapered-prism';
+  | 'tapered-prism'
+  | 'bipyramid';
 
 export type ShapeTier = 'basic' | 'complex';
 
@@ -116,6 +117,11 @@ export interface Shape {
    * inwards, rather than measuring what it goes round.
    */
   measuresOutside?: boolean;
+  /**
+   * Each piece is a face's outside, and bevelled edges take the thickness
+   * inwards, rather than the pattern being drawn at the material's middle.
+   */
+  bevelled?: boolean;
 }
 
 const SLOPE_HINT = 'Straight up from the base, not along the slope.';
@@ -1059,6 +1065,70 @@ export const SHAPES: Array<Shape> = [
       },
     ],
     options: [endsOption('Adds a flat cap for each end.')],
+  },
+  {
+    slug: 'bipyramid',
+    name: 'Bipyramid',
+    category: 'faceted',
+    example: 'Armour gem',
+    intro:
+      'Triangle facets rising to a point: a flat-backed gem for armour, or pointed at both ends for a floating crystal. Each facet is its own piece, with its bevel marked for foam. The same width and depth make a circular gem.',
+    measuresOutside: true,
+    bevelled: true,
+    fields: [
+      {
+        kind: 'count',
+        key: 'sides',
+        label: 'Facets around',
+        example: 8,
+        min: 3,
+        max: 16,
+        edge: 'seam',
+        hint: 'Six or eight read as a gem. More look rounder, with more pieces to cut.',
+      },
+      {
+        kind: 'length',
+        key: 'width',
+        label: 'Width',
+        example: 100,
+        edge: 'width',
+        hint: 'Side to side, across the widest part. The corners sit on an oval this wide.',
+      },
+      {
+        kind: 'length',
+        key: 'depth',
+        label: 'Depth',
+        example: 75,
+        edge: 'depth',
+        hint: 'Front to back, across the widest part. The corners sit on an oval this deep.',
+      },
+      {
+        kind: 'length',
+        key: 'height',
+        label: 'Height',
+        example: 30,
+        edge: 'height',
+        hint: 'From the widest part straight up to the point.',
+      },
+      {
+        kind: 'length',
+        key: 'below',
+        label: 'Bottom point height',
+        example: 30,
+        edge: 'below',
+        hint: 'From the widest part straight down to the bottom point.',
+        when: 'double',
+        follows: { key: 'height', as: 'same' },
+      },
+    ],
+    options: [
+      {
+        key: 'double',
+        label: 'Point underneath too',
+        hint: 'Leave off for a flat back that sits on armour. Turn on for a whole crystal, pointed at both ends.',
+        example: false,
+      },
+    ],
   },
 ];
 

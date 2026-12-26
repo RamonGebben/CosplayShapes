@@ -19,6 +19,12 @@ export interface PatternEdge {
    * a cap that closes several gores at once.
    */
   hub?: boolean;
+  /**
+   * How far to tilt the knife from straight down along this edge, in
+   * degrees, so it slopes in under the face and meets its partner's bevel
+   * in a crisp corner. Set for foam and Worbla on faceted shapes.
+   */
+  bevel?: number;
 }
 
 /** An opening cut out of a piece, such as a hat's head hole. */

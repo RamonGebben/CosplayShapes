@@ -1,7 +1,7 @@
 'use client';
 
-import { MARK_RADIUS } from './components/PieceShape';
-import { TAIL, edgeMarks } from '~/utils/assembly';
+import { BEVEL_INSET, MARK_RADIUS } from './components/PieceShape';
+import { TAIL, edgeBevels, edgeMarks } from '~/utils/assembly';
 import { useRef } from 'react';
 import { useTheme } from 'styled-components';
 import type { Layout } from '~/utils/layout';
@@ -20,7 +20,10 @@ export interface PatternDrawingProps {
   /** The measurement whose edges are lit. */
   highlight?: string;
   showPages?: boolean;
-  /** Number each joining edge, so matching numbers show what goes together. */
+  /**
+   * Number each joining edge, so matching numbers show what goes together,
+   * and print each bevelled edge's angle.
+   */
   showMarks?: boolean;
   unit?: Unit;
   materialLabel?: string;
@@ -178,6 +181,11 @@ export const PatternDrawing = ({
                   )
             }
             markSize={markSize}
+            bevels={
+              markSize === undefined
+                ? []
+                : edgeBevels(piece, markSize * BEVEL_INSET + 1.5 / view.scale)
+            }
             materialLabel={materialLabel}
             others={layout.placed
               .filter(other => other.piece.id !== piece.id)

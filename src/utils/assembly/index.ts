@@ -121,6 +121,29 @@ const onPiece = (point: Point, piece: Piece) =>
   !piece.holes.some(hole => inside(point, hole.outline));
 
 /**
+ * A point `inset` mm inside a piece from a fraction along one of its edges,
+ * and which way the edge lies from it.
+ */
+const besideEdge = (
+  piece: Piece,
+  points: Polyline,
+  at: number,
+  inset: number,
+) => {
+  const { point, direction } = along(points, at);
+  const normal: Point = [-direction[1], direction[0]];
+  const probe = (side: number): Point => [
+    point[0] + normal[0] * side * inset,
+    point[1] + normal[1] * side * inset,
+  ];
+  const side = onPiece(probe(1), piece) ? 1 : -1;
+  return {
+    at: probe(side),
+    toward: [-normal[0] * side, -normal[1] * side] as Point,
+  };
+};
+
+/**
  * The marks for every joining edge of a piece, set `inset` mm inside the
  * edge with their tails pointing back at it.
  */
@@ -130,18 +153,42 @@ export const edgeMarks = (
 ): Array<EdgeMark> =>
   piece.edges.flatMap(edge => {
     if (edge.join === undefined || edge.points.length < 2) return [];
-    const { point, direction } = along(edge.points, ALONG);
-    const normal: Point = [-direction[1], direction[0]];
-    const probe = (side: number): Point => [
-      point[0] + normal[0] * side * inset,
-      point[1] + normal[1] * side * inset,
+    return [
+      { join: edge.join, ...besideEdge(piece, edge.points, ALONG, inset) },
     ];
-    const side = onPiece(probe(1), piece) ? 1 : -1;
+  });
+
+/** A bevel's angle beside its edge, as printed on the piece. */
+export interface BevelMark {
+  text: string;
+  /** The middle of the text, in the piece's own millimetres. */
+  at: Point;
+}
+
+/** Past the middle notch from the join mark, so the two never meet. */
+const BEVEL_ALONG = 1 - ALONG;
+
+/** Under half a degree an edge is cut straight down, so it gets no angle. */
+const STRAIGHT_DEGREES = 0.5;
+
+export const bevelText = (degrees: number) => `${Math.round(degrees)}°`;
+
+/** The bevel angle for every bevelled edge of a piece, `inset` mm inside it. */
+export const edgeBevels = (
+  piece: Piece,
+  inset = MARK_INSET_MM,
+): Array<BevelMark> =>
+  piece.edges.flatMap(edge => {
+    if (
+      edge.bevel === undefined ||
+      edge.bevel < STRAIGHT_DEGREES ||
+      edge.points.length < 2
+    )
+      return [];
     return [
       {
-        join: edge.join,
-        at: probe(side),
-        toward: [-normal[0] * side, -normal[1] * side] as Point,
+        text: bevelText(edge.bevel),
+        at: besideEdge(piece, edge.points, BEVEL_ALONG, inset).at,
       },
     ];
   });

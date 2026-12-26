@@ -23,7 +23,8 @@ as pillars and handles.
 - Pencil-shaped and hexagonal props
 
 For a crystal that narrows to one end, use the
-[tapered prism](/tapered-prism).
+[tapered prism](/tapered-prism). For a gem or a crystal pointed at both ends,
+use the [bipyramid](/bipyramid).
 
 ## How to measure
 

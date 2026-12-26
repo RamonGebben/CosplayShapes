@@ -86,6 +86,22 @@ describe('patternPdf', () => {
     expect(doc.getPageCount()).toBe(layout.tiles.length + 1);
   });
 
+  it('prints bevel angles, degree sign and all', async () => {
+    const result = buildPattern('bipyramid', {
+      dims: { sides: 8, width: 100, depth: 75, height: 30, below: 30 },
+      options: { double: false },
+      material: getMaterial('eva'),
+      thicknessMm: 4,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
+    const doc = await PDFDocument.load(
+      await patternPdf(layout, PAPERS.a4, { ...META, title: 'Bipyramid' }),
+    );
+    expect(doc.getPageCount()).toBe(layout.tiles.length + 1);
+  });
+
   it('writes a guide page plus one page per tile, at the paper’s true size', async () => {
     const layout = layoutFor(900);
     const bytes = await patternPdf(layout, PAPERS.a4, META);

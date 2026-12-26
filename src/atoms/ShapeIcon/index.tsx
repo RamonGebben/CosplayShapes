@@ -34,6 +34,8 @@ export const SHAPE_ICON_PATHS: Record<ShapeSlug, string> = {
   prism: 'M7 3h8l4 3.5v11L15 20H7l-4-2.5v-11L7 3Zm0 0v17M15 3v17',
   'tapered-prism':
     'M8 3h6l2.5 3L19 17.5 15 20H7l-4-2.5L5.5 6 8 3Zm0 0-1 17M14 3l1 17',
+  bipyramid:
+    'M11 2 3 11l8 9 8-9-8-9ZM3 11l5 1.5h6l5-1.5M11 2 8 12.5l3 7.5 3-7.5L11 2',
 };
 
 /** A line drawing of the shape, stroked in the current text colour. */

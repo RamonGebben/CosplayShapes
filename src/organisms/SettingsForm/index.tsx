@@ -121,9 +121,11 @@ export const SettingsForm = ({
         <ToggleField
           label="Compensate for thickness"
           hint={
-            shape.measuresOutside
-              ? 'Measure the outside of the finished piece. The material goes inside those sizes and the pattern is drawn at its middle.'
-              : 'Measure the body or form it goes around. The pattern is drawn at the middle of the material so it still fits.'
+            shape.bevelled
+              ? 'Measure the outside of the finished piece. Each piece is its outside face, and the bevels on its edges take the material inwards.'
+              : shape.measuresOutside
+                ? 'Measure the outside of the finished piece. The material goes inside those sizes and the pattern is drawn at its middle.'
+                : 'Measure the body or form it goes around. The pattern is drawn at the middle of the material so it still fits.'
           }
           checked={state.compensate}
           onChange={value => dispatch({ type: 'compensate', value })}

@@ -37,7 +37,7 @@ import {
 import { bounds, pieceSize, type Piece, type Polyline } from '~/utils/pattern';
 import { INSTAGRAM_HANDLE, PROFILES } from '~/utils/seo';
 import type { LabelPlacement } from '~/utils/patternText';
-import { TAIL, bubblePath, edgeMarks } from '~/utils/assembly';
+import { TAIL, bubblePath, edgeBevels, edgeMarks } from '~/utils/assembly';
 import { pieceLabel, piecePath, toPath } from '~/utils/svgExport';
 
 /** PDF points per millimetre: the whole reason the print comes out true. */
@@ -954,6 +954,18 @@ const tilePage = (
         color: GUIDE,
       });
     }),
+  );
+  here.forEach(({ piece, x, y }) =>
+    edgeBevels(piece, MARK_SIZE / PT + 1).forEach(bevel =>
+      haloText(
+        page,
+        fonts.bold,
+        bevel.text,
+        bevel.at[0] + x + dx,
+        bevel.at[1] + y + dy,
+        { size: MARK_SIZE, align: 'centre' },
+      ),
+    ),
   );
   plan.forEach(({ placed, parts }) => {
     const label = parts.find(part => part.tile === tile)?.label;

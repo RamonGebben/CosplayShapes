@@ -627,6 +627,16 @@ describe('solid models', () => {
     ['pyramid', { width: 80, depth: 60, height: 110 }, { base: true }],
     ['prism', { sides: 6, face: 40, length: 160 }, { ends: true }],
     [
+      'bipyramid',
+      { sides: 7, width: 60, depth: 45, height: 20, below: 30 },
+      { double: true },
+    ],
+    [
+      'bipyramid',
+      { sides: 8, width: 60, depth: 45, height: 20, below: 20 },
+      { double: false },
+    ],
+    [
       'tapered-prism',
       { sides: 8, top: 32, bottom: 40, height: 180 },
       { ends: true },

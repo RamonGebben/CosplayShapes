@@ -67,7 +67,9 @@ rescaling before you print.
   [box](/box).
 - **[Square spikes](/patterns/shoulder-spike) and studs:** a
   [pyramid](/pyramid).
-- **Crystals and gems:** a [prism](/prism).
+- **Gems for armour and [floating crystals](/patterns/floating-crystal):** a
+  [bipyramid](/bipyramid). For long crystals with straight sides, a
+  [prism](/prism).
 
 ## Printing at true scale
 
