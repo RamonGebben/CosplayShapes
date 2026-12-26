@@ -60,7 +60,8 @@ contrasting colour.
 
 ### Can I make other dice?
 
-Set **Faces** to 20 for a [giant D20](/patterns/giant-d20), or 10 for a D10.
+Set **Faces** to 20 for a [giant D20](/patterns/giant-d20), or 10 for a
+[giant D10](/patterns/giant-d10).
 A D6 is a
 [box](/box) with the width, depth and height the same. A D8 is a
 [bipyramid](/bipyramid) with four facets round and equal points.

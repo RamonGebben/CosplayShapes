@@ -26,8 +26,8 @@ cardboard it folds up from one net with glue tabs.
 
 ## What you can make
 
-- [Giant D20 dice](/patterns/giant-d20) and [giant D12 dice](/patterns/giant-d12)
-  for tabletop cosplay and photo props
+- [Giant D20](/patterns/giant-d20), [D12](/patterns/giant-d12) and
+  [D10](/patterns/giant-d10) dice for tabletop cosplay and photo props
 - Lanterns and light covers, with one face open for the light
 - Magic orbs and faceted spheres for staffs and shrines
 
