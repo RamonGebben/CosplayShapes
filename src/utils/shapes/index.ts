@@ -1111,7 +1111,7 @@ export const SHAPES: Array<Shape> = [
         label: 'Height',
         example: 30,
         edge: 'height',
-        hint: 'From the widest part straight up to the point.',
+        hint: 'From the widest part straight up to the point. With a flat back, that’s how far the gem stands off the armour.',
       },
       {
         kind: 'length',
@@ -1183,7 +1183,7 @@ export const SHAPES: Array<Shape> = [
         label: 'Height',
         example: 20,
         edge: 'height',
-        hint: 'From the widest part straight up to the flat top.',
+        hint: 'From the widest part straight up to the flat top. With a flat back, that’s how far the gem stands off the armour.',
       },
       {
         kind: 'length',
