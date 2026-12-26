@@ -87,8 +87,11 @@ type Corners = Array<readonly [number, number]>;
 export interface Ring {
   corners: Corners;
   y: number;
-  /** What the ring's own edges show. */
-  keys: Array<string>;
+  /**
+   * What the ring's own edges show: the same for every edge, or edge by
+   * edge, from each corner to the next.
+   */
+  keys: Array<string> | ((edge: number) => Array<string>);
 }
 
 /** The faces between one ring and the next. */
@@ -141,7 +144,7 @@ export const stackedSolid = ({
         corner =>
           [
             pairKey(at(index, corner), at(index, corner + 1)),
-            ring.keys,
+            typeof ring.keys === 'function' ? ring.keys(corner) : ring.keys,
           ] as const,
       ),
     ),
@@ -394,6 +397,231 @@ export const crystalPoint = (input: BuildInput): BuildResult => {
       facts,
       notes: gemNotes(input),
       model: result.model,
+    },
+  };
+};
+
+/**
+ * A convex outline moved in by `inset` on every side, or undefined when an
+ * edge would vanish or turn inside out.
+ */
+export const insetCorners = (corners: Corners, inset: number) => {
+  const count = corners.length;
+  const area = corners.reduce((sum, [x1, z1], index) => {
+    const [x2, z2] = corners[(index + 1) % count];
+    return sum + x1 * z2 - x2 * z1;
+  }, 0);
+  const lines = corners.map(([x, z], index) => {
+    const [nx, nz] = corners[(index + 1) % count];
+    const length = Math.hypot(nx - x, nz - z);
+    const [dx, dz] = [(nx - x) / length, (nz - z) / length];
+    const [ix, iz] = area > 0 ? [-dz, dx] : [dz, -dx];
+    return { direction: [dx, dz], at: [x + ix * inset, z + iz * inset] };
+  });
+  const moved = lines.map((line, index) => {
+    const before = lines[(index - 1 + count) % count];
+    const cross =
+      before.direction[0] * line.direction[1] -
+      before.direction[1] * line.direction[0];
+    const t =
+      ((line.at[0] - before.at[0]) * line.direction[1] -
+        (line.at[1] - before.at[1]) * line.direction[0]) /
+      cross;
+    return [
+      before.at[0] + before.direction[0] * t,
+      before.at[1] + before.direction[1] * t,
+    ] as const;
+  });
+  const kept = lines.every((line, index) => {
+    const [from, to] = [moved[index], moved[(index + 1) % count]];
+    return (
+      (to[0] - from[0]) * line.direction[0] +
+        (to[1] - from[1]) * line.direction[1] >
+      1e-6
+    );
+  });
+  return kept ? moved : undefined;
+};
+
+/** How much of the deepest inset the steps down to the flat bottom use. */
+const DOWN_REACH = 0.7;
+
+/**
+ * Nearly how far an outline can be set in before an edge vanishes, found
+ * by halving between 0 and `limit`.
+ */
+const deepestInset = (corners: Corners, limit: number) =>
+  range(40).reduce(
+    ([low, high]) => {
+      const middle = (low + high) / 2;
+      return insetCorners(corners, middle) ? [middle, high] : [low, middle];
+    },
+    [0, limit],
+  )[0];
+
+/**
+ * A rectangle width by depth, or an octagon with each corner cut `corner`
+ * back along both sides, running front, right, back, left like ovalCorners.
+ */
+export const stepOutline = (
+  width: number,
+  depth: number,
+  corner: number,
+): Corners => {
+  const [x, z] = [width / 2, depth / 2];
+  if (corner <= 0)
+    return [
+      [-x, z],
+      [x, z],
+      [x, -z],
+      [-x, -z],
+    ];
+  return [
+    [-x + corner, z],
+    [x - corner, z],
+    [x, z - corner],
+    [x, -z + corner],
+    [x - corner, -z],
+    [-x + corner, -z],
+    [-x, -z + corner],
+    [-x, z - corner],
+  ];
+};
+
+const STEP_ERRORS = {
+  corner: {
+    ok: false,
+    field: 'corner',
+    message: 'Make the corners smaller than half the gem’s depth and width.',
+  },
+  table: {
+    ok: false,
+    field: 'table',
+    message:
+      'The flat top is too small for this gem’s depth. Make the flat top or the depth bigger, or the corners smaller.',
+  },
+} as const;
+
+/**
+ * An emerald-style step cut: a rectangle, or an octagon with clipped
+ * corners, rising in steps to a flat top set in the same distance all
+ * round, and down to a flat back or in steps to a small flat bottom. The
+ * steps grow flatter towards the top and steeper towards the bottom, as on
+ * a cut stone.
+ */
+export const stepCut = (input: BuildInput): BuildResult => {
+  const { steps, width, depth, height, table } = input.dims;
+  const double = Boolean(input.options.double);
+  const clipped = Boolean(input.options.clipped);
+  const corner = clipped ? input.dims.corner : 0;
+  const below = double ? input.dims.below : 0;
+  if (clipped && corner >= Math.min(width, depth) / 2)
+    return STEP_ERRORS.corner;
+  if (table >= width)
+    return {
+      ok: false,
+      field: 'table',
+      message: 'Make the flat top narrower than the gem’s width.',
+    };
+  const seat =
+    !double && input.material.join === 'butt' ? input.thicknessMm : 0;
+  if (seat >= height) return TOO_THICK_TO_SEAT;
+  const girdle = stepOutline(width, depth, corner);
+  const inset = (width - table) / 2;
+  // Steps up: each sets in more than the one below, so they flatten.
+  const total = (steps * (steps + 1)) / 2;
+  const crown = range(steps).map(index => {
+    const step = index + 1;
+    return {
+      corners: insetCorners(girdle, (inset * (step * (step + 1))) / 2 / total),
+      y: below + seat + ((height - seat) * step) / steps,
+    };
+  });
+  // Steps down: each sets in less than the one above, so they steepen, to
+  // a small flat bottom. It stops well short of where a clipped corner's
+  // edge closes up, so every facet stays wide enough to cut.
+  const reach = DOWN_REACH * deepestInset(girdle, Math.min(width, depth) / 2);
+  const pavilion = double
+    ? range(steps).map(index => {
+        const t = (index + 1) / steps;
+        return {
+          corners: insetCorners(girdle, reach * (1 - (1 - t) ** 2)),
+          y: below * (1 - t),
+        };
+      })
+    : [];
+  if ([...crown, ...pavilion].some(ring => ring.corners === undefined))
+    return STEP_ERRORS.table;
+  const sideKeys = (edge: number) => {
+    if (clipped && edge % 2 === 1) return ['corner'];
+    const side = clipped ? edge / 2 : edge;
+    return side % 2 === 0 ? ['width'] : ['depth'];
+  };
+  const rings: Array<Ring> = [
+    ...[...pavilion]
+      .reverse()
+      .map(ring => ({ corners: ring.corners as Corners, y: ring.y, keys: [] })),
+    { corners: girdle, y: below + seat, keys: sideKeys },
+    ...crown.map((ring, index) => ({
+      corners: ring.corners as Corners,
+      y: ring.y,
+      keys: index === steps - 1 ? ['table'] : [],
+    })),
+  ];
+  const bands: Array<Band> = [
+    ...pavilion.map((_, index) => ({
+      name: `Bottom step ${steps - index}`,
+      keys: ['below'],
+    })),
+    ...crown.map((_, index) => ({
+      name: steps === 1 ? 'Facets' : `Step ${index + 1}`,
+      keys: ['height'],
+    })),
+  ];
+  const solid = stackedSolid({
+    rings,
+    bands,
+    top: { kind: 'flat', name: 'Flat top' },
+    bottom: double
+      ? { kind: 'flat', name: 'Flat bottom' }
+      : { kind: 'flat', name: 'Base', seat: true },
+  });
+  const result = facetPieces(input, solid);
+  if (!result.ok) return result;
+  const facts: Array<Fact> = [
+    {
+      label: 'Outside size',
+      lengths: [...outlineSize(girdle), below + height],
+    },
+    {
+      label: 'Flat top',
+      lengths: outlineSize(crown[steps - 1].corners as Corners),
+    },
+    ...bevelFact(input, result.largestBevel),
+  ];
+  const girdleStart = pavilion.length * girdle.length;
+  const model =
+    seat > 0 && result.model.kind === 'solid'
+      ? withBaseBand(
+          result.model,
+          range(girdle.length).map(index => girdleStart + index),
+          solid.facets.length - 1,
+        )
+      : result.model;
+  return {
+    ok: true,
+    pattern: {
+      pieces: result.pieces,
+      facts,
+      notes: [
+        ...gemNotes(input),
+        ...(seat > 0
+          ? [
+              'Cut the base straight down. The facets sit on top of it, so their bottom edges are bevelled to sit flat.',
+            ]
+          : []),
+      ],
+      model,
     },
   };
 };

@@ -21,7 +21,8 @@ export type ShapeSlug =
   | 'tapered-prism'
   | 'bipyramid'
   | 'brilliant-cut'
-  | 'crystal-point';
+  | 'crystal-point'
+  | 'step-cut';
 
 export type ShapeTier = 'basic' | 'complex';
 
@@ -1287,6 +1288,92 @@ export const SHAPES: Array<Shape> = [
         key: 'double',
         label: 'Point at both ends',
         hint: 'Leave off for a flat bottom that stands up or glues into a cluster.',
+        example: false,
+      },
+    ],
+  },
+  {
+    slug: 'step-cut',
+    name: 'Step cut',
+    category: 'faceted',
+    example: 'Emerald gem',
+    intro:
+      'A rectangular gem that rises in steps to a flat top, like an emerald. Clip the corners for an emerald-cut octagon. Flat back for armour, or steps down underneath too. Each facet is its own piece, with its bevel marked for foam.',
+    measuresOutside: true,
+    bevelled: true,
+    fields: [
+      {
+        kind: 'count',
+        key: 'steps',
+        label: 'Steps',
+        example: 2,
+        min: 1,
+        max: 3,
+        edge: 'height',
+        hint: 'How many rings of facets rise to the flat top. More look more like a cut stone.',
+      },
+      {
+        kind: 'length',
+        key: 'width',
+        label: 'Width',
+        example: 80,
+        edge: 'width',
+        hint: 'Side to side, across the widest part.',
+      },
+      {
+        kind: 'length',
+        key: 'depth',
+        label: 'Depth',
+        example: 60,
+        edge: 'depth',
+        hint: 'Front to back, across the widest part.',
+      },
+      {
+        kind: 'length',
+        key: 'table',
+        label: 'Flat top width',
+        example: 50,
+        edge: 'table',
+        hint: 'The flat top, side to side. It is set in the same distance on every side.',
+      },
+      {
+        kind: 'length',
+        key: 'height',
+        label: 'Height',
+        example: 20,
+        edge: 'height',
+        hint: 'From the widest part straight up to the flat top.',
+      },
+      {
+        kind: 'length',
+        key: 'corner',
+        label: 'Corner size',
+        example: 12,
+        edge: 'corner',
+        hint: 'How far each clipped corner cuts back along the sides.',
+        when: 'clipped',
+      },
+      {
+        kind: 'length',
+        key: 'below',
+        label: 'Bottom height',
+        example: 30,
+        edge: 'below',
+        hint: 'From the widest part straight down to the flat bottom.',
+        when: 'double',
+      },
+    ],
+    options: [
+      {
+        key: 'clipped',
+        label: 'Clip the corners',
+        hint: 'Cuts each corner off for an emerald-cut octagon. Leave off for a sharp rectangle.',
+        example: true,
+      },
+      {
+        key: 'double',
+        label: 'Steps underneath too',
+        hint: 'Leave off for a flat back that sits on armour. Turn on for a whole stone that steps down to a small flat bottom.',
         example: false,
       },
     ],

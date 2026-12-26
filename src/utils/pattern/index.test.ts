@@ -673,6 +673,32 @@ describe('solid models', () => {
       { double: false, taper: false },
     ],
     [
+      'step-cut',
+      {
+        steps: 2,
+        width: 80,
+        depth: 60,
+        table: 50,
+        height: 20,
+        corner: 12,
+        below: 30,
+      },
+      { clipped: true, double: true },
+    ],
+    [
+      'step-cut',
+      {
+        steps: 3,
+        width: 80,
+        depth: 60,
+        table: 50,
+        height: 20,
+        corner: 12,
+        below: 30,
+      },
+      { clipped: false, double: false },
+    ],
+    [
       'tapered-prism',
       { sides: 8, top: 32, bottom: 40, height: 180 },
       { ends: true },

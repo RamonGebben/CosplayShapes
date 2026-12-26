@@ -10,25 +10,27 @@ const input = (
   dims: Record<string, number>,
   {
     taper = false,
+    clipped = false,
     double = false,
     material = 'eva',
     thicknessMm = 0,
   }: {
     taper?: boolean;
+    clipped?: boolean;
     double?: boolean;
     material?: MaterialId;
     thicknessMm?: number;
   } = {},
 ): BuildInput => ({
   dims,
-  options: { double, taper },
+  options: { double, taper, clipped },
   material: getMaterial(material),
   thicknessMm,
   seamMm: 0,
 });
 
 const buildShape =
-  (slug: 'bipyramid' | 'brilliant-cut' | 'crystal-point') =>
+  (slug: 'bipyramid' | 'brilliant-cut' | 'crystal-point' | 'step-cut') =>
   (...args: Parameters<typeof input>) => {
     const result = buildPattern(slug, input(...args));
     if (!result.ok) throw new Error(result.message);
@@ -38,6 +40,7 @@ const buildShape =
 const build = buildShape('bipyramid');
 const buildBrilliant = buildShape('brilliant-cut');
 const buildCrystal = buildShape('crystal-point');
+const buildStep = buildShape('step-cut');
 
 const sameLengthJoins = (pieces: ReturnType<typeof build>['pieces']) =>
   Map.groupBy(
@@ -359,4 +362,96 @@ describe('crystal point', () => {
       expect(tabs).toBe(seams);
     },
   );
+});
+
+const STEP = {
+  steps: 1,
+  width: 80,
+  depth: 60,
+  table: 50,
+  height: 20,
+  corner: 12,
+  below: 30,
+};
+
+describe('step cut', () => {
+  it('sets the flat top in the same distance on every side', () => {
+    const { facts, pieces } = buildStep(STEP);
+    expect(facts.find(fact => fact.label === 'Flat top')?.lengths).toEqual([
+      50, 30,
+    ]);
+    expect(pieces.map(piece => [piece.name, piece.cut])).toEqual([
+      ['Facets', 2],
+      ['Facets', 2],
+      ['Flat top', 1],
+      ['Base', 1],
+    ]);
+  });
+
+  it('clips the corners into an octagon, all four corner facets alike', () => {
+    const { pieces } = buildStep(STEP, { clipped: true });
+    const corners = pieces.find(piece => piece.cut === 4);
+    expect(corners?.flipped).toBeUndefined();
+    expect(lengthOf(corners!.edges[0])).toBeCloseTo(12 * Math.SQRT2, 6);
+  });
+
+  it('flattens each step towards the top', () => {
+    const { model } = buildStep({ ...STEP, steps: 3 });
+    if (model.kind !== 'solid') throw new Error('Expected a solid model');
+    // The middle of the front, ring by ring: girdle, then three steps.
+    const front = [0, 1, 2, 3].map(ring => {
+      const [a, b] = [model.vertices[ring * 4], model.vertices[ring * 4 + 1]];
+      return [(a[1] + b[1]) / 2, (a[2] + b[2]) / 2] as const;
+    });
+    const slopes = front
+      .slice(1)
+      .map(([y, z], index) => (y - front[index][0]) / (front[index][1] - z));
+    expect(slopes[0]).toBeGreaterThan(slopes[1]);
+    expect(slopes[1]).toBeGreaterThan(slopes[2]);
+  });
+
+  it('gives every edge of a join the same length', () => {
+    [
+      buildStep({ ...STEP, steps: 3 }, { clipped: true }),
+      buildStep({ ...STEP, steps: 2 }, { clipped: true, double: true }),
+      buildStep(STEP, { material: 'paper', double: true }),
+    ].forEach(({ pieces }) => sameLengthJoins(pieces));
+  });
+
+  it.each([
+    [1, false, false],
+    [2, true, false],
+    [3, true, true],
+    [2, false, true],
+  ])(
+    'puts exactly one card tab on every seam (%i steps, clipped %s, double %s)',
+    (steps, clipped, double) => {
+      const { pieces } = buildStep(
+        { ...STEP, steps },
+        { clipped, double, material: 'paper' },
+      );
+      const corners = clipped ? 8 : 4;
+      const rings = double ? 2 * steps + 1 : steps + 1;
+      const bands = double ? 2 * steps : steps;
+      const seams = corners * (rings + bands);
+      const tabs = pieces.reduce(
+        (sum, piece) => sum + tabCount(piece) * piece.cut,
+        0,
+      );
+      expect(tabs).toBe(seams);
+    },
+  );
+
+  it('refuses corners that meet in the middle', () => {
+    const result = buildPattern(
+      'step-cut',
+      input({ ...STEP, corner: 30 }, { clipped: true }),
+    );
+    expect(result).toMatchObject({ ok: false, field: 'corner' });
+  });
+
+  it('refuses a flat top too narrow for the depth', () => {
+    const result = buildPattern('step-cut', input({ ...STEP, table: 15 }));
+    expect(result).toMatchObject({ ok: false, field: 'table' });
+  });
 });

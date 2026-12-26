@@ -9,7 +9,7 @@ keywords:
   - oval gem template
   - cosplay jewel pattern
   - faceted jewel template
-related: [bipyramid, dome, pyramid]
+related: [bipyramid, step-cut, dome]
 ---
 
 A brilliant cut gem has a flat top with a ring of sloping facets round it,
@@ -30,7 +30,8 @@ as a cut gem from across the room and stay easy to build.
 - Jewel props and treasure
 
 For a gem that rises to a point instead of a flat top, use the
-[bipyramid](/bipyramid). For a smooth, rounded stone, use a [dome](/dome).
+[bipyramid](/bipyramid). For a rectangular or emerald cut gem, use the
+[step cut](/step-cut).
 
 ## How to measure
 
