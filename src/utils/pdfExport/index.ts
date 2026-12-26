@@ -36,8 +36,13 @@ import {
 } from '~/utils/layout';
 import { bounds, pieceSize, type Piece, type Polyline } from '~/utils/pattern';
 import { INSTAGRAM_HANDLE, PROFILES } from '~/utils/seo';
-import type { LabelPlacement } from '~/utils/patternText';
-import { TAIL, bubblePath, edgeMarks } from '~/utils/assembly';
+import {
+  besideCandidates,
+  leastCrowded,
+  type Box,
+  type LabelPlacement,
+} from '~/utils/patternText';
+import { TAIL, bubblePath, edgeBevels, edgeMarks } from '~/utils/assembly';
 import { pieceLabel, piecePath, toPath } from '~/utils/svgExport';
 
 /** PDF points per millimetre: the whole reason the print comes out true. */
@@ -93,8 +98,8 @@ const strokePath = (
   });
 
 /** Fills an SVG path given in page millimetres, y down from the top edge. */
-const fillPath = (page: PDFPage, d: string) =>
-  page.drawSvgPath(d, { x: 0, y: page.getHeight(), scale: PT, color: INK });
+const fillPath = (page: PDFPage, d: string, color: Color = INK) =>
+  page.drawSvgPath(d, { x: 0, y: page.getHeight(), scale: PT, color });
 
 interface TextOptions {
   size?: number;
@@ -261,6 +266,9 @@ const LABEL = { title: 10, detail: 9, gap: 5 };
 const MARK_SIZE = 7;
 const MARK_RADIUS_MM = 2.3;
 
+/** In far enough that a join bubble's tail stops just short of its edge. */
+const MARK_INSET = MARK_RADIUS_MM * (1 + TAIL) + 0.6;
+
 /** How far a label reaches above and below its title's centre, in mm. */
 const REACH = { before: 2, after: LABEL.gap + 2 };
 
@@ -270,53 +278,58 @@ const LABEL_PAD = 1.5;
 /** Less of a piece than this on a page (mm²) is a sliver, not a part. */
 const MIN_PART_MM2 = 4;
 
+/** How far a label set beside a piece keeps from it, in mm. */
+const BESIDE_GAP = 3;
+
 /**
- * Where a piece's label goes on one tile page, in page millimetres, when it
- * fits inside the piece nowhere: across the piece, turned along a tall
- * narrow one, or beside one too small for either (the same rule as the
- * on-screen drawing), pulled inside the printable area.
+ * Where a label goes beside a piece too small to hold it, in page
+ * millimetres: to its right, left, below or above, then tucked against a
+ * corner, each pulled inside the printable area, taking the first that
+ * keeps clear of the other pieces and labels on the page. The point is
+ * the title's left end and centre, as the label is drawn.
  */
-export const labelPosition = ({
+export const besidePosition = ({
   box,
-  anchor,
-  placement,
   width,
   area,
+  obstacles = [],
 }: {
-  /** The piece's outline bounds, already moved onto the page. */
-  box: { minX: number; minY: number; width: number; height: number };
-  /** Where the piece wants its title, already moved onto the page. */
-  anchor: readonly [number, number];
-  placement: LabelPlacement;
+  /** The piece's cut line bounds, already moved onto the page. */
+  box: Box;
   /** The longer of the label's two lines, in mm. */
   width: number;
   /** The printable area of the page. */
   area: Rect;
+  /** Other pieces and labels on the page, to keep clear of. */
+  obstacles?: Array<Box>;
 }) => {
   const clamp = (value: number, min: number, max: number) =>
     Math.min(max, Math.max(min, value));
   const { before, after } = REACH;
-  const right = area.x + area.width;
-  const bottom = area.y + area.height;
-  const [ax, ay] = anchor;
-  if (placement === 'along')
-    return {
-      x: clamp(ax, area.x + before, right - after),
-      y: clamp(ay, area.y + width / 2 + 1, bottom - width / 2 - 1),
-    };
-  const y = clamp(ay, area.y + before, bottom - after);
-  if (placement === 'beside')
-    return {
-      x: clamp(box.minX + box.width + 3, area.x + 1, right - width - 1),
-      y,
-    };
-  return { x: clamp(ax, area.x + width / 2 + 1, right - width / 2 - 1), y };
+  const height = before + after;
+  // Each spot pulled inside the printable area, so no label leaves the page.
+  const onPage = besideCandidates(
+    box,
+    { width, height },
+    BESIDE_GAP,
+    before,
+  ).map(({ box: spot }) => ({
+    box: {
+      ...spot,
+      minX: clamp(spot.minX, area.x + 1, area.x + area.width - width - 1),
+      minY: clamp(spot.minY, area.y, area.y + area.height - height),
+    },
+  }));
+  // Pulled back onto the page, a label could land on its own piece.
+  const { box: taken } = leastCrowded(onPage, [box, ...obstacles]);
+  // Drawn from its left end, the title centred `before` below its top.
+  return { x: taken.minX, y: taken.minY + before, box: taken };
 };
 
 /**
  * Where a label sits wholly inside the visible part of a piece: across it
  * when there is room, else turned along it. The point is the title's
- * centre, as `labelPosition` gives it.
+ * centre, as the label is drawn.
  */
 export const fitLabel = (
   find: ReturnType<typeof spotFinder>,
@@ -389,32 +402,38 @@ const labelWidth = (fonts: Fonts, piece: Piece, materialLabel: string) => {
   );
 };
 
+/** A placed piece's cut line bounds, moved onto a tile page. */
+const pageBox = (layout: Layout, { piece, x, y }: Placed, tile: Tile): Box => {
+  const { dx, dy } = tileOffset(layout, tile);
+  const box = bounds(piece.cutLine);
+  return { ...box, minX: box.minX + x + dx, minY: box.minY + y + dy };
+};
+
 /**
  * The fallback for a piece its label fits inside on no page: set once,
- * beside the piece, on the page holding the piece's label point.
+ * beside the piece, on the page holding the piece's label point, clear of
+ * the other pieces and of labels already set beside theirs on that page.
  */
 const besideLabel = (
   layout: Layout,
-  { piece, x, y }: Placed,
+  placed: Placed,
   width: number,
   tile: Tile,
-): PlacedLabel => {
-  const { dx, dy } = tileOffset(layout, tile);
-  const outline = bounds(piece.outline);
-  return {
-    ...labelPosition({
-      box: {
-        ...outline,
-        minX: outline.minX + x + dx,
-        minY: outline.minY + y + dy,
-      },
-      anchor: [piece.label[0] + x + dx, piece.label[1] + y + dy],
-      placement: 'beside',
-      width,
-      area: printable(layout),
-    }),
-    placement: 'beside',
-  };
+  taken: Array<Box>,
+) => {
+  const position = besidePosition({
+    // The cut line, not the outline, so a seam allowance stays clear.
+    box: pageBox(layout, placed, tile),
+    width,
+    area: printable(layout),
+    obstacles: [
+      ...layout.placed
+        .filter(other => other !== placed && reaches(layout, other, tile))
+        .map(other => pageBox(layout, other, tile)),
+      ...taken,
+    ],
+  });
+  return position;
 };
 
 /**
@@ -429,6 +448,8 @@ export const labelPlan = (
 ): Array<PiecePlan> => {
   const area = printable(layout);
   const inset = shrink(area, 1);
+  // Labels set beside pieces so far, page by page, for later ones to avoid.
+  const taken = new Map<string, Array<Box>>();
   return layout.placed.map(placed => {
     const width = labelWidth(fonts, placed.piece, materialLabel);
     const parts = layout.tiles
@@ -481,12 +502,19 @@ export const labelPlan = (
     const home =
       tiles.find(tile => tile.column === column && tile.row === row) ??
       tiles[0];
+    // A sliver on every page shows on none of them: no label to set.
+    if (!home) return { placed, parts: [] };
+    const onPage = taken.get(home.name) ?? [];
+    const beside = besideLabel(layout, placed, width, home, onPage);
+    taken.set(home.name, [...onPage, beside.box]);
     return {
       placed,
       parts: tiles.map(tile => ({
         tile,
         label:
-          tile === home ? besideLabel(layout, placed, width, tile) : undefined,
+          tile === home
+            ? { x: beside.x, y: beside.y, placement: 'beside' as const }
+            : undefined,
       })),
     };
   });
@@ -528,6 +556,106 @@ const sectionHeading = (
   x: number,
   y: number,
 ) => text(page, fonts.heading, value, x, y, { size: 16 });
+
+/** The material in the bevel guide, the cut through it, and the knife. */
+const FOAM = rgb(0.88, 0.88, 0.9);
+const BEVEL_CUT = rgb(0.9, 0.2, 0.45);
+const BLADE = rgb(0.4, 0.4, 0.43);
+
+const BEVEL_EXAMPLES = [
+  { degrees: 0, lines: ['0°: straight down.', 'Back and front the same.'] },
+  {
+    degrees: 30,
+    lines: ['30°: slope in under the piece.', 'The back is smaller.'],
+  },
+  {
+    degrees: -30,
+    lines: ['-30°: slope out past the line.', 'The back is bigger.'],
+  },
+] as const;
+
+/** How tall bevelGuide draws, in mm. */
+const BEVEL_GUIDE_MM = 30;
+
+/**
+ * Three slices through the material at a cut edge, pattern side up, with
+ * the printed cut line dropped through it dashed and the knife on the waste
+ * side: what a plain, a positive and a negative bevel angle look like, for
+ * anyone who thinks in pictures.
+ */
+const bevelGuide = (
+  page: PDFPage,
+  fonts: Fonts,
+  x: number,
+  y: number,
+  width: number,
+) => {
+  const gap = 8;
+  const panel = Math.min(54, (width - gap * 2) / 3);
+  const depth = 9;
+  const block = Math.min(28, panel - 12);
+  BEVEL_EXAMPLES.forEach(({ degrees: angle, lines }, index) => {
+    const left = x + index * (panel + gap);
+    const top = y + 4;
+    const bottom = top + depth;
+    const line = left + block;
+    const tilt = (angle * Math.PI) / 180;
+    const foot = line - depth * Math.tan(tilt);
+    const outline = `M${left} ${top}L${line} ${top}L${foot} ${bottom}L${left} ${bottom}`;
+    fillPath(page, `${outline}Z`, FOAM);
+    strokePath(page, outline, { width: 0.3 });
+    // The knife lies along the cut, just off it on the waste side.
+    const [dx, dy] = [-Math.sin(tilt), Math.cos(tilt)];
+    const at = (along: number, off: number) =>
+      `${line + dx * along + dy * off} ${top + dy * along - dx * off}`;
+    const reach = depth / Math.cos(tilt);
+    strokePath(page, `M${at(reach * 0.15, 1.4)}L${at(reach * 0.85, 1.4)}`, {
+      color: BLADE,
+      width: 1.2,
+    });
+    strokePath(page, `M${line} ${y}L${line} ${bottom + 3}`, {
+      width: 0.25,
+      dash: [0.8, 0.8],
+    });
+    strokePath(page, `M${line} ${top}L${foot} ${bottom}`, {
+      color: BEVEL_CUT,
+      width: 0.8,
+    });
+    if (angle !== 0) {
+      // The angle between straight down and the cut, from the top corner.
+      const radius = 5;
+      const end = `${line + dx * radius} ${top + dy * radius}`;
+      strokePath(
+        page,
+        `M${line} ${top + radius}A${radius} ${radius} 0 0 ${angle > 0 ? 0 : 1} ${end}`,
+        { width: 0.3 },
+      );
+    }
+    text(page, fonts.regular, 'pattern side', left + 1.2, top + 2, {
+      size: 6,
+      color: FAINT,
+    });
+    // On the material, clear of the cut, the arc and the knife.
+    text(
+      page,
+      fonts.bold,
+      `${angle}°`,
+      line - (angle > 0 ? 6.5 : 1.5),
+      top + depth - 2,
+      { size: 7, align: 'right' },
+    );
+    lines.forEach((value, row) =>
+      text(
+        page,
+        row === 0 ? fonts.bold : fonts.regular,
+        value,
+        left,
+        bottom + 7 + row * 4,
+        { size: 8 },
+      ),
+    );
+  });
+};
 
 /**
  * The page map: one cell per printed page, in their places in the grid.
@@ -849,47 +977,108 @@ const guidePage = (
     text(page, fonts.regular, line, captionX, 70 + index * 5, { size: 10 }),
   );
 
+  // Which way each printed bevel angle slopes, drawn, when there are any:
+  // before the steps, so it's seen before the first cut.
+  const bevelled = layout.placed.some(
+    ({ piece }) => edgeBevels(piece).length > 0,
+  );
+  const bevelTop = 50 + side + 16;
+  if (bevelled) {
+    sectionHeading(page, fonts, 'CUTTING THE BEVELS', left, bevelTop);
+    bevelGuide(page, fonts, left, bevelTop + 8, width);
+  }
+
   // How to put it together: the fixed steps, then the shape's own notes.
-  const stepsTop = 50 + side + 16;
+  const stepsTop = bevelled ? bevelTop + 8 + BEVEL_GUIDE_MM + 12 : bevelTop;
   sectionHeading(page, fonts, 'HOW TO ASSEMBLE', left, stepsTop);
   const stepLines = [
     ...STEPS,
     ...(meta.assembly ?? []),
     ...(meta.notes ?? []),
   ].map(step => wrap(fonts.regular, step, 10, width - 7));
-  const stepsEnd = stepLines.reduce((top, lines, index) => {
-    text(page, fonts.bold, `${index + 1}`, left, top, { size: 10 });
-    lines.forEach((line, row) =>
-      text(page, fonts.regular, line, left + 7, top + row * 4.8, { size: 10 }),
-    );
-    return top + lines.length * 4.8 + 2;
-  }, stepsTop + 9);
+  const bottom = footer - 10;
+  // A further guide page, for whatever the first can't hold.
+  const nextPage = (heading?: string) => {
+    const next = doc.addPage([paper.width * PT, paper.height * PT]);
+    wordmark(next, fonts.heading, right, 14, 12);
+    guideFooter(next, fonts, meta, { left, right, foot: footer });
+    if (heading) sectionHeading(next, fonts, heading, left, 26);
+    return next;
+  };
+  guideFooter(page, fonts, meta, { left, right, foot: footer });
+  // Steps run on over the page when there are more than fit.
+  const steps = stepLines.reduce(
+    (at, lines, index) => {
+      const height = lines.length * 4.8;
+      const { page: on, top } =
+        at.top + height > bottom
+          ? { page: nextPage('HOW TO ASSEMBLE, CONTINUED'), top: 36 }
+          : at;
+      text(on, fonts.bold, `${index + 1}`, left, top, { size: 10 });
+      lines.forEach((line, row) =>
+        text(on, fonts.regular, line, left + 7, top + row * 4.8, {
+          size: 10,
+        }),
+      );
+      return { page: on, top: top + height + 3 };
+    },
+    { page, top: stepsTop + 10 },
+  );
 
-  // The page map beside the piece list when it is narrow, above it when wide.
-  const sectionTop = stepsEnd + 10;
-  const bodyTop = sectionTop + 9;
-  const bodyBottom = footer - 10;
+  // The page map and pieces follow the steps, or start a page of their own
+  // when the steps leave too little room for them.
+  const sectionTop = steps.top + 9;
+  const roomy = bottom - sectionTop >= MAP_AND_PIECES_MM;
+  return mapAndPieces(
+    roomy ? steps.page : nextPage(),
+    fonts,
+    layout,
+    plan,
+    meta,
+    { left, right, top: roomy ? sectionTop : 26, bottom },
+  );
+};
+
+/** The least room, in mm, the page map and piece list need below the steps. */
+const MAP_AND_PIECES_MM = 70;
+
+/**
+ * The page map beside the piece list when it is narrow, above it when wide,
+ * from `top` down to `bottom`. Returns the pieces that didn't fit.
+ */
+const mapAndPieces = (
+  page: PDFPage,
+  fonts: Fonts,
+  layout: Layout,
+  plan: Array<PiecePlan>,
+  meta: PdfMeta,
+  {
+    left,
+    right,
+    top,
+    bottom,
+  }: { left: number; right: number; top: number; bottom: number },
+) => {
+  const width = right - left;
+  const bodyTop = top + 9;
   const beside = layout.columns <= 3;
   const mapArea = {
     x: left,
     y: bodyTop,
     width: beside ? width * 0.4 : width,
-    height: beside ? bodyBottom - bodyTop : (bodyBottom - bodyTop) / 2,
+    height: beside ? bottom - bodyTop : (bottom - bodyTop) / 2,
   };
-  const mapHeading = sectionHeading(page, fonts, 'PAGE MAP', left, sectionTop);
+  const mapHeading = sectionHeading(page, fonts, 'PAGE MAP', left, top);
   const map = pageMap(page, fonts, layout, mapArea);
   const listLeft = beside ? left + Math.max(map.width, mapHeading) + 12 : left;
-  const listTop = beside ? sectionTop : bodyTop + map.height + 12;
+  const listTop = beside ? top : bodyTop + map.height + 12;
   sectionHeading(page, fonts, 'PIECES', listLeft, listTop);
-  const rest = pieceList(page, fonts, plan, meta.materialLabel, {
+  return pieceList(page, fonts, plan, meta.materialLabel, {
     x: listLeft,
     y: listTop + 9,
     width: right - listLeft,
-    height: bodyBottom - listTop - 9,
+    height: bottom - listTop - 9,
   });
-
-  guideFooter(page, fonts, meta, { left, right, foot: footer });
-  return rest;
 };
 
 const tilePage = (
@@ -936,8 +1125,7 @@ const tilePage = (
   });
   // Join numbers, then labels, go on after every line, so none crosses them.
   here.forEach(({ piece, x, y }) =>
-    // In far enough that the bubble's tail stops just short of the edge.
-    edgeMarks(piece, MARK_RADIUS_MM * (1 + TAIL) + 0.6).forEach(mark => {
+    edgeMarks(piece, MARK_INSET).forEach(mark => {
       const cx = mark.at[0] + x + dx;
       const cy = mark.at[1] + y + dy;
       page.drawSvgPath(bubblePath([cx, cy], mark.toward, MARK_RADIUS_MM), {
@@ -954,6 +1142,23 @@ const tilePage = (
         color: GUIDE,
       });
     }),
+  );
+  here.forEach(({ piece, x, y }) =>
+    edgeBevels(
+      piece,
+      MARK_SIZE / PT + 1,
+      MARK_RADIUS_MM + MARK_SIZE / PT + 1,
+      MARK_INSET,
+    ).forEach(bevel =>
+      haloText(
+        page,
+        fonts.bold,
+        bevel.text,
+        bevel.at[0] + x + dx,
+        bevel.at[1] + y + dy,
+        { size: MARK_SIZE, align: 'centre' },
+      ),
+    ),
   );
   plan.forEach(({ placed, parts }) => {
     const label = parts.find(part => part.tile === tile)?.label;

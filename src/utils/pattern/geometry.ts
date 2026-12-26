@@ -88,6 +88,43 @@ export const offsetPolygon = (polygon: Polyline, distance: number) => {
   });
 };
 
+/**
+ * A convex polygon with each edge moved in by its own distance (or all by
+ * one), its corners where the moved edges cross; undefined when an edge
+ * would vanish or turn inside out.
+ */
+export const insetPolygon = (
+  polygon: Polyline,
+  insets: number | Array<number>,
+): Polyline | undefined => {
+  const count = polygon.length;
+  const winding = Math.sign(signedArea(polygon));
+  const lines = polygon.map((point, index) => {
+    const direction = normalise(sub(polygon[(index + 1) % count], point));
+    const by = typeof insets === 'number' ? insets : insets[index];
+    // The inward normal is the outward one turned round.
+    const inward = scale(
+      outwardNormal(point, polygon[(index + 1) % count], winding),
+      -1,
+    );
+    return { direction, at: add(point, scale(inward, by)) };
+  });
+  const corners = lines.map((line, index) => {
+    const before = lines[(index - 1 + count) % count];
+    const cross =
+      before.direction[0] * line.direction[1] -
+      before.direction[1] * line.direction[0];
+    const [dx, dy] = sub(line.at, before.at);
+    const t = (dx * line.direction[1] - dy * line.direction[0]) / cross;
+    return add(before.at, scale(before.direction, t));
+  });
+  const kept = lines.every((line, index) => {
+    const [ex, ey] = sub(corners[(index + 1) % count], corners[index]);
+    return ex * line.direction[0] + ey * line.direction[1] > 1e-6;
+  });
+  return kept ? corners : undefined;
+};
+
 /** The two outer corners of a tab on the run from a to b, at 45° from each end. */
 const tabCorners = (a: Point, b: Point, depth: number, winding: number) => {
   const along = sub(b, a);

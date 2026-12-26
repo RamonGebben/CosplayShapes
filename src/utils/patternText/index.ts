@@ -3,7 +3,7 @@ import { toBuildInput, type GeneratorState } from '~/utils/generatorState';
 import type { Layout, Paper } from '~/utils/layout';
 import { getMaterial, type Material } from '~/utils/materials';
 import { spotFinder } from '~/utils/labelSpot';
-import type { Fact, Piece } from '~/utils/pattern';
+import { bounds, type Fact, type Piece } from '~/utils/pattern';
 import { getShape, isShown } from '~/utils/shapes';
 import {
   formatLength,
@@ -123,7 +123,7 @@ export const screenLabelSpot = (
   return undefined;
 };
 
-interface Box {
+export interface Box {
   minX: number;
   minY: number;
   width: number;
@@ -134,76 +134,197 @@ export interface BesideSpot {
   x: number;
   y: number;
   anchor: 'start' | 'middle' | 'end';
+  /** The space the label takes up, to keep later labels clear of it. */
+  box: Box;
 }
 
-const overlaps = (a: Box, b: Box) =>
-  a.minX < b.minX + b.width &&
-  b.minX < a.minX + a.width &&
-  a.minY < b.minY + b.height &&
-  b.minY < a.minY + a.height;
+const overlapArea = (a: Box, b: Box) =>
+  Math.max(
+    0,
+    Math.min(a.minX + a.width, b.minX + b.width) - Math.max(a.minX, b.minX),
+  ) *
+  Math.max(
+    0,
+    Math.min(a.minY + a.height, b.minY + b.height) - Math.max(a.minY, b.minY),
+  );
 
 /**
- * Where a label set beside a piece goes: to its right, else its left, below
- * or above, whichever first keeps clear of the other pieces. The point is the
- * first line's baseline, in the same frame as the boxes.
+ * The first candidate whose box touches none of the obstacles and, given
+ * `within`, stays inside it; when none does, the one covering the least of
+ * them and reaching the least outside.
+ */
+export const leastCrowded = <T extends { box: Box }>(
+  candidates: Array<T>,
+  obstacles: Array<Box>,
+  within?: Box,
+): T => {
+  const scored = candidates.map(candidate => {
+    const { box } = candidate;
+    const outside = within
+      ? box.width * box.height - overlapArea(box, within)
+      : 0;
+    return {
+      candidate,
+      covered: obstacles.reduce(
+        (sum, obstacle) => sum + overlapArea(box, obstacle),
+        outside,
+      ),
+    };
+  });
+  const clear = scored.find(({ covered }) => covered === 0);
+  return (
+    clear ??
+    scored.reduce((best, next) => (next.covered < best.covered ? next : best))
+  ).candidate;
+};
+
+/**
+ * Where to try a label `width` by `height` beside a piece, best first: to
+ * its right, left, below and above, then tucked against each corner, `gap`
+ * clear of it. Beside the piece the label's top sits `lean` above the
+ * piece's middle. `anchor` is the side its text hangs from.
+ */
+export const besideCandidates = (
+  piece: Box,
+  { width, height }: { width: number; height: number },
+  gap: number,
+  lean: number,
+): Array<{ box: Box; anchor: BesideSpot['anchor'] }> => {
+  const right = piece.minX + piece.width;
+  const bottom = piece.minY + piece.height;
+  const middleX = piece.minX + piece.width / 2;
+  const middleY = piece.minY + piece.height / 2;
+  const besideRight = right + gap;
+  const besideLeft = piece.minX - gap - width;
+  const under = bottom + gap;
+  const over = piece.minY - gap - height;
+  const at = (minX: number, minY: number, anchor: BesideSpot['anchor']) => ({
+    box: { minX, minY, width, height },
+    anchor,
+  });
+  return [
+    at(besideRight, middleY - lean, 'start'),
+    at(besideLeft, middleY - lean, 'end'),
+    at(middleX - width / 2, under, 'middle'),
+    at(middleX - width / 2, over, 'middle'),
+    at(besideRight, piece.minY, 'start'),
+    at(besideRight, bottom - height, 'start'),
+    at(besideLeft, piece.minY, 'end'),
+    at(besideLeft, bottom - height, 'end'),
+    at(piece.minX, under, 'start'),
+    at(right - width, under, 'end'),
+    at(piece.minX, over, 'start'),
+    at(right - width, over, 'end'),
+  ];
+};
+
+/**
+ * Where a label set beside a piece goes on screen: the first of the
+ * candidates that keeps clear of the other pieces and labels and, given
+ * `within`, of the edge of the view. The point is the first line's
+ * baseline, in the same frame as the boxes.
  */
 export const besideSpot = (
   piece: Box,
   longestLine: number,
   fontSize: number,
   others: Array<Box>,
+  within?: Box,
 ): BesideSpot => {
-  const { width, height: depth } = labelBox(longestLine, fontSize);
   // The baseline sits a little under the top of the two lines.
   const ascent = fontSize * 0.9;
-  const right = piece.minX + piece.width;
-  const bottom = piece.minY + piece.height;
-  const middleX = piece.minX + piece.width / 2;
-  const middleY = piece.minY + piece.height / 2;
-  const spots: Array<{ spot: BesideSpot; box: Box }> = [
-    {
-      spot: { x: right + fontSize, y: middleY, anchor: 'start' },
-      box: {
-        minX: right + fontSize,
-        minY: middleY - ascent,
-        width,
-        height: depth,
-      },
-    },
-    {
-      spot: { x: piece.minX - fontSize, y: middleY, anchor: 'end' },
-      box: {
-        minX: piece.minX - fontSize - width,
-        minY: middleY - ascent,
-        width,
-        height: depth,
-      },
-    },
-    {
-      spot: { x: middleX, y: bottom + fontSize + ascent, anchor: 'middle' },
-      box: {
-        minX: middleX - width / 2,
-        minY: bottom + fontSize,
-        width,
-        height: depth,
-      },
-    },
-    {
-      spot: {
-        x: middleX,
-        y: piece.minY - fontSize - depth + ascent,
-        anchor: 'middle',
-      },
-      box: {
-        minX: middleX - width / 2,
-        minY: piece.minY - fontSize - depth,
-        width,
-        height: depth,
-      },
-    },
-  ];
-  const clear = spots.find(
-    ({ box }) => !others.some(other => overlaps(box, other)),
+  const { box, anchor } = leastCrowded(
+    besideCandidates(piece, labelBox(longestLine, fontSize), fontSize, ascent),
+    others,
+    within,
   );
-  return (clear ?? spots[0]).spot;
+  const x =
+    anchor === 'start'
+      ? box.minX
+      : anchor === 'end'
+        ? box.minX + box.width
+        : box.minX + box.width / 2;
+  return { x, y: box.minY + ascent, anchor, box };
+};
+
+/** Where one piece's label is drawn on screen, in the piece's own frame. */
+export interface ScreenLabel {
+  x: number;
+  y: number;
+  placement: LabelPlacement;
+  anchor: BesideSpot['anchor'];
+}
+
+type InsideSpot = ReturnType<typeof screenLabelSpot>;
+
+/**
+ * Where each label fits on a piece with a hole, which only a search of its
+ * shape can tell: the costly part of placing labels, so it's kept apart and
+ * redone only when the pieces or the text size change, not the view.
+ */
+export const insideSpots = (
+  placed: Array<{ piece: Piece; longest: number }>,
+  fontSize: number,
+): Array<InsideSpot> =>
+  placed.map(({ piece, longest }) =>
+    piece.holes.length > 0
+      ? screenLabelSpot(piece, longest, fontSize)
+      : undefined,
+  );
+
+/**
+ * Every placed piece's label at once: on the piece where it fits, else
+ * beside it, each beside label kept clear of every piece, of the labels
+ * set before it and, given the view, of the edge of what's on screen.
+ * `longest` is the longer of the piece's two label lines; `inside` is what
+ * insideSpots found, worked out here when not given.
+ */
+export const screenLabels = (
+  placed: Array<{ piece: Piece; x: number; y: number; longest: number }>,
+  fontSize: number,
+  view?: Box,
+  inside: Array<InsideSpot> = insideSpots(placed, fontSize),
+): Array<ScreenLabel> => {
+  const cutBoxes = placed.map(({ piece, x, y }) => {
+    const box = bounds(piece.cutLine);
+    return { ...box, minX: box.minX + x, minY: box.minY + y };
+  });
+  return placed.reduce<{ labels: Array<ScreenLabel>; taken: Array<Box> }>(
+    ({ labels, taken }, { piece, x, y, longest }, index) => {
+      const spot = inside[index];
+      const placement =
+        spot?.placement ??
+        (piece.holes.length > 0
+          ? 'beside'
+          : labelPlacement(bounds(piece.outline), longest, fontSize));
+      if (placement !== 'beside') {
+        const [lx, ly] = spot ? [spot.x, spot.y] : piece.label;
+        return {
+          labels: [...labels, { x: lx, y: ly, placement, anchor: 'middle' }],
+          taken,
+        };
+      }
+      // Beside the cut line, not the outline, so a seam allowance is clear.
+      const beside = besideSpot(
+        cutBoxes[index],
+        longest,
+        fontSize,
+        [...cutBoxes.filter((_, other) => other !== index), ...taken],
+        view,
+      );
+      return {
+        labels: [
+          ...labels,
+          {
+            x: beside.x - x,
+            y: beside.y - y,
+            placement,
+            anchor: beside.anchor,
+          },
+        ],
+        taken: [...taken, beside.box],
+      };
+    },
+    { labels: [], taken: [] },
+  ).labels;
 };

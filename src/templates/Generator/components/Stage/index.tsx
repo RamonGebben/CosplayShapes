@@ -12,6 +12,7 @@ import type { ModelSpec } from '~/utils/pattern';
 import type { Unit } from '~/utils/units';
 import { Field } from './components/Field';
 import { Footer } from './components/Footer';
+import { InspectButton } from './components/InspectButton';
 import { FlatHeader } from './components/FlatHeader';
 import { FlatPane } from './components/FlatPane';
 import { Legend } from './components/Legend';
@@ -23,6 +24,12 @@ import { TitleBlock, longestWord } from './components/TitleBlock';
 
 const ModelView = dynamic(
   () => import('~/organisms/ModelView').then(module => module.ModelView),
+  { ssr: false },
+);
+
+// It carries three.js too, so it loads only when first opened.
+const ModelDialog = dynamic(
+  () => import('./components/ModelDialog').then(module => module.ModelDialog),
   { ssr: false },
 );
 
@@ -57,7 +64,15 @@ export const Stage = ({
   const [showPages, setShowPages] = useState(false);
   const [showMarks, setShowMarks] = useState(false);
   const [webgl, setWebgl] = useState(true);
+  const bevelled = layout.placed.some(({ piece }) =>
+    piece.edges.some(edge => edge.bevel !== undefined),
+  );
+  const [inspecting, setInspecting] = useState(false);
+  // Kept mounted once opened, so closing runs the dialog's own close() and
+  // focus goes back to the button that opened it.
+  const [inspected, setInspected] = useState(false);
   const onUnavailable = useCallback(() => setWebgl(false), []);
+  const closeInspector = useCallback(() => setInspecting(false), []);
   const guides = layout.placed.some(
     ({ piece }) => piece.stitch || piece.folds.length > 0,
   );
@@ -89,7 +104,37 @@ export const Stage = ({
             label={`${shapeName}, finished`}
             onUnavailable={onUnavailable}
           />
+          <InspectButton
+            aria-label={`Inspect the ${shapeName.toLowerCase()} full screen`}
+            title="Inspect full screen"
+            onClick={() => {
+              setInspected(true);
+              setInspecting(true);
+            }}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" />
+            </svg>
+          </InspectButton>
         </ModelSlot>
+      )}
+      {inspected && (
+        <ModelDialog
+          open={inspecting}
+          onClose={closeInspector}
+          model={model}
+          highlight={highlight}
+          shapeName={shapeName}
+          onUnavailable={onUnavailable}
+        />
       )}
       <FlatHeader>
         <Display as="h2" $size="l">
@@ -119,6 +164,7 @@ export const Stage = ({
         <Legend
           guides={guides}
           pages={showPages}
+          bevels={showMarks && bevelled}
           litLabel={highlightLabel}
           unit={unit}
         />

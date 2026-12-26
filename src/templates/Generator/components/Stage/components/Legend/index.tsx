@@ -1,5 +1,6 @@
 import { Row } from '~/atoms/Row';
 import type { Unit } from '~/utils/units';
+import { BevelProfile } from './components/BevelProfile';
 import { List } from './components/List';
 import { Swatch } from './components/Swatch';
 
@@ -7,11 +8,14 @@ import { Swatch } from './components/Swatch';
 export const Legend = ({
   guides,
   pages,
+  bevels = false,
   litLabel,
   unit,
 }: {
   guides: boolean;
   pages: boolean;
+  /** Bevel angles are printed on the pieces: say which way each slopes. */
+  bevels?: boolean;
   litLabel: string;
   unit: Unit;
 }) => (
@@ -41,6 +45,18 @@ export const Legend = ({
       <Swatch $kind="lit" />
       {litLabel}
     </Row>
+    {bevels && (
+      <>
+        <Row as="li" $gap="xs">
+          <BevelProfile slope="in" />
+          30°: slope in under the piece
+        </Row>
+        <Row as="li" $gap="xs">
+          <BevelProfile slope="out" />
+          -30°: slope out past the line
+        </Row>
+      </>
+    )}
     {pages && (
       <Row as="li" $gap="xs">
         <Swatch $kind="pages" />

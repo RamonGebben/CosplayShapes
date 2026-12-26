@@ -1,14 +1,26 @@
 import * as THREE from 'three';
 import type { ModelLine, ModelSpec } from '~/utils/pattern';
 import { boxCorners, fitDistance } from './fit';
-import { INITIAL_ROTATION, type Rotation } from './rotation';
+import {
+  INITIAL_LENS,
+  INITIAL_ROTATION,
+  type Lens,
+  type Rotation,
+} from './rotation';
 
 export { boxCorners, fitDistance } from './fit';
 export {
+  INITIAL_LENS,
   INITIAL_ROTATION,
+  ZOOM_LIMIT,
   clampPitch,
+  panBy,
   rotateByDrag,
   rotateByKey,
+  wheelFactor,
+  zoomBy,
+  zoomByKey,
+  type Lens,
   type Rotation,
 } from './rotation';
 
@@ -26,6 +38,19 @@ export interface Scene {
   content: THREE.Group;
   gradient: THREE.DataTexture;
   rotation: Rotation;
+  lens: Lens;
+  /** The seams drawn as tubes, kept to keep them fine as the view changes. */
+  tubes: Array<{
+    mesh: THREE.Mesh;
+    line: ModelLine;
+    radius: number;
+    kind: 'lit' | 'ink';
+  }>;
+  /**
+   * The ink outline round the body, the model's centre it scales on and
+   * half the model's size, which its growth is a share of.
+   */
+  hull?: { mesh: THREE.Mesh; centre: THREE.Vector3; half: number };
   /** Points on the model, kept to refit the camera on resize. */
   corners: Array<readonly [number, number, number]>;
 }
@@ -159,8 +184,7 @@ export const bodyGeometry = (model: ModelSpec) => {
   return geometry;
 };
 
-/** A seam as a thin tube, since WebGL lines are always one pixel wide. */
-const tube = (line: ModelLine, radius: number, material: THREE.Material) => {
+const tubeGeometry = (line: ModelLine, radius: number) => {
   const path = new THREE.CurvePath<THREE.Vector3>();
   line.points
     .slice(1)
@@ -169,10 +193,90 @@ const tube = (line: ModelLine, radius: number, material: THREE.Material) => {
         new THREE.LineCurve3(toVector(line.points[index]), toVector(point)),
       ),
     );
-  return new THREE.Mesh(
-    new THREE.TubeGeometry(path, line.points.length * 2, radius, 8, false),
-    material,
+  return new THREE.TubeGeometry(path, line.points.length * 2, radius, 8, false);
+};
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** A straight seam: two points, drawn as a scaled unit cylinder. */
+const isStraight = (line: ModelLine) => line.points.length === 2;
+
+/**
+ * A seam as a thin tube, since WebGL lines are always one pixel wide. A
+ * straight one shares `unit`, a cylinder one wide and long stood on end,
+ * turned and stretched onto its edge, so changing its width later is only a
+ * rescale; a curved one gets a tube of its own.
+ */
+const tube = (
+  line: ModelLine,
+  radius: number,
+  material: THREE.Material,
+  unit: THREE.BufferGeometry,
+) => {
+  if (!isStraight(line))
+    return new THREE.Mesh(tubeGeometry(line, radius), material);
+  const [from, to] = line.points.map(toVector);
+  const mesh = new THREE.Mesh(unit, material);
+  const length = from.distanceTo(to);
+  mesh.position.copy(from).add(to).multiplyScalar(0.5);
+  if (length > 0)
+    mesh.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize());
+  mesh.scale.set(radius, length, radius);
+  return mesh;
+};
+
+/** How much bigger than the body its ink outline is drawn, unzoomed. */
+const HULL_GROWTH = 0.035;
+
+/**
+ * The widest a lit seam, an ink seam and the outline get on screen, in CSS
+ * pixels, so a big view or a close zoom never swells them into bands.
+ */
+const MAX_PX = { lit: 3, ink: 1.5, outline: 4 };
+
+/** How much of the model one CSS pixel covers, through the lens. */
+const unitsPerPixel = (current: Scene) => {
+  const height =
+    current.renderer.getSize(new THREE.Vector2()).y || FALLBACK_HEIGHT_PX;
+  const tanHalfHeight = Math.tan(
+    THREE.MathUtils.degToRad(current.camera.fov) / 2,
   );
+  const visible =
+    (2 * current.camera.position.z * tanHalfHeight) / current.lens.zoom;
+  return visible / height;
+};
+
+/** A view not laid out yet is taken to be this tall. */
+const FALLBACK_HEIGHT_PX = 300;
+
+/**
+ * Keeps seams and the outline fine lines: as wide as the model's size
+ * suggests in a small view, but never wider on screen than MAX_PX, however
+ * big the view or close the zoom. Call after fitCamera.
+ */
+const fitLines = (current: Scene) => {
+  const { zoom } = current.lens;
+  const perPixel = unitsPerPixel(current);
+  current.tubes.forEach(({ mesh, line, radius, kind }) => {
+    const width = Math.min(radius / zoom, MAX_PX[kind] * perPixel);
+    // A straight seam only rescales; a curved one is rebuilt.
+    if (isStraight(line)) {
+      mesh.scale.x = width;
+      mesh.scale.z = width;
+      return;
+    }
+    mesh.geometry.dispose();
+    mesh.geometry = tubeGeometry(line, width);
+  });
+  if (current.hull) {
+    const { mesh, centre, half } = current.hull;
+    const growth = Math.min(
+      HULL_GROWTH / zoom,
+      (MAX_PX.outline * perPixel) / (half || 1),
+    );
+    mesh.scale.setScalar(1 + growth);
+    mesh.position.copy(centre).multiplyScalar(-growth);
+  }
 };
 
 const inkLine = (line: ModelLine, material: THREE.LineBasicMaterial) =>
@@ -247,25 +351,46 @@ export const fillContent = (
     geometry.clone(),
     new THREE.MeshBasicMaterial({ color: colors.ink, side: THREE.BackSide }),
   );
-  hull.scale.setScalar(1.035);
-  hull.position.copy(centre).multiplyScalar(-0.035);
   const ink = new THREE.LineBasicMaterial({ color: colors.ink });
   const litMaterial = new THREE.MeshBasicMaterial({ color: colors.lit });
-  const lines = model.lines.map(line =>
-    highlight && line.keys.includes(highlight)
-      ? tube(line, size * 0.009, litMaterial)
-      : model.kind === 'solid'
-        ? tube(
-            line,
-            size * 0.004,
-            new THREE.MeshBasicMaterial({ color: colors.ink }),
-          )
-        : inkLine(line, ink),
+  // One cylinder shared by every straight seam, stretched onto each.
+  const unit = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true);
+  const inkSeam = new THREE.MeshBasicMaterial({ color: colors.ink });
+  // In one pass: the lit seams and a solid's seams as tubes, the rest of a
+  // smooth model's lines as plain ink.
+  const { meshes, plain } = model.lines.reduce<{
+    meshes: Scene['tubes'];
+    plain: Array<THREE.Line>;
+  }>(
+    (sorted, line) => {
+      const lit = Boolean(highlight && line.keys.includes(highlight));
+      if (!lit && model.kind !== 'solid')
+        return { ...sorted, plain: [...sorted.plain, inkLine(line, ink)] };
+      const kind = lit ? 'lit' : 'ink';
+      const radius = size * (lit ? 0.009 : 0.004);
+      const mesh = tube(line, radius, lit ? litMaterial : inkSeam, unit);
+      return {
+        ...sorted,
+        meshes: [...sorted.meshes, { mesh, line, radius, kind }],
+      };
+    },
+    { meshes: [], plain: [] },
   );
-  current.content.add(hull, body, ...lines);
+  current.tubes = meshes;
+  current.hull = { mesh: hull, centre, half: size / 2 };
+  current.content.add(hull, body, ...meshes.map(({ mesh }) => mesh), ...plain);
   current.content.position.copy(centre).multiplyScalar(-1);
   current.corners = outlinePoints(geometry, centre);
+  applyLens(current);
+};
+
+/**
+ * Points the camera through the lens and keeps the seams fine for it. Call
+ * on a new lens or a resized view.
+ */
+export const applyLens = (current: Scene) => {
   fitCamera(current);
+  fitLines(current);
 };
 
 /** Backs the camera off until the model's box fills the view. */
@@ -278,7 +403,15 @@ export const fitCamera = (current: Scene) => {
     tanHalfHeight * camera.aspect,
     tanHalfHeight,
   );
-  camera.position.set(0, 0, distance);
+  // Zooming narrows the lens rather than moving in, so the camera never
+  // ends up inside a long model; the pan slides it across the view.
+  const visible = 2 * distance * tanHalfHeight;
+  camera.position.set(
+    current.lens.panX * visible,
+    current.lens.panY * visible,
+    distance,
+  );
+  camera.zoom = current.lens.zoom;
   camera.near = distance / 50;
   camera.far = distance * 4;
   camera.updateProjectionMatrix();
@@ -309,6 +442,8 @@ export const createScene = (renderer: THREE.WebGLRenderer): Scene => {
     content,
     gradient: celRamp(),
     rotation: INITIAL_ROTATION,
+    lens: INITIAL_LENS,
+    tubes: [],
     corners: boxCorners(1, 1, 1),
   };
 };

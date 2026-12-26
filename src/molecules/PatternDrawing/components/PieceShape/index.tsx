@@ -1,14 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useTheme } from 'styled-components';
-import { bounds, type Piece } from '~/utils/pattern';
-import { bubblePath, type EdgeMark } from '~/utils/assembly';
-import {
-  besideSpot,
-  labelPlacement,
-  screenLabelSpot,
-} from '~/utils/patternText';
+import type { Piece } from '~/utils/pattern';
+import { bubblePath, type BevelMark, type EdgeMark } from '~/utils/assembly';
+import type { ScreenLabel } from '~/utils/patternText';
 import { pieceLabel, piecePath, round, toPath } from '~/utils/svgExport';
 
 export interface PieceShapeProps {
@@ -23,12 +18,14 @@ export interface PieceShapeProps {
   layer: 'paper' | 'lines';
   highlight?: string;
   labelSize?: number;
+  /** Where the label goes, worked out for every piece at once. */
+  label?: ScreenLabel;
   materialLabel: string;
-  /** The other pieces' boxes, relative to this piece, for a label set beside it. */
-  others?: Array<{ minX: number; minY: number; width: number; height: number }>;
   /** Each joining edge's number; edges with the same number go together. */
   marks?: Array<EdgeMark>;
   markSize?: number;
+  /** Each bevelled edge's angle, drawn at the join numbers' size. */
+  bevels?: Array<BevelMark>;
 }
 
 /**
@@ -42,6 +39,9 @@ const LIT_LINE_PX = 3;
 /** A join mark's circle, as a share of its number's size. */
 export const MARK_RADIUS = 0.75;
 
+/** How far in a bevel angle's middle sits, as a share of the marks' size. */
+export const BEVEL_INSET = 1.1;
+
 /** One piece: its paper, or its cut line, guides, notches, lit edges and label. */
 export const PieceShape = ({
   piece,
@@ -51,10 +51,11 @@ export const PieceShape = ({
   layer,
   highlight,
   labelSize,
+  label: spot,
   materialLabel,
-  others = [],
   marks = [],
   markSize,
+  bevels = [],
 }: PieceShapeProps) => {
   const theme = useTheme();
   const translate = `translate(${round(x)} ${round(y)})`;
@@ -66,18 +67,6 @@ export const PieceShape = ({
     fill: 'none',
   };
   const label = pieceLabel(piece, materialLabel);
-  const longest = Math.max(label.title.length, label.detail.length);
-  // A box says where a label fits on a solid piece. A piece with a hole needs
-  // a search of its shape, the costly part of a render: only a new piece or
-  // zoom moves it, not a highlight or a status change.
-  const holed = piece.holes.length > 0;
-  const inside = useMemo(
-    () =>
-      layer === 'lines' && labelSize !== undefined && holed
-        ? screenLabelSpot(piece, longest, labelSize)
-        : undefined,
-    [layer, piece, longest, labelSize, holed],
-  );
   if (layer === 'paper')
     return (
       <path
@@ -90,22 +79,6 @@ export const PieceShape = ({
   const lit = highlight
     ? piece.edges.filter(edge => edge.keys.includes(highlight))
     : [];
-  const box = bounds(piece.outline);
-  const placement =
-    labelSize === undefined
-      ? undefined
-      : holed
-        ? (inside?.placement ?? 'beside')
-        : labelPlacement(box, longest, labelSize);
-  const beside =
-    placement === 'beside' && labelSize !== undefined
-      ? besideSpot(box, longest, labelSize, others)
-      : undefined;
-  const [lx, ly] = beside
-    ? [beside.x, beside.y]
-    : inside
-      ? [inside.x, inside.y]
-      : piece.label;
   return (
     <g transform={translate}>
       <path
@@ -170,13 +143,36 @@ export const PieceShape = ({
             </text>
           </g>
         ))}
-      {labelSize && placement && (
+      {markSize &&
+        bevels.map((bevel, index) => (
+          <text
+            key={`bevel-${index}`}
+            x={bevel.at[0]}
+            y={bevel.at[1]}
+            textAnchor="middle"
+            dominantBaseline="central"
+            style={{
+              fontSize: markSize,
+              fontWeight: 700,
+              fill: ink,
+              paintOrder: 'stroke',
+              stroke: theme.color('background', 'emphasis'),
+              strokeWidth: markSize * 0.4,
+              strokeLinejoin: 'round',
+            }}
+          >
+            {bevel.text}
+          </text>
+        ))}
+      {labelSize && spot && (
         <text
-          x={lx}
-          y={ly}
-          textAnchor={beside?.anchor ?? 'middle'}
+          x={spot.x}
+          y={spot.y}
+          textAnchor={spot.anchor}
           transform={
-            placement === 'along' ? `rotate(-90 ${lx} ${ly})` : undefined
+            spot.placement === 'along'
+              ? `rotate(-90 ${spot.x} ${spot.y})`
+              : undefined
           }
           style={{
             fontSize: labelSize,
@@ -191,7 +187,7 @@ export const PieceShape = ({
         >
           {label.title}
           <tspan
-            x={lx}
+            x={spot.x}
             dy={labelSize * 1.35}
             style={{
               fontSize: labelSize * 0.9,

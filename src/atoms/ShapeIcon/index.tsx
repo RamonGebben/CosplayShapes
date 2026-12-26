@@ -34,6 +34,13 @@ export const SHAPE_ICON_PATHS: Record<ShapeSlug, string> = {
   prism: 'M7 3h8l4 3.5v11L15 20H7l-4-2.5v-11L7 3Zm0 0v17M15 3v17',
   'tapered-prism':
     'M8 3h6l2.5 3L19 17.5 15 20H7l-4-2.5L5.5 6 8 3Zm0 0-1 17M14 3l1 17',
+  'brilliant-cut':
+    'M7 4h8l5 5-9 11L2 9l5-5ZM2 9h18M7 4 5.5 9 11 20l5.5-11L15 4',
+  'crystal-point': 'M7 7l4-5 4 5v12l-4 1.5L7 19V7Zm0 0 4 2 4-2M11 9v11.5',
+  'step-cut':
+    'M6 4h10l3 3v8l-3 3H6l-3-3V7l3-3Zm2.5 3.5h5l1.5 1.5v4l-1.5 1.5h-5L7 13V9l1.5-1.5Z',
+  bipyramid:
+    'M11 2 3 11l8 9 8-9-8-9ZM3 11l5 1.5h6l5-1.5M11 2 8 12.5l3 7.5 3-7.5L11 2',
 };
 
 /** A line drawing of the shape, stroked in the current text colour. */

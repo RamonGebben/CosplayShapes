@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 import { getMaterial } from '~/utils/materials';
 import { buildPattern } from '~/utils/pattern';
 import { ModelView } from '.';
@@ -41,3 +42,14 @@ export const Default: Story = {};
  * wakes the model.
  */
 export const TapToTurn: Story = { args: { tapToTurn: true } };
+
+/** For a close look: wheel, pinch or + and - zoom, Shift-drag slides. */
+export const Zoomable: Story = {
+  args: { zoomable: true },
+  play: async ({ canvasElement }) => {
+    const model = canvasElement.querySelector('[aria-roledescription]');
+    await expect(model?.getAttribute('aria-label')).toContain(
+      '+ and - to zoom',
+    );
+  },
+};

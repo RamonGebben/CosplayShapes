@@ -73,6 +73,16 @@ const hubsOf = (pieces: Array<Piece>, join: number) =>
 
 const lengthOf = ([x, y]: Point) => Math.hypot(x, y);
 
+const curveLength = (curve: Polyline) =>
+  curve
+    .slice(1)
+    .reduce(
+      (sum, point, index) =>
+        sum +
+        lengthOf([point[0] - curve[index][0], point[1] - curve[index][1]]),
+      0,
+    );
+
 /** The point and direction a fraction of the way along a polyline. */
 const along = (curve: Polyline, at: number) => {
   const segments = curve.slice(1).map((point, index) => ({
@@ -80,8 +90,7 @@ const along = (curve: Polyline, at: number) => {
     to: point,
     length: lengthOf([point[0] - curve[index][0], point[1] - curve[index][1]]),
   }));
-  const total = segments.reduce((sum, { length }) => sum + length, 0);
-  const target = total * at;
+  const target = curveLength(curve) * at;
   const { found, before } = segments.reduce(
     (state, segment, index) =>
       state.found === -1 && state.before + segment.length >= target
@@ -121,6 +130,36 @@ const onPiece = (point: Point, piece: Piece) =>
   !piece.holes.some(hole => inside(point, hole.outline));
 
 /**
+ * A point `inset` mm inside a piece from a fraction along one of its edges,
+ * and which way the edge lies from it.
+ */
+const besideEdge = (
+  piece: Piece,
+  points: Polyline,
+  at: number,
+  inset: number,
+) => {
+  const { point, direction } = along(points, at);
+  const normal: Point = [-direction[1], direction[0]];
+  const probe = (side: number, by: number): Point => [
+    point[0] + normal[0] * side * by,
+    point[1] + normal[1] * side * by,
+  ];
+  // On a piece narrower than the inset, neither side lands on it: come in
+  // closer to the edge rather than set the mark off the piece.
+  const fit = [inset, inset / 2, inset / 4]
+    .flatMap(by => [1, -1].map(side => ({ side, by })))
+    .find(({ side, by }) => onPiece(probe(side, by), piece)) ?? {
+    side: -1,
+    by: inset,
+  };
+  return {
+    at: probe(fit.side, fit.by),
+    toward: [-normal[0] * fit.side, -normal[1] * fit.side] as Point,
+  };
+};
+
+/**
  * The marks for every joining edge of a piece, set `inset` mm inside the
  * edge with their tails pointing back at it.
  */
@@ -130,20 +169,60 @@ export const edgeMarks = (
 ): Array<EdgeMark> =>
   piece.edges.flatMap(edge => {
     if (edge.join === undefined || edge.points.length < 2) return [];
-    const { point, direction } = along(edge.points, ALONG);
-    const normal: Point = [-direction[1], direction[0]];
-    const probe = (side: number): Point => [
-      point[0] + normal[0] * side * inset,
-      point[1] + normal[1] * side * inset,
-    ];
-    const side = onPiece(probe(1), piece) ? 1 : -1;
     return [
-      {
-        join: edge.join,
-        at: probe(side),
-        toward: [-normal[0] * side, -normal[1] * side] as Point,
-      },
+      { join: edge.join, ...besideEdge(piece, edge.points, ALONG, inset) },
     ];
+  });
+
+/** A bevel's angle beside its edge, as printed on the piece. */
+export interface BevelMark {
+  text: string;
+  /** The middle of the text, in the piece's own millimetres. */
+  at: Point;
+}
+
+/** Past the middle notch from the join mark, on an edge long enough. */
+const BEVEL_ALONG = 1 - ALONG;
+
+/** Under half a degree an edge is cut straight down, so it gets no angle. */
+const STRAIGHT_DEGREES = 0.5;
+
+/**
+ * "45°" to slope in under the piece, "-45°" to slope out past its cut line.
+ * A plain hyphen, which every PDF font can print.
+ */
+export const bevelText = (degrees: number) => `${Math.round(degrees)}°`;
+
+/**
+ * The bevel angle for every bevelled edge of a piece, `inset` mm inside it.
+ * It's placed from where the edge's join mark lands, `markInset` in as
+ * edgeMarks sets it: past the middle notch from the mark, at least
+ * `clearance` mm along from it; on an edge too short for that, straight in
+ * behind the mark, so the two never print on top of each other.
+ */
+export const edgeBevels = (
+  piece: Piece,
+  inset = MARK_INSET_MM,
+  clearance = 2 * MARK_INSET_MM,
+  markInset = inset,
+): Array<BevelMark> =>
+  piece.edges.flatMap(edge => {
+    if (
+      edge.bevel === undefined ||
+      Math.abs(edge.bevel) < STRAIGHT_DEGREES ||
+      edge.points.length < 2
+    )
+      return [];
+    const text = bevelText(edge.bevel);
+    const past = () => besideEdge(piece, edge.points, BEVEL_ALONG, inset).at;
+    if (curveLength(edge.points) * (BEVEL_ALONG - ALONG) >= clearance)
+      return [{ text, at: past() }];
+    const mark = besideEdge(piece, edge.points, ALONG, markInset);
+    const behind: Point = [
+      mark.at[0] - mark.toward[0] * clearance,
+      mark.at[1] - mark.toward[1] * clearance,
+    ];
+    return [{ text, at: onPiece(behind, piece) ? behind : past() }];
   });
 
 /** What a piece's label says about how many to cut, and how many flipped. */

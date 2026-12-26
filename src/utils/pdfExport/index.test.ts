@@ -1,11 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  PDFArray,
   PDFDict,
   PDFDocument,
   PDFName,
+  PDFRawStream,
   PDFString,
   StandardFonts,
+  decodePDFRawStream,
 } from 'pdf-lib';
 import { inside } from '~/utils/assembly';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +23,7 @@ import {
   fitLabel,
   flowList,
   labelPlan,
-  labelPosition,
+  besidePosition,
   pageRanges,
   patternPdf,
   type PdfMeta,
@@ -84,6 +87,76 @@ describe('patternPdf', () => {
       await patternPdf(layout, PAPERS.a4, { ...META, title: 'Hat dome' }),
     );
     expect(doc.getPageCount()).toBe(layout.tiles.length + 1);
+  });
+
+  it('prints bevel angles, degree sign and all', async () => {
+    const result = buildPattern('bipyramid', {
+      dims: { sides: 8, width: 100, depth: 75, height: 30, below: 30 },
+      options: { double: false },
+      material: getMaterial('eva'),
+      thicknessMm: 4,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
+    const doc = await PDFDocument.load(
+      await patternPdf(layout, PAPERS.a4, { ...META, title: 'Bipyramid' }),
+    );
+    // The bevel guide can push the page map onto a second guide page.
+    expect(doc.getPageCount()).toBeGreaterThan(layout.tiles.length);
+  });
+
+  it('runs a long list of steps on over another guide page', async () => {
+    const layout = layoutFor(900);
+    const pages = async (count: number) =>
+      (
+        await PDFDocument.load(
+          await patternPdf(layout, PAPERS.a4, {
+            ...META,
+            assembly: Array.from(
+              { length: count },
+              (_, index) => `Join the pieces marked ${index + 1}.`,
+            ),
+          }),
+        )
+      ).getPageCount();
+    expect(await pages(60)).toBeGreaterThan(await pages(2));
+  });
+
+  // What the guide page draws, as the hex its standard-font text is set in.
+  const guideText = async (material: 'eva' | 'paper') => {
+    const result = buildPattern('bipyramid', {
+      dims: { sides: 8, width: 100, depth: 75, height: 30, below: 30 },
+      options: { double: false },
+      material: getMaterial(material),
+      thicknessMm: 4,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
+    const doc = await PDFDocument.load(
+      await patternPdf(layout, PAPERS.a4, META),
+    );
+    const contents = doc.getPage(0).node.Contents();
+    const streams =
+      contents instanceof PDFArray
+        ? contents.asArray().map(ref => doc.context.lookup(ref))
+        : [contents];
+    return streams
+      .filter(stream => stream instanceof PDFRawStream)
+      .map(stream =>
+        new TextDecoder().decode(decodePDFRawStream(stream).decode()),
+      )
+      .join('')
+      .toUpperCase();
+  };
+  const hex = (value: string) =>
+    Buffer.from(value, 'latin1').toString('hex').toUpperCase();
+
+  it('draws which way bevels slope when the pattern has any, and only then', async () => {
+    const caption = hex('Back and front the same.');
+    expect(await guideText('eva')).toContain(caption);
+    expect(await guideText('paper')).not.toContain(caption);
   });
 
   it('writes a guide page plus one page per tile, at the paper’s true size', async () => {
@@ -162,41 +235,49 @@ describe('patternPdf', () => {
   });
 });
 
-describe('labelPosition', () => {
+describe('besidePosition', () => {
   const area = { x: 12, y: 12, width: 186, height: 273 };
-
-  it('keeps the title on the piece’s label point when it fits', () => {
-    expect(
-      labelPosition({
-        box: { minX: 40, minY: 40, width: 100, height: 60 },
-        anchor: [90, 70],
-        placement: 'across',
-        width: 30,
-        area,
-      }),
-    ).toEqual({ x: 90, y: 70 });
-  });
+  const narrow = { minX: 40, minY: 12, width: 9, height: 150 };
 
   it('sets the label just right of a piece too narrow to hold it', () => {
-    const position = labelPosition({
-      box: { minX: 12, minY: 12, width: 9, height: 150 },
-      anchor: [16.5, 87],
-      placement: 'beside',
-      width: 30,
-      area,
+    expect(besidePosition({ box: narrow, width: 30, area })).toMatchObject({
+      x: 52,
+      y: 87,
     });
-    expect(position).toEqual({ x: 24, y: 87 });
   });
 
-  it('pulls a label inside the page by its real width, not a fixed margin', () => {
-    const position = labelPosition({
-      box: { minX: -400, minY: 40, width: 600, height: 60 },
-      anchor: [-100, 70],
-      placement: 'across',
-      width: 20,
+  it('keeps clear of a label already set there', () => {
+    const first = besidePosition({ box: narrow, width: 30, area });
+    const second = besidePosition({
+      box: narrow,
+      width: 30,
       area,
+      obstacles: [first.box],
     });
-    expect(position.x).toBe(12 + 10 + 1);
+    expect(second.x).not.toBe(first.x);
+    expect(
+      second.box.minX >= first.box.minX + first.box.width ||
+        second.box.minX + second.box.width <= first.box.minX ||
+        second.box.minY >= first.box.minY + first.box.height ||
+        second.box.minY + second.box.height <= first.box.minY,
+    ).toBe(true);
+  });
+
+  it('never pulls a label back onto its own piece at the page edge', () => {
+    const atEdge = { minX: 12, minY: 40, width: 9, height: 150 };
+    const right = { minX: 24, minY: 0, width: 160, height: 300 };
+    const position = besidePosition({
+      box: atEdge,
+      width: 30,
+      area,
+      obstacles: [right],
+    });
+    expect(position.box.minX).toBeGreaterThanOrEqual(12);
+    const onPiece =
+      position.box.minX < atEdge.minX + atEdge.width &&
+      position.box.minY < atEdge.minY + atEdge.height &&
+      position.box.minY + position.box.height > atEdge.minY;
+    expect(onPiece).toBe(false);
   });
 });
 
@@ -316,5 +397,25 @@ describe('labelPlan', () => {
     expect(inOpening.length).toBeGreaterThan(0);
     const listed = ring.parts.map(({ tile }) => tile);
     inOpening.forEach(tile => expect(listed).not.toContainEqual(tile));
+  });
+
+  it('gives a piece too small to show on any page no label', async () => {
+    const result = buildPattern('bipyramid', {
+      dims: { sides: 16, width: 4, depth: 4, height: 1, below: 1 },
+      options: { double: true },
+      material: getMaterial('eva'),
+      thicknessMm: 0,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const plan = labelPlan(
+      layout,
+      { regular: font, bold: font, heading: font },
+      'EVA',
+    );
+    expect(plan.every(({ parts }) => parts.length === 0)).toBe(true);
   });
 });

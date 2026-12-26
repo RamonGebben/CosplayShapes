@@ -5,7 +5,17 @@ import { buildPattern } from '~/utils/pattern';
 import { getExampleDims, getShape } from '~/utils/shapes';
 import { bodyGeometry } from '.';
 import { boxCorners, fitDistance } from './fit';
-import { INITIAL_ROTATION, rotateByDrag, rotateByKey } from './rotation';
+import {
+  INITIAL_LENS,
+  INITIAL_ROTATION,
+  ZOOM_LIMIT,
+  panBy,
+  rotateByDrag,
+  rotateByKey,
+  wheelFactor,
+  zoomBy,
+  zoomByKey,
+} from './rotation';
 
 describe('rotateByKey', () => {
   it('turns the model with the arrow keys and resets on Home', () => {
@@ -79,4 +89,64 @@ describe('bodyGeometry', () => {
       );
     },
   );
+});
+
+describe('zoom and pan', () => {
+  it('zooms between the whole model and eight times closer', () => {
+    expect(zoomBy(INITIAL_LENS, 100).zoom).toBe(ZOOM_LIMIT.max);
+    expect(zoomBy(INITIAL_LENS, 0.01)).toEqual(INITIAL_LENS);
+  });
+
+  it('comes back to the middle when zoomed all the way out', () => {
+    const slid = panBy(zoomBy(INITIAL_LENS, 4), 200, 100, 400);
+    expect(slid.panX).not.toBe(0);
+    expect(zoomBy(slid, 0.1)).toEqual(INITIAL_LENS);
+  });
+
+  it('slides the view no further than the model’s edge', () => {
+    const lens = zoomBy(INITIAL_LENS, 2);
+    const far = panBy(lens, -100000, 100000, 400);
+    expect(far.panX).toBeCloseTo(0.25, 9);
+    expect(far.panY).toBeCloseTo(0.25, 9);
+  });
+
+  it('can’t slide the whole model, which is already in view', () => {
+    expect(panBy(INITIAL_LENS, 300, 300, 400)).toEqual(INITIAL_LENS);
+  });
+
+  it('follows the pointer: a drag right moves the view left', () => {
+    const lens = zoomBy(INITIAL_LENS, 2);
+    expect(panBy(lens, 40, 0, 400).panX).toBeCloseTo(-40 / 800, 9);
+  });
+
+  it('zooms with + and -, and Home goes back to the whole model', () => {
+    const closer = zoomByKey(INITIAL_LENS, '+');
+    expect(closer?.zoom).toBeCloseTo(1.25, 9);
+    expect(zoomByKey(closer!, '-')).toEqual(INITIAL_LENS);
+    expect(zoomByKey(closer!, 'Home')).toEqual(INITIAL_LENS);
+    expect(zoomByKey(INITIAL_LENS, 'a')).toBeUndefined();
+  });
+
+  it('turns a wheel notch up into a little zoom in', () => {
+    expect(wheelFactor(-100)).toBeGreaterThan(1);
+    expect(wheelFactor(100)).toBeLessThan(1);
+  });
+
+  it('reads a wheel that counts in lines as far as one in px', () => {
+    expect(wheelFactor(3, 1)).toBeCloseTo(wheelFactor(48), 9);
+  });
+
+  it('slides further sideways on a wide view, as far as its edge', () => {
+    const lens = zoomBy(INITIAL_LENS, 2);
+    const far = panBy(lens, -100000, 0, 400, 800);
+    expect(far.panX).toBeCloseTo(0.5, 9);
+  });
+
+  it('draws the pan in when backing out, so it stays within reach', () => {
+    const slid = panBy(zoomBy(INITIAL_LENS, 8), -100000, 100000, 400);
+    const backed = zoomBy(slid, 0.25);
+    expect(backed.zoom).toBe(2);
+    expect(backed.panX).toBeCloseTo(0.25, 9);
+    expect(backed.panY).toBeCloseTo(0.25, 9);
+  });
 });

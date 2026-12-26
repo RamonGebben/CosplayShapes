@@ -132,3 +132,31 @@ export const TabRowOnACurve: Story = {
     ).toBeInTheDocument();
   },
 };
+
+const gem = buildPattern('bipyramid', {
+  dims: { sides: 8, width: 60, depth: 45, height: 20, below: 20 },
+  options: { double: false },
+  material: getMaterial('eva'),
+  thicknessMm: 2,
+  seamMm: 0,
+});
+
+if (!gem.ok) throw new Error(gem.message);
+
+/** Foam facets with the edge markers on: each bevelled edge prints its angle. */
+export const BevelAngles: Story = {
+  args: {
+    layout: layoutPattern(gem.pattern.pieces, PAPERS.a4),
+    title: 'Flat pattern for a bipyramid gem',
+    highlight: undefined,
+    showMarks: true,
+    showPages: false,
+    materialLabel: 'EVA 2 mm',
+  },
+  play: async ({ canvasElement }) => {
+    const angles = await within(canvasElement).findAllByText(/^\d+°$/);
+    // Three on each facet piece; the straight-cut base has none.
+    const facets = gem.pattern.pieces.filter(piece => piece.name !== 'Base');
+    await expect(angles).toHaveLength(facets.length * 3);
+  },
+};

@@ -14,6 +14,12 @@ const meta = {
     layer: 'lines',
     highlight: 'circumference',
     labelSize: 5,
+    label: {
+      x: piece.label[0],
+      y: piece.label[1],
+      placement: 'across',
+      anchor: 'middle',
+    },
     materialLabel: 'EVA 6 mm',
   },
   decorators: [

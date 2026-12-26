@@ -11,6 +11,7 @@ import {
   materialLabel,
   patternSummary,
   screenLabelSpot,
+  screenLabels,
 } from '.';
 
 describe('exportSummary', () => {
@@ -108,7 +109,7 @@ describe('besideSpot', () => {
   const piece = { minX: 0, minY: 0, width: 10, height: 20 };
 
   it('sets the label to the right of a piece with room there', () => {
-    expect(besideSpot(piece, 16, 5, [])).toEqual({
+    expect(besideSpot(piece, 16, 5, [])).toMatchObject({
       x: 15,
       y: 10,
       anchor: 'start',
@@ -127,6 +128,83 @@ describe('besideSpot', () => {
       x: 5,
       anchor: 'middle',
     });
+  });
+});
+
+describe('screenLabels', () => {
+  /** A rectangle piece with everything a layout reads from it. */
+  const laidPiece = (width: number, height: number) => {
+    const piece = rectPiece(width, height);
+    return {
+      ...piece,
+      cutLine: piece.outline,
+      label: [width / 2, height / 2] as const,
+    } as Piece;
+  };
+  const overlap = (
+    a: { minX: number; minY: number; width: number; height: number },
+    b: { minX: number; minY: number; width: number; height: number },
+  ) =>
+    a.minX < b.minX + b.width &&
+    b.minX < a.minX + a.width &&
+    a.minY < b.minY + b.height &&
+    b.minY < a.minY + a.height;
+
+  it('keeps the labels of small neighbours from landing on each other', () => {
+    // Three slivers in a row, each too small for its label.
+    const placed = [0, 1, 2].map(index => ({
+      piece: laidPiece(6, 40),
+      x: index * 20,
+      y: 0,
+      longest: 16,
+    }));
+    const labels = screenLabels(placed, 5);
+    expect(labels.every(label => label.placement === 'beside')).toBe(true);
+    const boxes = labels.map((label, index) => {
+      const width = 16 * 5 * 0.56;
+      const left =
+        label.anchor === 'start'
+          ? label.x
+          : label.anchor === 'end'
+            ? label.x - width
+            : label.x - width / 2;
+      return {
+        minX: left + placed[index].x,
+        minY: label.y - 5 * 0.9,
+        width,
+        height: 5 * 2.6,
+      };
+    });
+    boxes.forEach((box, index) =>
+      boxes
+        .slice(index + 1)
+        .forEach(other => expect(overlap(box, other)).toBe(false)),
+    );
+  });
+
+  it('keeps a label beside the last piece on screen', () => {
+    // A sliver hard against the right of the view, with room to its left.
+    const [label] = screenLabels(
+      [{ piece: laidPiece(6, 40), x: 94, y: 30, longest: 16 }],
+      5,
+      { minX: 0, minY: 0, width: 100, height: 100 },
+    );
+    const width = 16 * 5 * 0.56;
+    const right =
+      label.anchor === 'end'
+        ? label.x
+        : label.anchor === 'middle'
+          ? label.x + width / 2
+          : label.x + width;
+    expect(94 + right).toBeLessThanOrEqual(100);
+  });
+
+  it('leaves a label that fits on its piece', () => {
+    const [label] = screenLabels(
+      [{ piece: laidPiece(200, 100), x: 0, y: 0, longest: 16 }],
+      5,
+    );
+    expect(label).toMatchObject({ placement: 'across', anchor: 'middle' });
   });
 });
 

@@ -1,11 +1,12 @@
 'use client';
 
-import { MARK_RADIUS } from './components/PieceShape';
-import { TAIL, edgeMarks } from '~/utils/assembly';
-import { useRef } from 'react';
+import { BEVEL_INSET, MARK_RADIUS } from './components/PieceShape';
+import { TAIL, edgeBevels, edgeMarks } from '~/utils/assembly';
+import { useMemo, useRef } from 'react';
 import { useTheme } from 'styled-components';
 import type { Layout } from '~/utils/layout';
-import { bounds } from '~/utils/pattern';
+import { insideSpots, screenLabels } from '~/utils/patternText';
+import { pieceLabel } from '~/utils/svgExport';
 import type { Unit } from '~/utils/units';
 import { PieceShape } from './components/PieceShape';
 import { Surface } from './components/Surface';
@@ -20,7 +21,10 @@ export interface PatternDrawingProps {
   /** The measurement whose edges are lit. */
   highlight?: string;
   showPages?: boolean;
-  /** Number each joining edge, so matching numbers show what goes together. */
+  /**
+   * Number each joining edge, so matching numbers show what goes together,
+   * and print each bevelled edge's angle.
+   */
   showMarks?: boolean;
   unit?: Unit;
   materialLabel?: string;
@@ -85,6 +89,45 @@ export const PatternDrawing = ({
   const labelSize = showDetail ? 13 / view.scale : undefined;
   // Join numbers read at 10 px however far the stage is zoomed.
   const markSize = showDetail && showMarks ? 10 / view.scale : undefined;
+  // Far enough in that a join bubble's tail stops just short of its edge.
+  const markInset =
+    markSize === undefined
+      ? 0
+      : markSize * MARK_RADIUS * (1 + TAIL) + 1.5 / view.scale;
+  // Each piece's label text and, for a piece with a hole, where it fits on
+  // it: the costly search, redone for new pieces, text or zoom only.
+  const entries = useMemo(
+    () =>
+      layout.placed.map(({ piece, x, y }) => {
+        const { title, detail } = pieceLabel(piece, materialLabel);
+        return { piece, x, y, longest: Math.max(title.length, detail.length) };
+      }),
+    [layout, materialLabel],
+  );
+  const inside = useMemo(
+    () => (labelSize === undefined ? [] : insideSpots(entries, labelSize)),
+    [entries, labelSize],
+  );
+  // Then the labels set beside pieces, which also keep to the view; cheap,
+  // so a resize that only moves the view redoes just this.
+  const labels = useMemo(
+    () =>
+      labelSize === undefined
+        ? []
+        : screenLabels(
+            entries,
+            labelSize,
+            {
+              minX: view.x,
+              minY: view.y,
+              width: view.width,
+              height: view.height,
+            },
+            inside,
+          ),
+    // The view's own numbers, not the object, which is new every render.
+    [entries, inside, labelSize, view.x, view.y, view.width, view.height],
+  );
   return (
     <Surface ref={surface}>
       <Svg
@@ -158,7 +201,7 @@ export const PatternDrawing = ({
               </text>
             </g>
           ))}
-        {layout.placed.map(({ piece, x, y }) => (
+        {layout.placed.map(({ piece, x, y }, index) => (
           <PieceShape
             key={`lines-${piece.id}`}
             layer="lines"
@@ -168,27 +211,26 @@ export const PatternDrawing = ({
             line={hairline}
             highlight={highlight}
             labelSize={labelSize}
+            label={labels[index]}
             marks={
               markSize === undefined
                 ? []
                 : // Far enough in that the bubble's tail stops just short.
-                  edgeMarks(
-                    piece,
-                    markSize * MARK_RADIUS * (1 + TAIL) + 1.5 / view.scale,
-                  )
+                  edgeMarks(piece, markInset)
             }
             markSize={markSize}
+            bevels={
+              markSize === undefined
+                ? []
+                : edgeBevels(
+                    piece,
+                    markSize * BEVEL_INSET + 1.5 / view.scale,
+                    // A join bubble and half an angle's width, side by side.
+                    markSize * 2.2,
+                    markInset,
+                  )
+            }
             materialLabel={materialLabel}
-            others={layout.placed
-              .filter(other => other.piece.id !== piece.id)
-              .map(other => {
-                const box = bounds(other.piece.cutLine);
-                return {
-                  ...box,
-                  minX: box.minX + other.x - x,
-                  minY: box.minY + other.y - y,
-                };
-              })}
           />
         ))}
       </Svg>

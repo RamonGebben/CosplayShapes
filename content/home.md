@@ -67,7 +67,16 @@ rescaling before you print.
   [box](/box).
 - **[Square spikes](/patterns/shoulder-spike) and studs:** a
   [pyramid](/pyramid).
-- **Crystals and gems:** a [prism](/prism).
+- **[Armour gems](/patterns/armour-gem) and jewels:** a
+  [brilliant cut](/brilliant-cut) for a flat top, or a [bipyramid](/bipyramid)
+  for a point.
+- **[Emerald gems](/patterns/emerald-gem) and rectangular jewels:** a
+  [step cut](/step-cut).
+- **[Floating crystals](/patterns/floating-crystal):** a
+  [bipyramid](/bipyramid).
+- **[Crystal clusters](/patterns/crystal-cluster) and
+  [shards](/patterns/crystal-shard):** a [crystal point](/crystal-point), or
+  a [prism](/prism) for a column with a flat end.
 
 ## Printing at true scale
 

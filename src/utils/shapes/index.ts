@@ -18,7 +18,11 @@ export type ShapeSlug =
   | 'box'
   | 'pyramid'
   | 'prism'
-  | 'tapered-prism';
+  | 'tapered-prism'
+  | 'bipyramid'
+  | 'brilliant-cut'
+  | 'crystal-point'
+  | 'step-cut';
 
 export type ShapeTier = 'basic' | 'complex';
 
@@ -112,11 +116,16 @@ export interface Shape {
   options: Array<ShapeOption>;
   choices?: Array<ShapeChoice>;
   /**
-   * The maker measures the outside of the finished piece and thickness goes
-   * inwards, rather than measuring what it goes round.
+   * What the maker measures and where the pattern is drawn. `around` (the
+   * default): the body or form it goes round, drawn at the material's
+   * middle. `outside`: the finished piece's outside, the material going
+   * inwards, drawn at its middle. `faces`: the outside too, each piece its
+   * face's outside with bevelled edges taking the material in.
    */
-  measuresOutside?: boolean;
+  measure?: ShapeMeasure;
 }
+
+export type ShapeMeasure = 'around' | 'outside' | 'faces';
 
 const SLOPE_HINT = 'Straight up from the base, not along the slope.';
 
@@ -850,7 +859,7 @@ export const SHAPES: Array<Shape> = [
       { ...endsOption('Adds a flat oval cap on the cut edge.'), when: 'open' },
     ],
     choices: [seamAtChoice],
-    measuresOutside: true,
+    measure: 'outside',
   },
   {
     slug: 'capsule',
@@ -898,7 +907,7 @@ export const SHAPES: Array<Shape> = [
     ],
     options: [endsOption('Adds a flat oval cap across the rim.')],
     choices: [seamAtChoice],
-    measuresOutside: true,
+    measure: 'outside',
   },
   {
     slug: 'box',
@@ -1059,6 +1068,311 @@ export const SHAPES: Array<Shape> = [
       },
     ],
     options: [endsOption('Adds a flat cap for each end.')],
+  },
+  {
+    slug: 'bipyramid',
+    name: 'Bipyramid',
+    category: 'faceted',
+    example: 'Armour gem',
+    intro:
+      'Triangle facets rising to a point: a flat-backed gem for armour, or pointed at both ends for a floating crystal. Each facet is its own piece, with its bevel marked for foam. The same width and depth make a circular gem.',
+    measure: 'faces',
+    fields: [
+      {
+        kind: 'count',
+        key: 'sides',
+        label: 'Facets around',
+        example: 8,
+        min: 3,
+        max: 16,
+        edge: 'seam',
+        hint: 'Six or eight read as a gem. More look rounder, with more pieces to cut.',
+      },
+      {
+        kind: 'length',
+        key: 'width',
+        label: 'Width',
+        example: 100,
+        edge: 'width',
+        hint: 'Side to side, across the widest part. The corners sit on an oval this wide.',
+      },
+      {
+        kind: 'length',
+        key: 'depth',
+        label: 'Depth',
+        example: 75,
+        edge: 'depth',
+        hint: 'Front to back, across the widest part. The corners sit on an oval this deep.',
+      },
+      {
+        kind: 'length',
+        key: 'height',
+        label: 'Height',
+        example: 30,
+        edge: 'height',
+        hint: 'From the widest part straight up to the point. With a flat back, that’s how far the gem stands off the armour.',
+      },
+      {
+        kind: 'length',
+        key: 'below',
+        label: 'Bottom point height',
+        example: 30,
+        edge: 'below',
+        hint: 'From the widest part straight down to the bottom point.',
+        when: 'double',
+        follows: { key: 'height', as: 'same' },
+      },
+    ],
+    options: [
+      {
+        key: 'double',
+        label: 'Point underneath too',
+        hint: 'Leave off for a flat back that sits on armour. Turn on for a whole crystal, pointed at both ends.',
+        example: false,
+      },
+    ],
+  },
+  {
+    slug: 'brilliant-cut',
+    name: 'Brilliant cut',
+    category: 'faceted',
+    example: 'Armour gem',
+    intro:
+      'A cut gem with a flat top: a ring of sloping facets down to its widest part, then a flat back for armour or a point underneath. Each facet is its own piece, with its bevel marked for foam. The same width and depth make a circular gem.',
+    measure: 'faces',
+    fields: [
+      {
+        kind: 'count',
+        key: 'sides',
+        label: 'Facets around',
+        example: 8,
+        min: 3,
+        max: 16,
+        edge: 'seam',
+        hint: 'Eight reads as a cut gem. More look rounder, with more pieces to cut.',
+      },
+      {
+        kind: 'length',
+        key: 'width',
+        label: 'Width',
+        example: 100,
+        edge: 'width',
+        hint: 'Side to side, across the widest part. The corners sit on an oval this wide.',
+      },
+      {
+        kind: 'length',
+        key: 'depth',
+        label: 'Depth',
+        example: 75,
+        edge: 'depth',
+        hint: 'Front to back, across the widest part. The corners sit on an oval this deep.',
+      },
+      {
+        kind: 'length',
+        key: 'table',
+        label: 'Flat top width',
+        example: 55,
+        edge: 'table',
+        hint: 'The flat top, side to side. It keeps the gem’s shape, so an oval gem gets an oval top.',
+      },
+      {
+        kind: 'length',
+        key: 'height',
+        label: 'Height',
+        example: 20,
+        edge: 'height',
+        hint: 'From the widest part straight up to the flat top. With a flat back, that’s how far the gem stands off the armour.',
+      },
+      {
+        kind: 'length',
+        key: 'below',
+        label: 'Bottom point height',
+        example: 35,
+        edge: 'below',
+        hint: 'From the widest part straight down to the bottom point.',
+        when: 'double',
+      },
+    ],
+    options: [
+      {
+        key: 'double',
+        label: 'Point underneath too',
+        hint: 'Leave off for a flat back that sits on armour. Turn on for a whole stone with a point underneath.',
+        example: false,
+      },
+    ],
+  },
+  {
+    slug: 'crystal-point',
+    name: 'Crystal point',
+    category: 'faceted',
+    example: 'Quartz crystal',
+    intro:
+      'A faceted crystal column ending in a pointed tip, flat at the bottom or pointed at both ends. Narrow it towards the tip for a shard. Each facet is its own piece, with its bevel marked for foam. Make several at different lengths for a cluster.',
+    measure: 'faces',
+    fields: [
+      {
+        kind: 'count',
+        key: 'sides',
+        label: 'Sides',
+        example: 6,
+        min: 3,
+        max: 12,
+        edge: 'seam',
+        hint: 'Six for a quartz-style crystal. Fewer look sharper, more look rounder.',
+      },
+      {
+        kind: 'length',
+        key: 'width',
+        label: 'Width',
+        example: 50,
+        edge: 'width',
+        hint: 'Side to side, across the bottom of the column. The corners sit on an oval this wide.',
+      },
+      {
+        kind: 'length',
+        key: 'depth',
+        label: 'Depth',
+        example: 50,
+        edge: 'depth',
+        hint: 'Front to back, across the bottom of the column. The corners sit on an oval this deep.',
+      },
+      {
+        kind: 'length',
+        key: 'length',
+        label: 'Column length',
+        example: 120,
+        edge: 'length',
+        hint: 'Along the straight sides, from the bottom to where the tip starts.',
+      },
+      {
+        kind: 'length',
+        key: 'tip',
+        label: 'Tip length',
+        example: 35,
+        edge: 'tip',
+        hint: 'From where the tip starts straight up to its point.',
+      },
+      {
+        kind: 'length',
+        key: 'topWidth',
+        label: 'Width under the tip',
+        example: 35,
+        edge: 'topWidth',
+        hint: 'Side to side, where the column meets the tip. Its depth keeps the same shape.',
+        when: 'taper',
+        follows: { key: 'width', as: 'same' },
+      },
+      {
+        kind: 'length',
+        key: 'bottomTip',
+        label: 'Bottom tip length',
+        example: 25,
+        edge: 'bottomTip',
+        hint: 'From the bottom of the column straight down to the bottom point.',
+        when: 'double',
+        follows: { key: 'tip', as: 'same' },
+      },
+    ],
+    options: [
+      {
+        key: 'taper',
+        label: 'Narrow towards the tip',
+        hint: 'Tapers the column for a shard. Leave off for straight sides.',
+        example: false,
+      },
+      {
+        key: 'double',
+        label: 'Point at both ends',
+        hint: 'Leave off for a flat bottom that stands up or glues into a cluster.',
+        example: false,
+      },
+    ],
+  },
+  {
+    slug: 'step-cut',
+    name: 'Step cut',
+    category: 'faceted',
+    example: 'Emerald gem',
+    intro:
+      'A rectangular gem that rises in steps to a flat top, like an emerald. Clip the corners for an emerald-cut octagon. Flat back for armour, or steps down underneath too. Each facet is its own piece, with its bevel marked for foam.',
+    measure: 'faces',
+    fields: [
+      {
+        kind: 'count',
+        key: 'steps',
+        label: 'Steps',
+        example: 2,
+        min: 1,
+        max: 3,
+        edge: 'height',
+        hint: 'How many rings of facets rise to the flat top. More look more like a cut stone.',
+      },
+      {
+        kind: 'length',
+        key: 'width',
+        label: 'Width',
+        example: 80,
+        edge: 'width',
+        hint: 'Side to side, across the widest part.',
+      },
+      {
+        kind: 'length',
+        key: 'depth',
+        label: 'Depth',
+        example: 60,
+        edge: 'depth',
+        hint: 'Front to back, across the widest part.',
+      },
+      {
+        kind: 'length',
+        key: 'table',
+        label: 'Flat top width',
+        example: 50,
+        edge: 'table',
+        hint: 'The flat top, side to side. It is set in the same distance on every side.',
+      },
+      {
+        kind: 'length',
+        key: 'height',
+        label: 'Height',
+        example: 20,
+        edge: 'height',
+        hint: 'From the widest part straight up to the flat top.',
+      },
+      {
+        kind: 'length',
+        key: 'corner',
+        label: 'Corner size',
+        example: 12,
+        edge: 'corner',
+        hint: 'How far each clipped corner cuts back along the sides.',
+        when: 'clipped',
+      },
+      {
+        kind: 'length',
+        key: 'below',
+        label: 'Bottom height',
+        example: 30,
+        edge: 'below',
+        hint: 'From the widest part straight down to the flat bottom.',
+        when: 'double',
+      },
+    ],
+    options: [
+      {
+        key: 'clipped',
+        label: 'Clip the corners',
+        hint: 'Cuts each corner off for an emerald-cut octagon. Leave off for a sharp rectangle.',
+        example: true,
+      },
+      {
+        key: 'double',
+        label: 'Steps underneath too',
+        hint: 'Leave off for a flat back that sits on armour. Turn on for a whole stone that steps down to a small flat bottom.',
+        example: false,
+      },
+    ],
   },
 ];
 
