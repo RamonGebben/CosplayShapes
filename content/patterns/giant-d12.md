@@ -3,9 +3,10 @@ title: Giant D12 die pattern for tabletop cosplay, in EVA foam
 description: Free giant D12 die pattern for cosplay and photo props. Twelve numbered pentagon faces with every bevel marked, printed true to scale.
 heading: Giant D12 die patterns, numbered like the real thing
 name: Giant D12 die
-shape: dodecahedron
+shape: polyhedron-die
 preset:
   unit: cm
+  faces: '12'
   size: 15
   measure: across
   numbers: 1
@@ -18,11 +19,11 @@ keywords:
   - giant dice prop
   - tabletop cosplay dice
   - eva foam d12
-related: [box, bipyramid]
+related: [bipyramid, box]
 ---
 
 A giant die makes the prop for a tabletop character, a game master or a photo
-booth. A D12 is a [dodecahedron](/dodecahedron): twelve matching faces with
+booth. A D12 is a [polyhedron die](/polyhedron-die) with 12 faces, a dodecahedron: twelve matching faces with
 five sides each. This page starts with a die 15 cm across, numbered 1 to 12.
 
 ## How to measure
@@ -59,5 +60,6 @@ contrasting colour.
 
 ### Can I make other dice?
 
-A D6 is a [box](/box) with the width, depth and height the same. A D8 is a
+Set **Faces** to 20 for a [giant D20](/patterns/giant-d20). A D6 is a
+[box](/box) with the width, depth and height the same. A D8 is a
 [bipyramid](/bipyramid) with four facets round and equal points.

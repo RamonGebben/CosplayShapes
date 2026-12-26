@@ -23,7 +23,7 @@ export type ShapeSlug =
   | 'brilliant-cut'
   | 'crystal-point'
   | 'step-cut'
-  | 'dodecahedron';
+  | 'polyhedron-die';
 
 export type ShapeTier = 'basic' | 'complex';
 
@@ -1376,12 +1376,12 @@ export const SHAPES: Array<Shape> = [
     ],
   },
   {
-    slug: 'dodecahedron',
-    name: 'Dodecahedron',
+    slug: 'polyhedron-die',
+    name: 'Polyhedron die',
     category: 'faceted',
-    example: 'D12 die prop',
+    example: 'D20 die prop',
     intro:
-      'Twelve matching five-sided faces, like a D12 die. Use it for giant dice, lanterns and magic orbs, or cut it in half with a flat back to sit on armour. Foam gets a piece for each face with its bevel marked; card folds up from one net.',
+      'A die with matching faces all round: 12 five-sided faces like a D12, or 20 triangles like a D20. Use it for giant dice, lanterns and magic orbs, or cut it in half with a flat back to sit on armour. Foam gets a piece for each face with its bevel marked; card folds up from one net.',
     measure: 'faces',
     fields: [
       {
@@ -1394,6 +1394,23 @@ export const SHAPES: Array<Shape> = [
       },
     ],
     choices: [
+      {
+        key: 'faces',
+        label: 'Faces',
+        values: [
+          {
+            value: '12',
+            label: '12',
+            hint: 'Twelve five-sided faces, like a D12.',
+          },
+          {
+            value: '20',
+            label: '20',
+            hint: 'Twenty triangles, like a D20.',
+          },
+        ],
+        example: '20',
+      },
       {
         key: 'measure',
         label: 'Measure',
@@ -1416,7 +1433,7 @@ export const SHAPES: Array<Shape> = [
       {
         key: 'half',
         label: 'Flat back',
-        hint: 'Cuts it through the middle so half stands off the armour, on a flat ten-sided base.',
+        hint: 'Cuts it through the middle so half stands off the armour, on a flat base.',
         example: false,
       },
       {
@@ -1428,7 +1445,7 @@ export const SHAPES: Array<Shape> = [
       {
         key: 'numbers',
         label: 'Number the faces',
-        hint: 'Marks 1 to 12 on the faces as on a die, with opposite faces adding up to 13.',
+        hint: 'Marks the faces from 1 up as on a die, with opposite faces adding up to one more than the count.',
         example: false,
       },
     ],

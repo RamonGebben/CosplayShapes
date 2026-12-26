@@ -698,9 +698,9 @@ describe('solid models', () => {
       },
       { clipped: false, double: false },
     ],
-    ['dodecahedron', { size: 150 }, {}],
-    ['dodecahedron', { size: 150 }, { half: true }],
-    ['dodecahedron', { size: 150 }, { half: true, open: true }],
+    ['polyhedron-die', { size: 150 }, {}],
+    ['polyhedron-die', { size: 150 }, { half: true }],
+    ['polyhedron-die', { size: 150 }, { half: true, open: true }],
     [
       'tapered-prism',
       { sides: 8, top: 32, bottom: 40, height: 180 },

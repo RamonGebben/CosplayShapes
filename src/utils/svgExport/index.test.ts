@@ -38,10 +38,10 @@ describe('patternSvg', () => {
   });
 
   it('writes the numbers marked on a net’s faces, light grey', () => {
-    const result = buildPattern('dodecahedron', {
+    const result = buildPattern('polyhedron-die', {
       dims: { size: 150 },
       options: { numbers: true },
-      choices: { measure: 'across' },
+      choices: { faces: '12', measure: 'across' },
       material: getMaterial('paper'),
       thicknessMm: 0,
       seamMm: 0,

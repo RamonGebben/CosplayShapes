@@ -160,10 +160,10 @@ describe('patternPdf', () => {
   });
 
   it('prints the numbers marked on a net’s faces', async () => {
-    const result = buildPattern('dodecahedron', {
+    const result = buildPattern('polyhedron-die', {
       dims: { size: 150 },
       options: { numbers: true },
-      choices: { measure: 'across' },
+      choices: { faces: '12', measure: 'across' },
       material: getMaterial('paper'),
       thicknessMm: 0,
       seamMm: 0,
@@ -171,7 +171,7 @@ describe('patternPdf', () => {
     if (!result.ok) throw new Error(result.message);
     const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
     const doc = await PDFDocument.load(
-      await patternPdf(layout, PAPERS.a4, { ...META, title: 'Dodecahedron' }),
+      await patternPdf(layout, PAPERS.a4, { ...META, title: 'Polyhedron die' }),
     );
     expect(doc.getPageCount()).toBe(layout.tiles.length + 1);
   });

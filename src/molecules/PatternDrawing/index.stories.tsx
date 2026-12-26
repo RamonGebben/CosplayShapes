@@ -161,10 +161,10 @@ export const BevelAngles: Story = {
   },
 };
 
-const die = buildPattern('dodecahedron', {
+const die = buildPattern('polyhedron-die', {
   dims: { size: 150 },
   options: { numbers: true },
-  choices: { measure: 'across' },
+  choices: { faces: '12', measure: 'across' },
   material: getMaterial('paper'),
   thicknessMm: 0,
   seamMm: 0,
