@@ -94,7 +94,10 @@ export const ModelView = ({
 
   const onKeyDown = (event: KeyboardEvent) => {
     const rotated = rotateByKey({ yaw: 0, pitch: 0 }, event.key);
-    const zoomed = zoomable ? zoomByKey(INITIAL_LENS, event.key) : undefined;
+    // Ctrl, Cmd or Alt with + and - is the browser's own page zoom: leave it.
+    const browserZoom = event.ctrlKey || event.metaKey || event.altKey;
+    const zoomed =
+      zoomable && !browserZoom ? zoomByKey(INITIAL_LENS, event.key) : undefined;
     if (rotated === undefined && zoomed === undefined) return;
     event.preventDefault();
     if (rotated !== undefined)

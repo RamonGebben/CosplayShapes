@@ -6,6 +6,7 @@ import {
   disposeScene,
   fillContent,
   fitCamera,
+  panBy,
   renderScene,
   type Lens,
   type Rotation,
@@ -61,6 +62,8 @@ export const useModelScene = ({
       if (width === 0 || height === 0) return;
       renderer.setSize(width, height);
       current.camera.aspect = width / height;
+      // A narrower view reaches less far sideways: pull the pan back in.
+      current.lens = panBy(current.lens, 0, 0, height, width);
       // A new size changes how wide a seam looks: keep it fine.
       applyLens(current);
       renderScene(current);
