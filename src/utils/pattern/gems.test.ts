@@ -21,11 +21,25 @@ const input = (
   seamMm: 0,
 });
 
-const build = (...args: Parameters<typeof input>) => {
-  const result = buildPattern('bipyramid', input(...args));
-  if (!result.ok) throw new Error(result.message);
-  return result.pattern;
-};
+const buildShape =
+  (slug: 'bipyramid' | 'brilliant-cut') =>
+  (...args: Parameters<typeof input>) => {
+    const result = buildPattern(slug, input(...args));
+    if (!result.ok) throw new Error(result.message);
+    return result.pattern;
+  };
+
+const build = buildShape('bipyramid');
+const buildBrilliant = buildShape('brilliant-cut');
+
+const sameLengthJoins = (pieces: ReturnType<typeof build>['pieces']) =>
+  Map.groupBy(
+    pieces.flatMap(piece => piece.edges),
+    edge => edge.join,
+  ).forEach(edges => {
+    const [first] = edges.map(lengthOf);
+    edges.forEach(edge => expect(lengthOf(edge)).toBeCloseTo(first, 6));
+  });
 
 const lengthOf = ({ points: [a, b] }: PatternEdge) =>
   Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -185,5 +199,79 @@ describe('bipyramid', () => {
       ),
     );
     expect(result).toMatchObject({ ok: false, field: 'thickness' });
+  });
+});
+
+const CUT = {
+  sides: 8,
+  width: 100,
+  depth: 100,
+  table: 55,
+  height: 20,
+  below: 35,
+};
+const OVAL_CUT = { ...CUT, depth: 75 };
+
+describe('brilliant cut', () => {
+  it('slopes the facets from the widest part up to a flat top', () => {
+    const { pieces } = buildBrilliant(CUT);
+    expect(pieces.map(piece => [piece.name, piece.cut])).toEqual([
+      ['Facets', 8],
+      ['Flat top', 1],
+      ['Base', 1],
+    ]);
+    const [girdle, , topEdge] = pieces[0].edges;
+    expect(lengthOf(girdle)).toBeCloseTo(100 * Math.sin(Math.PI / 8), 6);
+    expect(lengthOf(topEdge)).toBeCloseTo(55 * Math.sin(Math.PI / 8), 6);
+    pieces[1].edges.forEach(edge =>
+      expect(lengthOf(edge)).toBeCloseTo(55 * Math.sin(Math.PI / 8), 6),
+    );
+  });
+
+  it('meets the flat top halfway, at half the facets’ slope', () => {
+    const { pieces } = buildBrilliant(CUT);
+    const across = (size: number) => (size / 2) * Math.cos(Math.PI / 8);
+    const slope = Math.atan(20 / (across(100) - across(55)));
+    pieces[1].edges.forEach(edge =>
+      expect(edge.bevel).toBeCloseTo((slope * 90) / Math.PI, 6),
+    );
+  });
+
+  it('keeps an oval gem’s top oval', () => {
+    const { facts } = buildBrilliant(OVAL_CUT);
+    const top = facts.find(fact => fact.label === 'Flat top')?.lengths;
+    expect(top?.[0]).toBeCloseTo(55, 6);
+    expect(top?.[1]).toBeCloseTo((55 * 75) / 100, 6);
+  });
+
+  it('gives every edge of a join the same length', () => {
+    [
+      buildBrilliant(OVAL_CUT),
+      buildBrilliant(OVAL_CUT, { double: true }),
+      buildBrilliant({ ...OVAL_CUT, sides: 7 }, { double: true }),
+      buildBrilliant(OVAL_CUT, { material: 'paper' }),
+    ].forEach(({ pieces }) => sameLengthJoins(pieces));
+  });
+
+  it.each([
+    [CUT, false],
+    [OVAL_CUT, true],
+    [{ ...OVAL_CUT, sides: 7 }, true],
+  ])(
+    'puts exactly one card tab on every seam (%o, double %s)',
+    (dims, double) => {
+      const { pieces } = buildBrilliant(dims, { double, material: 'paper' });
+      const seams = dims.sides * (double ? 4 : 3);
+      const tabs = pieces.reduce(
+        (sum, piece) => sum + tabCount(piece) * piece.cut,
+        0,
+      );
+      expect(tabs).toBe(seams);
+    },
+  );
+
+  it('refuses a flat top as wide as the gem', () => {
+    const result = buildPattern('brilliant-cut', input({ ...CUT, table: 100 }));
+    expect(result).toMatchObject({ ok: false, field: 'table' });
   });
 });

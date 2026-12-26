@@ -19,7 +19,8 @@ export type ShapeSlug =
   | 'pyramid'
   | 'prism'
   | 'tapered-prism'
-  | 'bipyramid';
+  | 'bipyramid'
+  | 'brilliant-cut';
 
 export type ShapeTier = 'basic' | 'complex';
 
@@ -1126,6 +1127,77 @@ export const SHAPES: Array<Shape> = [
         key: 'double',
         label: 'Point underneath too',
         hint: 'Leave off for a flat back that sits on armour. Turn on for a whole crystal, pointed at both ends.',
+        example: false,
+      },
+    ],
+  },
+  {
+    slug: 'brilliant-cut',
+    name: 'Brilliant cut',
+    category: 'faceted',
+    example: 'Armour gem',
+    intro:
+      'A cut gem with a flat top: a ring of sloping facets down to its widest part, then a flat back for armour or a point underneath. Each facet is its own piece, with its bevel marked for foam. The same width and depth make a circular gem.',
+    measuresOutside: true,
+    bevelled: true,
+    fields: [
+      {
+        kind: 'count',
+        key: 'sides',
+        label: 'Facets around',
+        example: 8,
+        min: 3,
+        max: 16,
+        edge: 'seam',
+        hint: 'Eight reads as a cut gem. More look rounder, with more pieces to cut.',
+      },
+      {
+        kind: 'length',
+        key: 'width',
+        label: 'Width',
+        example: 100,
+        edge: 'width',
+        hint: 'Side to side, across the widest part. The corners sit on an oval this wide.',
+      },
+      {
+        kind: 'length',
+        key: 'depth',
+        label: 'Depth',
+        example: 75,
+        edge: 'depth',
+        hint: 'Front to back, across the widest part. The corners sit on an oval this deep.',
+      },
+      {
+        kind: 'length',
+        key: 'table',
+        label: 'Flat top width',
+        example: 55,
+        edge: 'table',
+        hint: 'The flat top, side to side. It keeps the gem’s shape, so an oval gem gets an oval top.',
+      },
+      {
+        kind: 'length',
+        key: 'height',
+        label: 'Height',
+        example: 20,
+        edge: 'height',
+        hint: 'From the widest part straight up to the flat top.',
+      },
+      {
+        kind: 'length',
+        key: 'below',
+        label: 'Bottom point height',
+        example: 35,
+        edge: 'below',
+        hint: 'From the widest part straight down to the bottom point.',
+        when: 'double',
+      },
+    ],
+    options: [
+      {
+        key: 'double',
+        label: 'Point underneath too',
+        hint: 'Leave off for a flat back that sits on armour. Turn on for a whole stone with a point underneath.',
         example: false,
       },
     ],

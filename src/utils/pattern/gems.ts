@@ -81,10 +81,20 @@ const withBaseBand = (
   };
 };
 
-export const bipyramid = (input: BuildInput): BuildResult => {
+/**
+ * A gem round a ring of facets: up to a point, or to a flat top `table`
+ * wide, and down to a flat back or, with `double`, a second point.
+ */
+const buildGem = (input: BuildInput, table?: number): BuildResult => {
   const { sides, width, depth, height } = input.dims;
   const double = Boolean(input.options.double);
   const below = double ? input.dims.below : 0;
+  if (table !== undefined && table >= width)
+    return {
+      ok: false,
+      field: 'table',
+      message: 'Make the flat top narrower than the gem’s width.',
+    };
   // In foam the facets sit on top of the base, so the widest part is lifted
   // by its thickness and the whole gem keeps the height asked for.
   const seat =
@@ -97,55 +107,79 @@ export const bipyramid = (input: BuildInput): BuildResult => {
         'The material is thicker than the gem is tall. Use thinner material or make the gem taller.',
     };
   const ring = ovalCorners(sides, width, depth);
-  const apex = sides;
-  const nadir = sides + 1;
+  const top =
+    table === undefined
+      ? undefined
+      : ovalCorners(sides, table, (table * depth) / width);
+  const tip = sides;
+  const topCount = top === undefined ? 1 : sides;
+  const nadir = sides + topCount;
   const vertices: Array<Vertex> = [
     ...ring.map(([x, z]): Vertex => [x, below + seat, z]),
-    [0, below + height, 0],
+    ...(top === undefined
+      ? [[0, below + height, 0] as Vertex]
+      : top.map(([x, z]): Vertex => [x, below + height, z])),
     ...(double ? [[0, 0, 0] as Vertex] : []),
   ];
   const next = (index: number) => (index + 1) % sides;
+  const sloping = double ? 'Top facets' : 'Facets';
   const facets: Array<Facet> = [
     ...range(sides).map(index => ({
-      corners: [index, next(index), apex],
-      name: double ? 'Top facets' : 'Facets',
+      corners:
+        top === undefined
+          ? [index, next(index), tip]
+          : [index, next(index), tip + next(index), tip + index],
+      name: sloping,
       ring: 0,
     })),
+    ...(top === undefined
+      ? []
+      : [
+          {
+            corners: range(sides).map(index => tip + index),
+            name: 'Flat top',
+            ring: 1,
+          },
+        ]),
     ...(double
       ? range(sides).map(index => ({
           corners: [next(index), index, nadir],
           name: 'Bottom facets',
-          ring: 1,
+          ring: 2,
         }))
       : [
           {
             corners: range(sides).reverse(),
             name: 'Base',
-            ring: 1,
+            ring: 2,
             seat: true,
           },
         ]),
   ];
+  const isTop = (index: number) => index >= tip && index < nadir;
   const result = facetPieces(input, {
     vertices,
     facets,
     edgeKeys: (from, to) => {
-      if (from === apex || to === apex) return ['height', 'seam'];
+      if (isTop(from) && isTop(to)) return ['table'];
+      if (isTop(from) || isTop(to)) return ['height', 'seam'];
       if (from === nadir || to === nadir) return ['below', 'seam'];
       return ['width', 'depth'];
     },
   });
   if (!result.ok) return result;
-  const slant = (tip: Vertex) =>
+  const slant = (point: Vertex) =>
     Math.max(
       ...range(sides).map(index => {
         const [x, y, z] = vertices[index];
-        return Math.hypot(x - tip[0], y - tip[1], z - tip[2]);
+        return Math.hypot(x - point[0], y - point[1], z - point[2]);
       }),
     );
   const facts: Array<Fact> = [
     { label: 'Outside size', lengths: [...outlineSize(ring), below + height] },
-    { label: 'Longest edge to the point', lengths: [slant(vertices[apex])] },
+    top === undefined
+      ? { label: 'Longest edge to the point', lengths: [slant(vertices[tip])] }
+      : { label: 'Flat top', lengths: outlineSize(top) },
     ...(double
       ? [
           {
@@ -179,3 +213,8 @@ export const bipyramid = (input: BuildInput): BuildResult => {
     },
   };
 };
+
+export const bipyramid = (input: BuildInput): BuildResult => buildGem(input);
+
+export const brilliantCut = (input: BuildInput): BuildResult =>
+  buildGem(input, input.dims.table);

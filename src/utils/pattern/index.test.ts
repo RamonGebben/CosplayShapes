@@ -637,6 +637,16 @@ describe('solid models', () => {
       { double: false },
     ],
     [
+      'brilliant-cut',
+      { sides: 7, width: 100, depth: 75, table: 55, height: 20, below: 35 },
+      { double: true },
+    ],
+    [
+      'brilliant-cut',
+      { sides: 8, width: 100, depth: 75, table: 55, height: 20, below: 35 },
+      { double: false },
+    ],
+    [
       'tapered-prism',
       { sides: 8, top: 32, bottom: 40, height: 180 },
       { ends: true },

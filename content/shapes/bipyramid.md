@@ -10,7 +10,7 @@ keywords:
   - diamond shape template
   - octahedron template
   - crystal point pattern
-related: [pyramid, prism, tapered-prism]
+related: [brilliant-cut, pyramid, prism]
 ---
 
 A bipyramid is two pyramids joined at their widest part. Leave off the bottom
@@ -29,8 +29,8 @@ angle to bevel it at printed beside it, so the facets meet in crisp lines.
 - Diamond and octahedron props, with four facets round and equal points
 - Faceted studs and trim
 
-For a long crystal with straight sides, use a [prism](/prism). For a square
-spike, use a [pyramid](/pyramid).
+For a gem with a flat top, use the [brilliant cut](/brilliant-cut). For a
+long crystal with straight sides, use a [prism](/prism).
 
 ## How to measure
 

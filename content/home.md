@@ -67,7 +67,10 @@ rescaling before you print.
   [box](/box).
 - **[Square spikes](/patterns/shoulder-spike) and studs:** a
   [pyramid](/pyramid).
-- **Gems for armour and [floating crystals](/patterns/floating-crystal):** a
+- **[Armour gems](/patterns/armour-gem) and jewels:** a
+  [brilliant cut](/brilliant-cut) for a flat top, or a [bipyramid](/bipyramid)
+  for a point.
+- **[Floating crystals](/patterns/floating-crystal):** a
   [bipyramid](/bipyramid). For long crystals with straight sides, a
   [prism](/prism).
 
