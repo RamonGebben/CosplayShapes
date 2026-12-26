@@ -525,6 +525,8 @@ export const labelPlan = (
     const home =
       tiles.find(tile => tile.column === column && tile.row === row) ??
       tiles[0];
+    // A sliver on every page shows on none of them: no label to set.
+    if (!home) return { placed, parts: [] };
     const onPage = taken.get(home.name) ?? [];
     const beside = besideLabel(layout, placed, width, home, onPage);
     taken.set(home.name, [...onPage, beside.box]);

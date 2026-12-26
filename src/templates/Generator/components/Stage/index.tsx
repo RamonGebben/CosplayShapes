@@ -130,6 +130,7 @@ export const Stage = ({
           model={model}
           highlight={highlight}
           shapeName={shapeName}
+          onUnavailable={onUnavailable}
         />
       )}
       <FlatHeader>

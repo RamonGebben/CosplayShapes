@@ -341,4 +341,24 @@ describe('labelPlan', () => {
     const listed = ring.parts.map(({ tile }) => tile);
     inOpening.forEach(tile => expect(listed).not.toContainEqual(tile));
   });
+
+  it('gives a piece too small to show on any page no label', async () => {
+    const result = buildPattern('bipyramid', {
+      dims: { sides: 16, width: 4, depth: 4, height: 1, below: 1 },
+      options: { double: true },
+      material: getMaterial('eva'),
+      thicknessMm: 0,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const plan = labelPlan(
+      layout,
+      { regular: font, bold: font, heading: font },
+      'EVA',
+    );
+    expect(plan.every(({ parts }) => parts.length === 0)).toBe(true);
+  });
 });

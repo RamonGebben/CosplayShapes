@@ -17,6 +17,8 @@ export interface ModelDialogProps {
   /** The measurement whose edges are lit. */
   highlight?: string;
   shapeName: string;
+  /** Called when WebGL can't run, after the dialog has closed itself. */
+  onUnavailable?: () => void;
 }
 
 /**
@@ -29,6 +31,7 @@ export const ModelDialog = ({
   model,
   highlight,
   shapeName,
+  onUnavailable,
 }: ModelDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = `${useId()}-title`;
@@ -78,7 +81,10 @@ export const ModelDialog = ({
             model={model}
             highlight={highlight}
             label={`${shapeName}, finished`}
-            onUnavailable={onClose}
+            onUnavailable={() => {
+              onClose();
+              onUnavailable?.();
+            }}
             zoomable
           />
         )}
