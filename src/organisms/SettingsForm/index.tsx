@@ -122,7 +122,9 @@ export const SettingsForm = ({
           label="Compensate for thickness"
           hint={
             shape.bevelled
-              ? 'Measure the outside of the finished piece. Each piece is its outside face, and the bevels on its edges take the material inwards.'
+              ? material.join === 'butt'
+                ? 'Measure the outside of the finished piece. Each piece is its outside face, and the bevels on its edges take the material inwards.'
+                : 'Measure the outside of the finished piece. Each piece is its outside face.'
               : shape.measuresOutside
                 ? 'Measure the outside of the finished piece. The material goes inside those sizes and the pattern is drawn at its middle.'
                 : 'Measure the body or form it goes around. The pattern is drawn at the middle of the material so it still fits.'
