@@ -86,7 +86,7 @@ export const ModelView = ({
     if (!zoomable || !element) return undefined;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      setLens(lens => zoomBy(lens, wheelFactor(event.deltaY)));
+      setLens(lens => zoomBy(lens, wheelFactor(event.deltaY, event.deltaMode)));
     };
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
@@ -120,6 +120,7 @@ export const ModelView = ({
     const before = [...held.values()];
     held.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const height = event.currentTarget.clientHeight || 1;
+    const width = event.currentTarget.clientWidth || height;
     if (zoomable && held.size === 2) {
       // Two fingers: pinch to zoom, move together to slide the view.
       const after = [...held.values()];
@@ -130,14 +131,18 @@ export const ModelView = ({
           to.x - from.x,
           to.y - from.y,
           height,
+          width,
         ),
       );
       return;
     }
-    if (held.size !== 1) return;
+    // Without zoom, the first finger down keeps turning it and the rest
+    // ride along; with zoom, a single finger turns and two pinch.
+    const [first] = held.keys();
+    if (zoomable ? held.size !== 1 : event.pointerId !== first) return;
     const [dx, dy] = [event.clientX - start.x, event.clientY - start.y];
     if (zoomable && event.shiftKey)
-      setLens(lens => panBy(lens, dx, dy, height));
+      setLens(lens => panBy(lens, dx, dy, height, width));
     else setRotation(rotation => rotateByDrag(rotation, dx, dy));
   };
 

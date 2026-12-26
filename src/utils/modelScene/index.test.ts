@@ -131,4 +131,22 @@ describe('zoom and pan', () => {
     expect(wheelFactor(-100)).toBeGreaterThan(1);
     expect(wheelFactor(100)).toBeLessThan(1);
   });
+
+  it('reads a wheel that counts in lines as far as one in px', () => {
+    expect(wheelFactor(3, 1)).toBeCloseTo(wheelFactor(48), 9);
+  });
+
+  it('slides further sideways on a wide view, as far as its edge', () => {
+    const lens = zoomBy(INITIAL_LENS, 2);
+    const far = panBy(lens, -100000, 0, 400, 800);
+    expect(far.panX).toBeCloseTo(0.5, 9);
+  });
+
+  it('draws the pan in when backing out, so it stays within reach', () => {
+    const slid = panBy(zoomBy(INITIAL_LENS, 8), -100000, 100000, 400);
+    const backed = zoomBy(slid, 0.25);
+    expect(backed.zoom).toBe(2);
+    expect(backed.panX).toBeCloseTo(0.25, 9);
+    expect(backed.panY).toBeCloseTo(0.25, 9);
+  });
 });

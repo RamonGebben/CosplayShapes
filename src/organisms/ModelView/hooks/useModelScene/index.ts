@@ -33,6 +33,17 @@ export const useModelScene = ({
 }) => {
   const sceneRef = useRef<Scene | null>(null);
 
+  // The seams are rebuilt for a new zoom at most once a frame, however many
+  // wheel ticks or pinch moves arrive in it.
+  const frame = useRef<number | undefined>(undefined);
+  const drawnZoom = useRef(1);
+  useEffect(
+    () => () => {
+      if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
+
   useEffect(() => {
     const element = container.current;
     if (!element) return undefined;
@@ -50,7 +61,8 @@ export const useModelScene = ({
       if (width === 0 || height === 0) return;
       renderer.setSize(width, height);
       current.camera.aspect = width / height;
-      fitCamera(current);
+      // A new size changes how wide a seam looks: keep it fine.
+      applyLens(current);
       renderScene(current);
     });
     observer.observe(element);
@@ -66,6 +78,8 @@ export const useModelScene = ({
     const current = sceneRef.current;
     if (!current) return;
     fillContent(current, model, highlight, colors);
+    // Filling draws the seams for the lens as it stands.
+    drawnZoom.current = current.lens.zoom;
     renderScene(current);
   }, [model, highlight, colors]);
 
@@ -82,11 +96,17 @@ export const useModelScene = ({
   const setLens = useCallback((update: (lens: Lens) => Lens) => {
     const current = sceneRef.current;
     if (!current) return;
-    const before = current.lens;
-    current.lens = update(before);
-    if (current.lens.zoom === before.zoom) fitCamera(current);
-    else applyLens(current);
-    renderScene(current);
+    current.lens = update(current.lens);
+    if (frame.current !== undefined) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = undefined;
+      const live = sceneRef.current;
+      if (!live) return;
+      if (live.lens.zoom === drawnZoom.current) fitCamera(live);
+      else applyLens(live);
+      drawnZoom.current = live.lens.zoom;
+      renderScene(live);
+    });
   }, []);
 
   return { setRotation, setLens };

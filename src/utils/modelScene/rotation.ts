@@ -60,37 +60,62 @@ export const ZOOM_LIMIT = { min: 1, max: 8 };
 
 const ZOOM_STEP = 1.25;
 
-/** Zoomed by a factor, kept between the whole model and a close look. */
+/** How far the pan may reach, in shares of the visible height, at a zoom. */
+const reachAt = (zoom: number) => (zoom - 1) / (2 * zoom);
+
+/**
+ * Zoomed by a factor, kept between the whole model and a close look. Backing
+ * out draws the pan in with the shrinking reach, so the view never slides
+ * past the model's edge.
+ */
 export const zoomBy = (lens: Lens, factor: number): Lens => {
   const zoom = Math.min(
     ZOOM_LIMIT.max,
     Math.max(ZOOM_LIMIT.min, lens.zoom * factor),
   );
   // Back out to the whole model and it comes back to the middle too.
-  return zoom === ZOOM_LIMIT.min ? INITIAL_LENS : { ...lens, zoom };
+  if (zoom === ZOOM_LIMIT.min) return INITIAL_LENS;
+  const pull = zoom < lens.zoom ? reachAt(zoom) / reachAt(lens.zoom) : 1;
+  return { zoom, panX: lens.panX * pull, panY: lens.panY * pull };
 };
 
-/** A mouse wheel's travel in px to a zoom factor: a notch is about 10%. */
-export const wheelFactor = (deltaY: number) => Math.exp(-deltaY * 0.001);
+/** Px per wheel line and per page, for wheels that report in either. */
+const WHEEL_LINE = 16;
+const WHEEL_PAGE = 800;
 
 /**
- * Slid by a drag of dx, dy px on a view `height` px tall, so the model
- * follows the pointer; the pan reaches no further than the model's edge.
+ * A mouse wheel's travel to a zoom factor: a notch is about 10%. `deltaMode`
+ * is the WheelEvent's: 0 px, 1 lines, 2 pages.
+ */
+export const wheelFactor = (deltaY: number, deltaMode = 0) =>
+  Math.exp(
+    -deltaY *
+      (deltaMode === 1 ? WHEEL_LINE : deltaMode === 2 ? WHEEL_PAGE : 1) *
+      0.001,
+  );
+
+/**
+ * Slid by a drag of dx, dy px on a view `width` by `height` px, so the model
+ * follows the pointer; the pan reaches no further than the view's edge, which
+ * sideways is the height's reach times the view's aspect.
  */
 export const panBy = (
   lens: Lens,
   dx: number,
   dy: number,
   height: number,
+  width = height,
 ): Lens => {
   // The whole model is already in view: there is nowhere to slide to.
   if (lens.zoom <= ZOOM_LIMIT.min) return lens;
-  const reach = (lens.zoom - 1) / (2 * lens.zoom);
-  const clamp = (value: number) => Math.min(reach, Math.max(-reach, value));
+  const reach = reachAt(lens.zoom);
+  const reachX = (reach * width) / height;
+  const clamp = (value: number, limit: number) =>
+    Math.min(limit, Math.max(-limit, value));
   return {
     ...lens,
-    panX: clamp(lens.panX - dx / (height * lens.zoom)),
-    panY: clamp(lens.panY + dy / (height * lens.zoom)),
+    panX: clamp(lens.panX - dx / (height * lens.zoom), reachX),
+    panY: clamp(lens.panY + dy / (height * lens.zoom), reach),
   };
 };
 

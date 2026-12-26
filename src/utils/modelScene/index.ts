@@ -39,10 +39,18 @@ export interface Scene {
   gradient: THREE.DataTexture;
   rotation: Rotation;
   lens: Lens;
-  /** The seams drawn as tubes, kept to thin them as the lens zooms in. */
-  tubes: Array<{ mesh: THREE.Mesh; line: ModelLine; radius: number }>;
-  /** The ink outline round the body and the model's centre it scales on. */
-  hull?: { mesh: THREE.Mesh; centre: THREE.Vector3 };
+  /** The seams drawn as tubes, kept to keep them fine as the view changes. */
+  tubes: Array<{
+    mesh: THREE.Mesh;
+    line: ModelLine;
+    radius: number;
+    kind: 'lit' | 'ink';
+  }>;
+  /**
+   * The ink outline round the body, the model's centre it scales on and
+   * half the model's size, which its growth is a share of.
+   */
+  hull?: { mesh: THREE.Mesh; centre: THREE.Vector3; half: number };
   /** Points on the model, kept to refit the camera on resize. */
   corners: Array<readonly [number, number, number]>;
 }
@@ -196,21 +204,49 @@ const tube = (line: ModelLine, radius: number, material: THREE.Material) =>
 const HULL_GROWTH = 0.035;
 
 /**
- * Keeps seams and the outline the same width on screen however far the
- * lens has zoomed, rather than swelling into bands up close.
+ * The widest a lit seam, an ink seam and the outline get on screen, in CSS
+ * pixels, so a big view or a close zoom never swells them into bands.
+ */
+const MAX_PX = { lit: 3, ink: 1.5, outline: 4 };
+
+/** How much of the model one CSS pixel covers, through the lens. */
+const unitsPerPixel = (current: Scene) => {
+  const height =
+    current.renderer.getSize(new THREE.Vector2()).y || FALLBACK_HEIGHT_PX;
+  const tanHalfHeight = Math.tan(
+    THREE.MathUtils.degToRad(current.camera.fov) / 2,
+  );
+  const visible =
+    (2 * current.camera.position.z * tanHalfHeight) / current.lens.zoom;
+  return visible / height;
+};
+
+/** A view not laid out yet is taken to be this tall. */
+const FALLBACK_HEIGHT_PX = 300;
+
+/**
+ * Keeps seams and the outline fine lines: as wide as the model's size
+ * suggests in a small view, but never wider on screen than MAX_PX, however
+ * big the view or close the zoom. Call after fitCamera.
  */
 const fitLines = (current: Scene) => {
   const { zoom } = current.lens;
-  current.tubes.forEach(({ mesh, line, radius }) => {
+  const perPixel = unitsPerPixel(current);
+  current.tubes.forEach(({ mesh, line, radius, kind }) => {
     mesh.geometry.dispose();
-    mesh.geometry = tubeGeometry(line, radius / zoom);
+    mesh.geometry = tubeGeometry(
+      line,
+      Math.min(radius / zoom, MAX_PX[kind] * perPixel),
+    );
   });
   if (current.hull) {
-    const growth = HULL_GROWTH / zoom;
-    current.hull.mesh.scale.setScalar(1 + growth);
-    current.hull.mesh.position
-      .copy(current.hull.centre)
-      .multiplyScalar(-growth);
+    const { mesh, centre, half } = current.hull;
+    const growth = Math.min(
+      HULL_GROWTH / zoom,
+      (MAX_PX.outline * perPixel) / (half || 1),
+    );
+    mesh.scale.setScalar(1 + growth);
+    mesh.position.copy(centre).multiplyScalar(-growth);
   }
 };
 
@@ -288,40 +324,60 @@ export const fillContent = (
   );
   const ink = new THREE.LineBasicMaterial({ color: colors.ink });
   const litMaterial = new THREE.MeshBasicMaterial({ color: colors.lit });
-  const tubes = model.lines.flatMap(line => {
-    if (highlight && line.keys.includes(highlight))
-      return [{ line, radius: size * 0.009, material: litMaterial }];
-    if (model.kind === 'solid')
-      return [
-        {
-          line,
-          radius: size * 0.004,
-          material: new THREE.MeshBasicMaterial({ color: colors.ink }),
-        },
-      ];
-    return [];
-  });
-  const meshes = tubes.map(({ line, radius, material }) => ({
+  const tubes = model.lines.flatMap(
+    (
+      line,
+    ): Array<{
+      line: ModelLine;
+      radius: number;
+      material: THREE.Material;
+      kind: 'lit' | 'ink';
+    }> => {
+      if (highlight && line.keys.includes(highlight))
+        return [
+          {
+            line,
+            radius: size * 0.009,
+            material: litMaterial,
+            kind: 'lit',
+          },
+        ];
+      if (model.kind === 'solid')
+        return [
+          {
+            line,
+            radius: size * 0.004,
+            material: new THREE.MeshBasicMaterial({ color: colors.ink }),
+            kind: 'ink',
+          },
+        ];
+      return [];
+    },
+  );
+  const meshes = tubes.map(({ line, radius, material, kind }) => ({
     mesh: tube(line, radius, material),
     line,
     radius,
+    kind,
   }));
   const plain = model.lines
     .filter(line => !tubes.some(tubed => tubed.line === line))
     .map(line => inkLine(line, ink));
   current.tubes = meshes;
-  current.hull = { mesh: hull, centre };
-  fitLines(current);
+  current.hull = { mesh: hull, centre, half: size / 2 };
   current.content.add(hull, body, ...meshes.map(({ mesh }) => mesh), ...plain);
   current.content.position.copy(centre).multiplyScalar(-1);
   current.corners = outlinePoints(geometry, centre);
-  fitCamera(current);
+  applyLens(current);
 };
 
-/** Points the camera through the lens, thinning the seams to match. */
+/**
+ * Points the camera through the lens and keeps the seams fine for it. Call
+ * on a new lens or a resized view.
+ */
 export const applyLens = (current: Scene) => {
-  fitLines(current);
   fitCamera(current);
+  fitLines(current);
 };
 
 /** Backs the camera off until the model's box fills the view. */

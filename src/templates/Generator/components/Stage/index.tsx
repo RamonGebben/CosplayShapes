@@ -65,6 +65,9 @@ export const Stage = ({
   const [showMarks, setShowMarks] = useState(false);
   const [webgl, setWebgl] = useState(true);
   const [inspecting, setInspecting] = useState(false);
+  // Kept mounted once opened, so closing runs the dialog's own close() and
+  // focus goes back to the button that opened it.
+  const [inspected, setInspected] = useState(false);
   const onUnavailable = useCallback(() => setWebgl(false), []);
   const closeInspector = useCallback(() => setInspecting(false), []);
   const guides = layout.placed.some(
@@ -101,7 +104,10 @@ export const Stage = ({
           <InspectButton
             aria-label={`Inspect the ${shapeName.toLowerCase()} full screen`}
             title="Inspect full screen"
-            onClick={() => setInspecting(true)}
+            onClick={() => {
+              setInspected(true);
+              setInspecting(true);
+            }}
           >
             <svg
               width="16"
@@ -117,7 +123,7 @@ export const Stage = ({
           </InspectButton>
         </ModelSlot>
       )}
-      {inspecting && (
+      {inspected && (
         <ModelDialog
           open={inspecting}
           onClose={closeInspector}
