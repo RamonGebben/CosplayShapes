@@ -575,7 +575,7 @@ const BEVEL_EXAMPLES = [
 ] as const;
 
 /** How tall bevelGuide draws, in mm. */
-const BEVEL_GUIDE_MM = 36;
+const BEVEL_GUIDE_MM = 30;
 
 /**
  * Three slices through the material at a cut edge, pattern side up, with
@@ -590,13 +590,13 @@ const bevelGuide = (
   y: number,
   width: number,
 ) => {
-  const gap = 6;
-  const panel = Math.min(60, (width - gap * 2) / 3);
-  const depth = 12;
-  const block = Math.min(32, panel - 14);
+  const gap = 8;
+  const panel = Math.min(54, (width - gap * 2) / 3);
+  const depth = 9;
+  const block = Math.min(28, panel - 12);
   BEVEL_EXAMPLES.forEach(({ degrees: angle, lines }, index) => {
     const left = x + index * (panel + gap);
-    const top = y + 5;
+    const top = y + 4;
     const bottom = top + depth;
     const line = left + block;
     const tilt = (angle * Math.PI) / 180;
@@ -609,9 +609,9 @@ const bevelGuide = (
     const at = (along: number, off: number) =>
       `${line + dx * along + dy * off} ${top + dy * along - dx * off}`;
     const reach = depth / Math.cos(tilt);
-    strokePath(page, `M${at(reach * 0.2, 1.6)}L${at(reach * 0.8, 1.6)}`, {
+    strokePath(page, `M${at(reach * 0.15, 1.4)}L${at(reach * 0.85, 1.4)}`, {
       color: BLADE,
-      width: 1.6,
+      width: 1.2,
     });
     strokePath(page, `M${line} ${y}L${line} ${bottom + 3}`, {
       width: 0.25,
@@ -623,7 +623,7 @@ const bevelGuide = (
     });
     if (angle !== 0) {
       // The angle between straight down and the cut, from the top corner.
-      const radius = 7;
+      const radius = 5;
       const end = `${line + dx * radius} ${top + dy * radius}`;
       strokePath(
         page,
@@ -631,7 +631,7 @@ const bevelGuide = (
         { width: 0.3 },
       );
     }
-    text(page, fonts.regular, 'pattern side', left + 1.5, top + 2.4, {
+    text(page, fonts.regular, 'pattern side', left + 1.2, top + 2, {
       size: 6,
       color: FAINT,
     });
@@ -640,9 +640,9 @@ const bevelGuide = (
       page,
       fonts.bold,
       `${angle}°`,
-      line - (angle > 0 ? 8.5 : 2),
-      top + depth - 2.5,
-      { size: 8, align: 'right' },
+      line - (angle > 0 ? 6.5 : 1.5),
+      top + depth - 2,
+      { size: 7, align: 'right' },
     );
     lines.forEach((value, row) =>
       text(
@@ -650,8 +650,8 @@ const bevelGuide = (
         row === 0 ? fonts.bold : fonts.regular,
         value,
         left,
-        bottom + 7 + row * 4.2,
-        { size: 8.5 },
+        bottom + 7 + row * 4,
+        { size: 8 },
       ),
     );
   });
@@ -977,57 +977,108 @@ const guidePage = (
     text(page, fonts.regular, line, captionX, 70 + index * 5, { size: 10 }),
   );
 
+  // Which way each printed bevel angle slopes, drawn, when there are any:
+  // before the steps, so it's seen before the first cut.
+  const bevelled = layout.placed.some(
+    ({ piece }) => edgeBevels(piece).length > 0,
+  );
+  const bevelTop = 50 + side + 16;
+  if (bevelled) {
+    sectionHeading(page, fonts, 'CUTTING THE BEVELS', left, bevelTop);
+    bevelGuide(page, fonts, left, bevelTop + 8, width);
+  }
+
   // How to put it together: the fixed steps, then the shape's own notes.
-  const stepsTop = 50 + side + 16;
+  const stepsTop = bevelled ? bevelTop + 8 + BEVEL_GUIDE_MM + 12 : bevelTop;
   sectionHeading(page, fonts, 'HOW TO ASSEMBLE', left, stepsTop);
   const stepLines = [
     ...STEPS,
     ...(meta.assembly ?? []),
     ...(meta.notes ?? []),
   ].map(step => wrap(fonts.regular, step, 10, width - 7));
-  const stepsEnd = stepLines.reduce((top, lines, index) => {
-    text(page, fonts.bold, `${index + 1}`, left, top, { size: 10 });
-    lines.forEach((line, row) =>
-      text(page, fonts.regular, line, left + 7, top + row * 4.8, { size: 10 }),
-    );
-    return top + lines.length * 4.8 + 2;
-  }, stepsTop + 9);
-
-  // Which way each printed bevel angle slopes, drawn, when there are any.
-  const bevelled = layout.placed.some(
-    ({ piece }) => edgeBevels(piece).length > 0,
+  const bottom = footer - 10;
+  // A further guide page, for whatever the first can't hold.
+  const nextPage = (heading?: string) => {
+    const next = doc.addPage([paper.width * PT, paper.height * PT]);
+    wordmark(next, fonts.heading, right, 14, 12);
+    guideFooter(next, fonts, meta, { left, right, foot: footer });
+    if (heading) sectionHeading(next, fonts, heading, left, 26);
+    return next;
+  };
+  guideFooter(page, fonts, meta, { left, right, foot: footer });
+  // Steps run on over the page when there are more than fit.
+  const steps = stepLines.reduce(
+    (at, lines, index) => {
+      const height = lines.length * 4.8;
+      const { page: on, top } =
+        at.top + height > bottom
+          ? { page: nextPage('HOW TO ASSEMBLE, CONTINUED'), top: 36 }
+          : at;
+      text(on, fonts.bold, `${index + 1}`, left, top, { size: 10 });
+      lines.forEach((line, row) =>
+        text(on, fonts.regular, line, left + 7, top + row * 4.8, {
+          size: 10,
+        }),
+      );
+      return { page: on, top: top + height + 3 };
+    },
+    { page, top: stepsTop + 10 },
   );
-  const bevelTop = stepsEnd + 10;
-  if (bevelled) {
-    sectionHeading(page, fonts, 'CUTTING THE BEVELS', left, bevelTop);
-    bevelGuide(page, fonts, left, bevelTop + 7, width);
-  }
 
-  // The page map beside the piece list when it is narrow, above it when wide.
-  const sectionTop = bevelled ? bevelTop + 7 + BEVEL_GUIDE_MM + 6 : bevelTop;
-  const bodyTop = sectionTop + 9;
-  const bodyBottom = footer - 10;
+  // The page map and pieces follow the steps, or start a page of their own
+  // when the steps leave too little room for them.
+  const sectionTop = steps.top + 9;
+  const roomy = bottom - sectionTop >= MAP_AND_PIECES_MM;
+  return mapAndPieces(
+    roomy ? steps.page : nextPage(),
+    fonts,
+    layout,
+    plan,
+    meta,
+    { left, right, top: roomy ? sectionTop : 26, bottom },
+  );
+};
+
+/** The least room, in mm, the page map and piece list need below the steps. */
+const MAP_AND_PIECES_MM = 70;
+
+/**
+ * The page map beside the piece list when it is narrow, above it when wide,
+ * from `top` down to `bottom`. Returns the pieces that didn't fit.
+ */
+const mapAndPieces = (
+  page: PDFPage,
+  fonts: Fonts,
+  layout: Layout,
+  plan: Array<PiecePlan>,
+  meta: PdfMeta,
+  {
+    left,
+    right,
+    top,
+    bottom,
+  }: { left: number; right: number; top: number; bottom: number },
+) => {
+  const width = right - left;
+  const bodyTop = top + 9;
   const beside = layout.columns <= 3;
   const mapArea = {
     x: left,
     y: bodyTop,
     width: beside ? width * 0.4 : width,
-    height: beside ? bodyBottom - bodyTop : (bodyBottom - bodyTop) / 2,
+    height: beside ? bottom - bodyTop : (bottom - bodyTop) / 2,
   };
-  const mapHeading = sectionHeading(page, fonts, 'PAGE MAP', left, sectionTop);
+  const mapHeading = sectionHeading(page, fonts, 'PAGE MAP', left, top);
   const map = pageMap(page, fonts, layout, mapArea);
   const listLeft = beside ? left + Math.max(map.width, mapHeading) + 12 : left;
-  const listTop = beside ? sectionTop : bodyTop + map.height + 12;
+  const listTop = beside ? top : bodyTop + map.height + 12;
   sectionHeading(page, fonts, 'PIECES', listLeft, listTop);
-  const rest = pieceList(page, fonts, plan, meta.materialLabel, {
+  return pieceList(page, fonts, plan, meta.materialLabel, {
     x: listLeft,
     y: listTop + 9,
     width: right - listLeft,
-    height: bodyBottom - listTop - 9,
+    height: bottom - listTop - 9,
   });
-
-  guideFooter(page, fonts, meta, { left, right, foot: footer });
-  return rest;
 };
 
 const tilePage = (

@@ -102,7 +102,25 @@ describe('patternPdf', () => {
     const doc = await PDFDocument.load(
       await patternPdf(layout, PAPERS.a4, { ...META, title: 'Bipyramid' }),
     );
-    expect(doc.getPageCount()).toBe(layout.tiles.length + 1);
+    // The bevel guide can push the page map onto a second guide page.
+    expect(doc.getPageCount()).toBeGreaterThan(layout.tiles.length);
+  });
+
+  it('runs a long list of steps on over another guide page', async () => {
+    const layout = layoutFor(900);
+    const pages = async (count: number) =>
+      (
+        await PDFDocument.load(
+          await patternPdf(layout, PAPERS.a4, {
+            ...META,
+            assembly: Array.from(
+              { length: count },
+              (_, index) => `Join the pieces marked ${index + 1}.`,
+            ),
+          }),
+        )
+      ).getPageCount();
+    expect(await pages(60)).toBeGreaterThan(await pages(2));
   });
 
   // What the guide page draws, as the hex its standard-font text is set in.
