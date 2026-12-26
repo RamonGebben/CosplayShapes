@@ -56,7 +56,12 @@ export interface LengthField {
    * measurement. Without it a length must be more than 0.
    */
   min?: number;
+  /** A how-to-measure guide shown just above the field. */
+  help?: FieldHelp;
 }
+
+/** The how-to-measure guides a field can show: `die`, across faces or an edge. */
+export type FieldHelp = 'die';
 
 export interface CountField {
   kind: 'count';
@@ -1390,6 +1395,7 @@ export const SHAPES: Array<Shape> = [
         label: 'Size',
         example: 150,
         edge: 'size',
+        help: 'die',
         hint: 'Across faces, as a die sits on the table, or along one edge: pick which below.',
       },
     ],

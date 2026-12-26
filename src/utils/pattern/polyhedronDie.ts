@@ -438,3 +438,77 @@ export const polyhedronDie = (input: BuildInput): BuildResult => {
     },
   };
 };
+
+type Flat = readonly [number, number];
+
+export interface DieFrontView {
+  /** Every edge seen from the front, x to the right and y up, edges 1 long. */
+  edges: Array<readonly [Flat, Flat]>;
+  /** The outline the die makes against the background, round the outside. */
+  outline: Array<Flat>;
+  /** The top face's front edge, which faces the viewer at its true length. */
+  frontEdge: readonly [Flat, Flat];
+  width: number;
+  /** Across faces: the die stands on one and the opposite one is on top. */
+  height: number;
+}
+
+/** The smallest convex outline round the points (Andrew's monotone chain). */
+const hull = (points: Array<Flat>): Array<Flat> => {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o: Flat, a: Flat, b: Flat) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list: Array<Flat>) =>
+    list.reduce<Array<Flat>>((chain, point) => {
+      while (
+        chain.length >= 2 &&
+        turn(chain[chain.length - 2], chain[chain.length - 1], point) <= SAME
+      )
+        chain.pop();
+      return [...chain, point];
+    }, []);
+  const lower = half(sorted);
+  const upper = half([...sorted].reverse());
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+};
+
+/**
+ * The die standing on a face, as seen from the front: the edges of every
+ * face turned towards the viewer, sitting on y = 0 and centred on x = 0.
+ * For drawing how it's measured.
+ */
+export const dieFrontView = (faces: DieFaces): DieFrontView => {
+  const unit = UNIT[faces];
+  const low = Math.min(...unit.vertices.map(([, y]) => y));
+  // Rounded, so corners level to the last digit tie exactly: the server and
+  // the browser round trig apart, and would otherwise sort them apart.
+  const tidy = (value: number) => Math.round(value * 1e6) / 1e6;
+  const flat = (index: number): Flat => {
+    const [x, y] = unit.vertices[index];
+    return [tidy(x), tidy(y - low)];
+  };
+  const seen = new Map<string, readonly [Flat, Flat]>();
+  unit.faces
+    .filter(({ normal }) => normal[2] > SAME)
+    .forEach(({ corners }) =>
+      corners.forEach((corner, index) => {
+        const next = corners[(index + 1) % corners.length];
+        seen.set(pairKey(corner, next), [flat(corner), flat(next)]);
+      }),
+    );
+  const top = unit.faces[0].corners;
+  // Turned so a top edge faces the front: the two corners nearest the viewer.
+  const [a, b] = [...top]
+    .sort((p, q) => unit.vertices[q][2] - unit.vertices[p][2])
+    .slice(0, 2)
+    .map(flat)
+    .sort((p, q) => p[0] - q[0]);
+  const xs = unit.vertices.map(([x]) => x);
+  return {
+    outline: hull(range(unit.vertices.length).map(flat)),
+    edges: [...seen.values()],
+    frontEdge: [a, b],
+    width: Math.max(...xs) - Math.min(...xs),
+    height: unit.across,
+  };
+};

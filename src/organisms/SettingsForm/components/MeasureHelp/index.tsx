@@ -2,9 +2,9 @@
 
 import { useId } from 'react';
 import { MeasureDiagram } from '~/atoms/MeasureDiagram';
+import { Terms } from '~/atoms/Terms';
 import { Caption } from '~/atoms/Typography';
 import { Toggletip } from '~/molecules/Toggletip';
-import { Terms } from './components/Terms';
 
 /** Explains circumference, diameter and radius, with the diagram. */
 export const MeasureHelp = () => {

@@ -33,6 +33,12 @@ export type {
   Polyline,
 } from './types';
 export { bounds, mapPiece, pieceSize } from './geometry';
+export {
+  dieFrontView,
+  isDieFaces,
+  type DieFaces,
+  type DieFrontView,
+} from './polyhedronDie';
 
 const BUILDERS: Record<ShapeSlug, (input: BuildInput) => BuildResult> = {
   cylinder,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getMaterial, type MaterialId } from '~/utils/materials';
 import { buildPattern, type PatternEdge, type Piece } from '.';
-import { dieEdge, type DieFaces } from './polyhedronDie';
+import { dieEdge, dieFrontView, type DieFaces } from './polyhedronDie';
 
 const build = ({
   faces = '12',
@@ -263,4 +263,38 @@ describe('polyhedron die', () => {
     });
     expect(result.ok).toBe(false);
   });
+});
+
+describe('dieFrontView', () => {
+  it.each(['12', '20'] as const)(
+    'stands the %s-faced die on the table, its front edge at true length',
+    faces => {
+      const view = dieFrontView(faces);
+      const ys = view.edges.flat().map(([, y]) => y);
+      expect(Math.min(...ys)).toBeCloseTo(0, 5);
+      expect(Math.max(...ys)).toBeCloseTo(view.height, 5);
+      const [[ax, ay], [bx, by]] = view.frontEdge;
+      expect(ay).toBeCloseTo(view.height, 5);
+      expect(by).toBeCloseTo(view.height, 5);
+      expect(bx - ax).toBeCloseTo(1, 5);
+      expect(view.width).toBeGreaterThan(view.height * 0.9);
+    },
+  );
+});
+
+describe('dieFrontView outline', () => {
+  it.each(['12', '20'] as const)(
+    'runs round the %s-faced die, flat along the table and the top',
+    faces => {
+      const { outline, height, width } = dieFrontView(faces);
+      const ys = outline.map(([, y]) => y);
+      const xs = outline.map(([x]) => x);
+      expect(Math.min(...ys)).toBeCloseTo(0, 5);
+      expect(Math.max(...ys)).toBeCloseTo(height, 5);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(width, 5);
+      // Two corners on the table and two on the top: flat faces, seen edge on.
+      expect(ys.filter(y => Math.abs(y) < 1e-5)).toHaveLength(2);
+      expect(ys.filter(y => Math.abs(y - height) < 1e-5)).toHaveLength(2);
+    },
+  );
 });
