@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeBevels, inside } from '~/utils/assembly';
+import { edgeBevels, edgeMarks, inside } from '~/utils/assembly';
 import { getMaterial, type MaterialId } from '~/utils/materials';
 import { buildPattern, type BuildInput, type PatternEdge } from '.';
 
@@ -195,6 +195,35 @@ describe('bipyramid', () => {
     expect(edgeBevels(pieces[0]).map(mark => mark.text)).toEqual(
       pieces[0].edges.map(edge => `${Math.round(edge.bevel ?? 0)}°`),
     );
+  });
+
+  it('keeps angles and join numbers on a small stud’s narrow facets', () => {
+    // Facets about 2 mm across inside: narrower than the usual inset.
+    const { pieces } = build(
+      { ...ROUND, width: 20, depth: 20, height: 8 },
+      { thicknessMm: 2 },
+    );
+    pieces.forEach(piece => {
+      [...edgeBevels(piece), ...edgeMarks(piece)].forEach(mark =>
+        expect(inside(mark.at, piece.outline)).toBe(true),
+      );
+    });
+  });
+
+  it('never prints an angle on its edge’s join number', () => {
+    const clearance = 5;
+    const { pieces } = build(OVAL, { thicknessMm: 2 });
+    pieces
+      .filter(piece => piece.name !== 'Base')
+      .forEach(piece => {
+        const marks = edgeMarks(piece);
+        edgeBevels(piece, undefined, clearance).forEach((bevel, edge) => {
+          const [x, y] = marks[edge].at;
+          expect(
+            Math.hypot(bevel.at[0] - x, bevel.at[1] - y),
+          ).toBeGreaterThanOrEqual(clearance * 0.99);
+        });
+      });
   });
 
   it('refuses foam too thick for the facets to keep an inside face', () => {

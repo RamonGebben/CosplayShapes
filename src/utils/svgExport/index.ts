@@ -77,7 +77,7 @@ export const patternSvg = (layout: Layout, materialLabel: string) => {
         mark => `<path class="notch" d="${toPath(mark, false, x, y)}"/>`,
       ),
       ...guides.map(d => `<path class="score" d="${d}"/>`),
-      ...edgeBevels(piece, 4).map(
+      ...edgeBevels(piece, 4, 5).map(
         bevel =>
           `<text class="bevel" x="${round(x + bevel.at[0])}" y="${round(y + bevel.at[1] + 1)}" text-anchor="middle">${escapeXml(bevel.text)}</text>`,
       ),
