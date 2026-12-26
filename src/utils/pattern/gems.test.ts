@@ -108,16 +108,7 @@ describe('bipyramid', () => {
       build(OVAL, { double: true }),
       build({ ...OVAL, sides: 5, below: 30 }, { double: true }),
       build(OVAL, { material: 'paper' }),
-    ].forEach(({ pieces }) => {
-      const byJoin = Map.groupBy(
-        pieces.flatMap(piece => piece.edges),
-        edge => edge.join,
-      );
-      byJoin.forEach(edges => {
-        const [first] = edges.map(lengthOf);
-        edges.forEach(edge => expect(lengthOf(edge)).toBeCloseTo(first, 6));
-      });
-    });
+    ].forEach(({ pieces }) => sameLengthJoins(pieces));
   });
 
   it('shares pieces between the two points when they match, but not for card', () => {
