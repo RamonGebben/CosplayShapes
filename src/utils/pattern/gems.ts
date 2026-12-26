@@ -33,7 +33,7 @@ const outlineSize = (corners: Array<readonly [number, number]>) => {
 const BEVEL_NOTE =
   'Each piece is the outside of a facet. Tilt the knife from straight down by the angle printed on each edge and the facets meet in crisp lines. A plain angle, such as 30°, slopes in under the piece, so the back is smaller than the front. A negative one, such as -30°, slopes out past the cut line, so the back is bigger: the facets fold inwards there. Cut either one the wrong way and the gem comes out the wrong size.';
 
-export const BASE_NOTE =
+const BASE_NOTE =
   'Cut the base straight down. The facets sit on top of it, so their bottom edges are bevelled to sit flat.';
 
 /** The notes every gem shape gives, with the base's when it has a seat. */
@@ -55,7 +55,7 @@ const seatFor = (input: BuildInput, double: boolean) =>
  * straight-cut edge shows as a band under the facets, down to the ground.
  * The base is the solid's last face, as stackedSolid lists it.
  */
-export const withBaseBand = (
+const withBaseBand = (
   model: Extract<ModelSpec, { kind: 'solid' }>,
   edgeKeys: (edge: number) => Array<string> = () => ['width', 'depth'],
 ): ModelSpec => {

@@ -1386,7 +1386,7 @@ export const SHAPES: Array<Shape> = [
     category: 'faceted',
     example: 'D20 die prop',
     intro:
-      'A die with matching faces all round: 12 five-sided faces like a D12, or 20 triangles like a D20. Use it for giant dice, lanterns and magic orbs, or cut it in half with a flat back to sit on armour. Foam gets a piece for each face with its bevel marked; card folds up from one net.',
+      'A die with matching faces all round: 12 five-sided faces like a D12, or 20 triangles like a D20. Use it for giant dice, lanterns and magic orbs. Foam gets a piece for each face with its bevel marked; card folds up from one net.',
     measure: 'faces',
     fields: [
       {
@@ -1437,15 +1437,9 @@ export const SHAPES: Array<Shape> = [
     ],
     options: [
       {
-        key: 'half',
-        label: 'Flat back',
-        hint: 'Cuts it through the middle so half stands off the armour, on a flat base.',
-        example: false,
-      },
-      {
         key: 'open',
         label: 'Leave a face open',
-        hint: 'Leaves out the bottom face, for a lantern or a light inside. With a flat back, leaves out the base so it glues straight onto armour.',
+        hint: 'Leaves out the bottom face, for a lantern or a light inside.',
         example: false,
       },
       {

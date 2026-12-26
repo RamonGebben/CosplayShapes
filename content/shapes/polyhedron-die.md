@@ -17,8 +17,7 @@ related: [bipyramid, brilliant-cut, box]
 A polyhedron die has matching faces all the way round. Pick 12 five-sided
 faces for a D12, also called a dodecahedron, or 20 triangles for a D20, an
 icosahedron. Enter one size and the pattern works out every face and angle.
-Make it whole for a die or an orb, leave a face open for a lantern, or cut it
-in half with a flat back to sit on armour.
+Make it whole for a die or an orb, or leave a face open for a lantern.
 
 In EVA foam and Worbla every face is its own piece, with the angle to bevel
 each edge printed beside it, so the faces meet in crisp lines. In paper and
@@ -30,7 +29,6 @@ cardboard it folds up from one net with glue tabs.
   for tabletop cosplay and photo props
 - Lanterns and light covers, with one face open for the light
 - Magic orbs and faceted spheres for staffs and shrines
-- Half dice as faceted bosses on shields and armour
 
 For a D8, use the [bipyramid](/bipyramid) with four facets round. For a D6,
 use the [box](/box) with every side the same.
@@ -41,10 +39,7 @@ use the [box](/box) with every side the same.
 - **Size** and **Measure:** pick how you measure it. **Across** is from one
   flat face to the face opposite, the way a die sits on a table: this is also
   how tall it stands. **Edge** is the length of one side of a face.
-- **Flat back:** cuts the die through the middle. Half of it stands off the
-  armour, on a flat base.
-- **Leave a face open:** leaves out the bottom face, or with a flat back the
-  base.
+- **Leave a face open:** leaves out the bottom face.
 - **Number the faces:** marks the faces from 1 up, with opposite faces adding
   up to 13 on a D12 and 21 on a D20, as on a real die.
 
@@ -67,8 +62,6 @@ face, and the bevels take the foam inwards.
 2. Bevel the edges in foam or Worbla, at the angle printed beside each one.
 3. Glue edges with the same number together. Start with the top face and the
    faces round it, then close the bottom half.
-4. On a flat back, glue the faces onto the base, then glue the half onto the
-   armour.
 
 ## Questions
 

@@ -5,7 +5,7 @@ import {
   type FacetedSolid,
   type Vertex,
 } from './facets';
-import { BASE_NOTE, bevelFact, withBaseBand } from './gems';
+import { bevelFact } from './gems';
 import { range } from './geometry';
 import type { BuildInput, BuildResult, Fact, Piece } from './types';
 
@@ -217,149 +217,47 @@ const pairKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 interface Options {
   faces: DieFaces;
   edge: number;
-  half: boolean;
   open: boolean;
   numbers: boolean;
-  /** How far a flat back's base lifts the faces, in mm. */
-  lift: number;
-  /** Whether the full edges show the size measurement. */
+  /** Whether the edges show the size measurement. */
   edgeKeyed: boolean;
 }
 
 /**
- * The die as a faceted solid: whole, or cut through the middle onto a flat
- * base. The faces come in bands from the top down, the bottom face or the
- * base last; an open face is the bottom one, or the base.
+ * The die as a faceted solid, standing on its bottom face. The faces come
+ * in bands from the top down, the bottom face last; an open face is the
+ * bottom one.
  */
 export const dieSolid = ({
   faces: count,
   edge,
-  half,
   open,
   numbers,
-  lift,
   edgeKeyed,
 }: Options): FacetedSolid => {
   const unit = UNIT[count];
-  const scaled = unit.vertices.map(vertex => scale3(vertex, edge));
   const bands = bandsOf(unit.faces);
   const bottom = Math.max(...bands);
   const dice = dieNumbers(unit.faces);
   const order = range(unit.faces.length).sort((a, b) => bands[a] - bands[b]);
-
-  // Cut through the middle: every edge crossing it gets a corner there.
-  const vertices: Array<Vertex> = [...scaled];
-  const cuts = new Map<string, number>();
-  const cutAt = (a: number, b: number) => {
-    const key = pairKey(a, b);
-    const found = cuts.get(key);
-    if (found !== undefined) return found;
-    const [pa, pb] = [scaled[a], scaled[b]];
-    const t = pa[1] / (pa[1] - pb[1]);
-    vertices.push([
-      pa[0] + (pb[0] - pa[0]) * t,
-      0,
-      pa[2] + (pb[2] - pa[2]) * t,
-    ]);
-    cuts.set(key, vertices.length - 1);
-    return vertices.length - 1;
-  };
-  const above = (index: number) => scaled[index][1] > 0;
-  const clip = (corners: Array<number>) =>
-    corners.flatMap((corner, index) => {
-      const next = corners[(index + 1) % corners.length];
-      const here = above(corner) ? [corner] : [];
-      return above(corner) === above(next)
-        ? here
-        : [...here, cutAt(corner, next)];
-    });
-
-  const kept = order
-    .map(index => {
-      const { corners, normal } = unit.faces[index];
-      const cut = half ? clip(corners) : corners;
-      return {
-        corners: cut,
-        band: bands[index],
-        number: dice.get(index) as number,
-        up: normal[1] > SAME,
-        // A corner on the cut means the face was cut.
-        clipped: cut.some(corner => corner >= scaled.length),
-      };
-    })
-    .filter(({ corners }) => corners.length >= 3);
-  const ringCorners = startAtLowest(
-    [...cuts.values()].sort((a, b) => {
-      const angle = (index: number) =>
-        Math.atan2(vertices[index][0], vertices[index][2]);
-      return angle(a) - angle(b);
-    }),
-  );
-
-  // Only the corners still in use, renumbered, with the base's lift.
-  const used = [
-    ...new Set([
-      ...kept.flatMap(({ corners }) => corners),
-      ...(half ? ringCorners : []),
-    ]),
-  ].sort((a, b) => a - b);
-  const renumber = new Map(used.map((index, place) => [index, place]));
-  const at = (index: number) => renumber.get(index) as number;
-  const original = new Set(
-    range(scaled.length)
-      .filter(index => renumber.has(index))
-      .map(at),
-  );
-
-  /** On the half: the top, the faces left whole, and the cut ones. */
-  const halfName = ({
-    band,
-    up,
-    clipped,
-  }: {
-    band: number;
-    up: boolean;
-    clipped: boolean;
-  }) => {
-    if (band === 0) return 'Top face';
-    if (!clipped) return 'Upper faces';
-    return up ? 'Side faces' : 'Small faces';
-  };
-
-  const facets: Array<Facet> = [
-    ...kept.map((face): Facet => {
-      // On the half, a face looking down keeps only a tip: too little to number.
-      const marked = numbers && (!half || face.up);
-      return {
-        corners: face.corners.map(at),
-        name: marked ? `Face ${face.number}` : half ? halfName(face) : 'Faces',
-        ring: face.band,
-        ...(marked ? { mark: String(face.number) } : {}),
-        ...(!half && open && face.band === bottom ? { open: true } : {}),
-      };
-    }),
-    ...(half
-      ? [
-          {
-            // Seen from below the corners run the other way.
-            corners: [...ringCorners].reverse().map(at),
-            name: 'Base',
-            ring: bottom + 1,
-            ...(open ? { open: true } : { seat: true }),
-          },
-        ]
-      : []),
-  ];
-  // Whole, it stands on its bottom face; cut, on the base.
-  const rise = lift + (half ? 0 : (edge * unit.across) / 2);
+  const rise = (edge * unit.across) / 2;
+  const facets = order.map((index): Facet => {
+    const number = dice.get(index) as number;
+    return {
+      corners: unit.faces[index].corners,
+      name: numbers ? `Face ${number}` : 'Faces',
+      ring: bands[index],
+      ...(numbers ? { mark: String(number) } : {}),
+      ...(open && bands[index] === bottom ? { open: true } : {}),
+    };
+  });
   return {
-    vertices: used.map(index => {
-      const [x, y, z] = vertices[index];
+    vertices: unit.vertices.map(vertex => {
+      const [x, y, z] = scale3(vertex, edge);
       return [x, y + rise, z];
     }),
     facets,
-    edgeKeys: (from, to) =>
-      edgeKeyed && original.has(from) && original.has(to) ? ['size'] : [],
+    edgeKeys: () => (edgeKeyed ? ['size'] : []),
   };
 };
 
@@ -373,38 +271,31 @@ const OPEN_NOTE = 'The edges round the opening are left free.';
 
 /**
  * A die-shaped regular solid, 12 pentagons or 20 triangles, sized across
- * its faces or along an edge: whole, or cut through the middle with a flat
- * back for armour, with a face or the base left open and a die's numbers
- * marked if asked. Card folds up from one net; other materials get a piece
- * for each face.
+ * its faces or along an edge, with the bottom face left open and a die's
+ * numbers marked if asked. Card folds up from one net; other materials get
+ * a piece for each face.
  */
 export const polyhedronDie = (input: BuildInput): BuildResult => {
   const chosen = input.choices?.faces;
   const faces: DieFaces = isDieFaces(chosen) ? chosen : '20';
   const measure = input.choices?.measure ?? 'across';
   const edge = dieEdge(faces, input.dims.size, measure);
-  const half = Boolean(input.options.half);
   const open = Boolean(input.options.open);
   const numbers = Boolean(input.options.numbers);
   const butt = input.material.join === 'butt';
-  const lift = half && !open && butt ? input.thicknessMm : 0;
   const solid = dieSolid({
     faces,
     edge,
-    half,
     open,
     numbers,
-    lift,
     edgeKeyed: measure === 'edge',
   });
   const result = facetPieces(input, solid);
   if (!result.ok) return result;
-  // Card folds up from a net, from the base or, without one, the top.
-  const root = half && !open ? solid.facets.length - 1 : 0;
+  // Card folds up from a net, spreading out from the top face.
   const net =
-    input.material.join === 'tabbed' ? facetNet(input, solid, root) : undefined;
+    input.material.join === 'tabbed' ? facetNet(input, solid, 0) : undefined;
   const pieces: Array<Piece> = net ? [net] : result.pieces;
-  const across = edge * UNIT[faces].across;
   const xs = solid.vertices.map(([x]) => x);
   const zs = solid.vertices.map(([, , z]) => z);
   const facts: Array<Fact> = [
@@ -413,7 +304,7 @@ export const polyhedronDie = (input: BuildInput): BuildResult => {
       lengths: [
         Math.max(...xs) - Math.min(...xs),
         Math.max(...zs) - Math.min(...zs),
-        half ? across / 2 + lift : across,
+        edge * UNIT[faces].across,
       ],
     },
     { label: 'Edge length', lengths: [edge] },
@@ -421,21 +312,12 @@ export const polyhedronDie = (input: BuildInput): BuildResult => {
   ];
   const notes = [
     ...(butt ? [BEVEL_NOTE] : []),
-    ...(butt && result.seated ? [BASE_NOTE] : []),
     ...(open ? [OPEN_NOTE] : []),
     ...(numbers ? [numberNote(faces)] : []),
   ];
   return {
     ok: true,
-    pattern: {
-      pieces,
-      facts,
-      notes,
-      model:
-        lift > 0 && result.model.kind === 'solid'
-          ? withBaseBand(result.model, () => [])
-          : result.model,
-    },
+    pattern: { pieces, facts, notes, model: result.model },
   };
 };
 

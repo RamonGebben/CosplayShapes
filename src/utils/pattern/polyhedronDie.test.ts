@@ -7,7 +7,6 @@ const build = ({
   faces = '12',
   size = 150,
   measure = 'across',
-  half = false,
   open = false,
   numbers = false,
   material = 'eva',
@@ -16,7 +15,6 @@ const build = ({
   faces?: DieFaces;
   size?: number;
   measure?: 'across' | 'edge';
-  half?: boolean;
   open?: boolean;
   numbers?: boolean;
   material?: MaterialId;
@@ -24,7 +22,7 @@ const build = ({
 } = {}) => {
   const result = buildPattern('polyhedron-die', {
     dims: { size },
-    options: { half, open, numbers },
+    options: { open, numbers },
     choices: { faces, measure },
     material: getMaterial(material),
     thicknessMm,
@@ -68,8 +66,7 @@ const upTo = (count: number) =>
 
 /**
  * Per count: the faces' corners, the edges, the bevel (half of 180° less
- * the angle between faces), across faces for an edge 1 long, and the
- * corners round a flat back's base.
+ * the angle between faces) and across faces for an edge 1 long.
  */
 const SOLIDS = [
   {
@@ -78,7 +75,6 @@ const SOLIDS = [
     edges: 30,
     bevel: 31.717,
     across: 2.227033,
-    base: 10,
   },
   {
     faces: '20',
@@ -86,7 +82,6 @@ const SOLIDS = [
     edges: 30,
     bevel: 20.905,
     across: 1.511523,
-    base: 12,
   },
 ] as const;
 
@@ -167,44 +162,11 @@ describe.each(SOLIDS)('polyhedron die, $faces faces', solid => {
     expect(model.faces).toHaveLength(count - 1);
   });
 
-  it('cuts through the middle onto a flat base, numbering the faces looking up', () => {
-    const pattern = build({ faces, half: true, numbers: true });
-    const base = pattern.pieces.filter(piece => piece.name === 'Base');
-    expect(base).toHaveLength(1);
-    expect(base[0].outline).toHaveLength(solid.base);
-    expect(
-      marks(pattern.pieces)
-        .map(Number)
-        .sort((a, b) => a - b),
-    ).toEqual(upTo(count / 2));
-    expect(factOf(pattern, 'Outside size')[2]).toBeCloseTo(75, 6);
-  });
-
-  it('lifts a flat back by the foam it sits on', () => {
-    const pattern = build({ faces, half: true, thicknessMm: 6 });
-    expect(factOf(pattern, 'Outside size')[2]).toBeCloseTo(81, 6);
-    const base = pattern.pieces.find(piece => piece.name === 'Base');
-    base?.edges.forEach(edge => expect(edge.bevel).toBe(0));
-  });
-
-  it('leaves the base out of an open flat back, its rim free', () => {
-    const { pieces } = build({ faces, half: true, open: true });
-    expect(pieces.some(piece => piece.name === 'Base')).toBe(false);
-    const rims = pieces.reduce(
-      (sum, piece) =>
-        sum +
-        piece.cut * piece.edges.filter(edge => edge.join === undefined).length,
-      0,
-    );
-    expect(rims).toBe(solid.base);
-  });
-
   it.each([
     [{}],
     [{ numbers: true }],
     [{ open: true }],
-    [{ half: true }],
-    [{ half: true, open: true, numbers: true }],
+    [{ open: true, numbers: true }],
   ])('folds up from one net for card, %o', options => {
     const { pieces } = build({ faces, material: 'paper', ...options });
     expect(pieces).toHaveLength(1);
@@ -226,20 +188,6 @@ describe.each(SOLIDS)('polyhedron die, $faces faces', solid => {
 });
 
 describe('polyhedron die', () => {
-  it('bevels the D12 half’s rim to stand flat where the faces lean out', () => {
-    const { pieces } = build({ half: true, open: true });
-    const rimBevels = (sides: number) =>
-      pieces
-        .filter(piece => piece.outline.length === sides)
-        .flatMap(piece => piece.edges)
-        .filter(edge => edge.join === undefined)
-        .map(edge => edge.bevel);
-    // The side faces lean out; the small faces lean in and are cut square,
-    // as on any seat.
-    expect(rimBevels(6)).toEqual([expect.closeTo(26.565, 2)]);
-    expect(rimBevels(3)).toEqual([0]);
-  });
-
   it('makes a D20 unless told otherwise', () => {
     const result = buildPattern('polyhedron-die', {
       dims: { size: 150 },
