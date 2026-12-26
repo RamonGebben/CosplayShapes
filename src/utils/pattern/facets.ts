@@ -25,8 +25,9 @@ export interface Facet {
   /** The piece's name, such as "Top facets". */
   name: string;
   /**
-   * Which band of the solid it's in, top first. Pieces with tabs keep their
-   * bands apart, so every seam ends up with exactly one tab.
+   * Which band of the solid it's in; only whether two match counts. Pieces
+   * with tabs keep their bands apart, so every seam ends up with exactly one
+   * tab.
    */
   ring: number;
   /**

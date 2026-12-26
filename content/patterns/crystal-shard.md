@@ -28,7 +28,7 @@ related: [tapered-prism, bipyramid]
 
 Crystal shards grow out of armour, shoulders and weapons. They are a
 [crystal point](/crystal-point) that narrows towards its tip. This page
-starts with a five-sided shard, 4 cm across at the bottom and 19 cm long.
+starts with a five-sided shard, 4 cm wide at the bottom and 19 cm long.
 
 ## How to measure
 
