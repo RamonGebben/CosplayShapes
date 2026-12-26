@@ -956,7 +956,11 @@ const tilePage = (
     }),
   );
   here.forEach(({ piece, x, y }) =>
-    edgeBevels(piece, MARK_SIZE / PT + 1).forEach(bevel =>
+    edgeBevels(
+      piece,
+      MARK_SIZE / PT + 1,
+      MARK_RADIUS_MM + MARK_SIZE / PT + 1,
+    ).forEach(bevel =>
       haloText(
         page,
         fonts.bold,
