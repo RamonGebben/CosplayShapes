@@ -74,7 +74,7 @@ export const patternSvg = (layout: Layout, materialLabel: string) => {
       `<g id="piece-${piece.id}">`,
       ...(piece.faceMarks ?? []).map(
         mark =>
-          `<text class="face" x="${round(x + mark.at[0])}" y="${round(y + mark.at[1])}" font-size="${round(mark.size)}" text-anchor="middle" dominant-baseline="central">${escapeXml(mark.text)}</text>`,
+          `<text class="face" x="${round(x + mark.at[0])}" y="${round(y + mark.at[1])}" style="font-size:${round(mark.size)}px" text-anchor="middle" dominant-baseline="central">${escapeXml(mark.text)}</text>`,
       ),
       `<path class="cut" d="${piecePath(piece, 'cutLine', x, y)}"/>`,
       ...piece.notches.map(

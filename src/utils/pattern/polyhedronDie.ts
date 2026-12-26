@@ -362,7 +362,7 @@ const numberNote = (count: DieFaces) =>
 const OPEN_NOTE = 'The edges round the opening are left free.';
 
 /**
- * A die-shaped regular solid, 12 pentagons or 20 triangles, sized across
+ * A die-shaped solid, 10 kites, 12 pentagons or 20 triangles, sized across
  * its faces or along an edge, with the bottom face left open and a die's
  * numbers marked if asked. Card folds up from one net; other materials get
  * a piece for each face.
@@ -422,7 +422,8 @@ export interface DieFrontView {
   outline: Array<Flat>;
   /**
    * A longest edge as long as the front shows one: on a D12 and a D20 the
-   * top face's front edge, which faces the viewer at its true length.
+   * top face's front edge, which faces the viewer at its true length; on a
+   * D10 a long side standing up its left, as tall as across faces.
    */
   frontEdge: readonly [Flat, Flat];
   width: number;

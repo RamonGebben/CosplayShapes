@@ -273,6 +273,24 @@ export const insideSpots = (
   );
 
 /**
+ * A label point moved down off a face mark it would sit on, such as a net's
+ * label on a die's top face, so both read. Screen text stays upright however
+ * the piece is turned, so it's moved on the screen, not on the piece.
+ */
+export const clearOfFaceMark = (
+  piece: Piece,
+  [x, y]: readonly [number, number],
+  fontSize: number,
+): readonly [number, number] => {
+  const under = (piece.faceMarks ?? []).find(
+    ({ at, size }) => Math.hypot(at[0] - x, at[1] - y) < size / 2,
+  );
+  // The mark's glyphs reach about a third of its size below its middle;
+  // the title's top is about a font size above its baseline.
+  return under ? [x, under.at[1] + under.size * 0.4 + fontSize] : [x, y];
+};
+
+/**
  * Every placed piece's label at once: on the piece where it fits, else
  * beside it, each beside label kept clear of every piece, of the labels
  * set before it and, given the view, of the edge of what's on screen.
@@ -298,7 +316,9 @@ export const screenLabels = (
           ? 'beside'
           : labelPlacement(bounds(piece.outline), longest, fontSize));
       if (placement !== 'beside') {
-        const [lx, ly] = spot ? [spot.x, spot.y] : piece.label;
+        const [lx, ly] = spot
+          ? [spot.x, spot.y]
+          : clearOfFaceMark(piece, piece.label, fontSize);
         return {
           labels: [...labels, { x: lx, y: ly, placement, anchor: 'middle' }],
           taken,

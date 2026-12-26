@@ -132,15 +132,51 @@ export const insetPolygon = (
   return kept ? corners : undefined;
 };
 
-/** The two outer corners of a tab on the run from a to b, at 45° from each end. */
-const tabCorners = (a: Point, b: Point, depth: number, winding: number) => {
+/** The steepest a tab's sides taper, from the edge, in radians: 45°. */
+const TAB_TAPER = Math.PI / 4;
+
+/** How much of a tight corner's opening a tab's side may use. */
+const TAB_OPENING_SHARE = 0.75;
+
+/**
+ * How steeply a tab's side may leave the corner at `from`, along the run
+ * towards `to`: 45°, or less where the outline's next edge, from `from` to
+ * `beside`, bends out over the tab and leaves a narrower gap, as between
+ * faces of a net. Either way the side stays clear of the edge beside it.
+ */
+const taperAt = (from: Point, to: Point, beside: Point, winding: number) => {
+  const along = normalise(sub(to, from));
+  const other = normalise(sub(beside, from));
+  const out = outwardNormal(from, to, winding);
+  // An edge bending inwards leaves the whole outside clear.
+  if (other[0] * out[0] + other[1] * out[1] <= 0) return TAB_TAPER;
+  const opening = Math.acos(
+    Math.max(-1, Math.min(1, other[0] * along[0] + other[1] * along[1])),
+  );
+  return Math.min(TAB_TAPER, opening * TAB_OPENING_SHARE);
+};
+
+/**
+ * The two outer corners of a tab on the run from a to b, its sides leaving
+ * each end at 45°, or less in a corner too tight for that (see `taperAt`).
+ * Its sides take no more than two thirds of the run between them.
+ */
+const tabCorners = (
+  a: Point,
+  b: Point,
+  depth: number,
+  winding: number,
+  [beforeA, afterB]: readonly [Point, Point],
+) => {
   const along = sub(b, a);
-  const tabDepth = Math.min(depth, lengthOf(along) / 3);
+  const atA = 1 / Math.tan(taperAt(a, b, beforeA, winding));
+  const atB = 1 / Math.tan(taperAt(b, a, afterB, -winding));
+  const tabDepth = Math.min(depth, ((2 / 3) * lengthOf(along)) / (atA + atB));
   const direction = normalise(along);
   const out = scale(outwardNormal(a, b, winding), tabDepth);
   return [
-    add(add(a, scale(direction, tabDepth)), out),
-    add(add(b, scale(direction, -tabDepth)), out),
+    add(add(a, scale(direction, tabDepth * atA)), out),
+    add(add(b, scale(direction, -tabDepth * atB)), out),
   ];
 };
 
@@ -152,8 +188,9 @@ export type TabSpan = readonly [number, number];
 
 /**
  * Inserts a glue tab on each listed edge (vertex index to the next vertex),
- * and one across each span, which can be deeper. The tab tapers at 45° and
- * never takes more than a third of a short edge.
+ * and one across each span, which can be deeper. The tab tapers at 45°, or
+ * less in a corner too tight for that, and never takes more than a third of
+ * a short edge at 45°.
  */
 export const withTabs = (
   polygon: Polyline,
@@ -163,17 +200,27 @@ export const withTabs = (
   spanDepth = depth,
 ) => {
   const winding = Math.sign(signedArea(polygon));
+  const count = polygon.length;
+  const at = (index: number) => polygon[(index + count) % count];
   return polygon.flatMap((point, index) => {
     if (spans.some(([from, to]) => index > from && index < to)) return [];
     const span = spans.find(([from]) => from === index);
     if (span)
       return [
         point,
-        ...tabCorners(point, polygon[span[1]], spanDepth, winding),
+        ...tabCorners(point, at(span[1]), spanDepth, winding, [
+          at(index - 1),
+          at(span[1] + 1),
+        ]),
       ];
     if (!edgeIndices.includes(index)) return [point];
-    const next = polygon[(index + 1) % polygon.length];
-    return [point, ...tabCorners(point, next, depth, winding)];
+    return [
+      point,
+      ...tabCorners(point, at(index + 1), depth, winding, [
+        at(index - 1),
+        at(index + 2),
+      ]),
+    ];
   });
 };
 

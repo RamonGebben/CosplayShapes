@@ -11,6 +11,7 @@ import {
   materialLabel,
   patternSummary,
   screenLabelSpot,
+  clearOfFaceMark,
   screenLabels,
 } from '.';
 
@@ -232,5 +233,43 @@ describe('patternSummary', () => {
 
   it('takes a page’s own name', () => {
     expect(patternSummary(initialState('cone'), 'Horn')).toMatch(/^Horn · /);
+  });
+});
+
+describe('clearOfFaceMark', () => {
+  const piece = (faceMarks: Piece['faceMarks']): Piece => ({
+    id: 'A',
+    name: 'Net',
+    cut: 1,
+    outline: [],
+    cutLine: [],
+    holes: [],
+    stitch: false,
+    edges: [],
+    folds: [],
+    notches: [],
+    label: [50, 50],
+    faceMarks,
+  });
+
+  it('moves a label sitting on a face mark down below it', () => {
+    const [x, y] = clearOfFaceMark(
+      piece([{ text: '1', at: [50, 50], size: 20 }]),
+      [50, 50],
+      4,
+    );
+    expect(x).toBe(50);
+    expect(y).toBeCloseTo(50 + 8 + 4, 6);
+  });
+
+  it('leaves a label clear of every mark where it is', () => {
+    expect(
+      clearOfFaceMark(
+        piece([{ text: '2', at: [100, 100], size: 20 }]),
+        [50, 50],
+        4,
+      ),
+    ).toEqual([50, 50]);
+    expect(clearOfFaceMark(piece(undefined), [50, 50], 4)).toEqual([50, 50]);
   });
 });

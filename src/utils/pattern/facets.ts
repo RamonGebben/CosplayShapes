@@ -39,8 +39,9 @@ export interface Facet {
   seat?: boolean;
   /**
    * A face left open, such as a lantern's opening: it gets no piece and its
-   * edges no join. Its neighbours are bevelled as if it were a seat, so an
-   * open back sits flat on what it's glued to.
+   * edges no join. Its neighbours' edges round it are bevelled to lie in its
+   * plane, so the rim sits flat on a table, unless that's steeper than foam
+   * can be cut.
    */
   open?: boolean;
   /**
@@ -142,6 +143,9 @@ interface Shaped {
   angles: Array<number>;
   bevels: Array<number>;
 }
+
+/** The steepest rim bevel, either way, in degrees, that foam can be cut at. */
+const STEEPEST_RIM = 60;
 
 /** Closer than this, in mm or degrees, counts as the same. */
 const SAME_MM = 0.01;
@@ -381,10 +385,16 @@ export const facetPieces = (
       // Meeting halfway, each edge takes half the turn between the faces:
       // sloping in under the piece where they fold out, and out past the
       // cut line, a negative angle, where they fold in. On a seat, the seat
-      // is cut square and the other edge takes the rest.
+      // is cut square and the other edge takes the rest. Round an opening
+      // the edge is cut along the open face's plane, so the rim sits flat:
+      // out past the cut line where the walls lean out from it.
       const bevelFor = (face: number) => {
         if (!seated) return ((inward ? -1 : 1) * degrees(between)) / 2;
-        return face === seated.face ? 0 : Math.max(0, degrees(between) - 90);
+        if (face === seated.face) return 0;
+        const flat = degrees(between) - 90;
+        if (facets[seated.face].open)
+          return Math.abs(flat) > STEEPEST_RIM ? 0 : flat;
+        return Math.max(0, flat);
       };
       return seam.sides.map(
         side => [`${side.face}:${side.edge}`, bevelFor(side.face)] as const,

@@ -116,10 +116,12 @@ const SAME_HEIGHT_MM = 0.01;
 
 /** Shelf packing: tallest pieces first, filling rows across the sheet. */
 const shelfPack = (pieces: Array<Piece>, sheetWidth: number) => {
-  const sorted = [...pieces].sort((a, b) => {
-    const taller = pieceSize(b).height - pieceSize(a).height;
-    return Math.abs(taller) < SAME_HEIGHT_MM ? 0 : taller;
-  });
+  // Heights snapped to a step, so the comparison stays consistent: a
+  // tolerance on the difference isn't transitive, and an engine may then
+  // sort the same pieces differently.
+  const level = (piece: Piece) =>
+    Math.round(pieceSize(piece).height / SAME_HEIGHT_MM);
+  const sorted = [...pieces].sort((a, b) => level(b) - level(a));
   const result = sorted.reduce(
     (state, piece) => {
       const { width, height } = pieceSize(piece);

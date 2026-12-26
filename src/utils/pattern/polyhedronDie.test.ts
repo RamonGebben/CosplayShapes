@@ -58,6 +58,34 @@ const marks = (pieces: Array<Piece>) =>
     return piece.name.match(/^Face (\d+)$/)?.[1] ?? [];
   });
 
+/**
+ * How many pairs of a closed outline's edges cross each other, leaving out
+ * edges that meet at a corner. A cut line that crosses itself can't be cut.
+ */
+const crossings = (outline: Array<readonly [number, number]>) => {
+  const edges = outline.map(
+    (point, index) => [point, outline[(index + 1) % outline.length]] as const,
+  );
+  const side = (
+    [ax, ay]: readonly [number, number],
+    [bx, by]: readonly [number, number],
+    [cx, cy]: readonly [number, number],
+  ) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  return edges.reduce(
+    (count, [a, b], i) =>
+      count +
+      edges.filter(([c, d], j) => {
+        if (j <= i + 1 || (i === 0 && j === edges.length - 1)) return false;
+        const eps = 1e-9;
+        return (
+          side(a, b, c) * side(a, b, d) < -eps &&
+          side(c, d, a) * side(c, d, b) < -eps
+        );
+      }).length,
+    0,
+  );
+};
+
 const factOf = (pattern: ReturnType<typeof build>, label: string) =>
   pattern.facts.find(fact => fact.label === label)?.lengths ?? [];
 
@@ -69,7 +97,9 @@ const numbering = (first: number, count: number) =>
  * Per count: the faces' corners, the edges, each edge length for a longest
  * edge 1 long, the bevels (half of 180° less the angle between faces),
  * across faces for a longest edge 1 long, the first number and what
- * opposite numbers add up to. The D10's kites have right angles at their
+ * opposite numbers add up to, and the bevels round an opening (90° less the
+ * angle between the faces, square across the D10's right-angled zigzag).
+ * The D10's kites have right angles at their
  * side corners, so across faces is the long edge.
  */
 const SOLIDS = [
@@ -82,6 +112,7 @@ const SOLIDS = [
     across: 1,
     first: 0,
     total: 9,
+    rimBevels: [-38.17, 0],
   },
   {
     faces: '12',
@@ -92,6 +123,7 @@ const SOLIDS = [
     across: 2.227033,
     first: 1,
     total: 13,
+    rimBevels: [-26.565],
   },
   {
     faces: '20',
@@ -102,6 +134,7 @@ const SOLIDS = [
     across: 1.511523,
     first: 1,
     total: 21,
+    rimBevels: [-48.19],
   },
 ] as const;
 
@@ -205,6 +238,28 @@ describe.each(SOLIDS)('polyhedron die, $faces faces', solid => {
     // One tab for each pair of edges glued together.
     expect((net.cutLine.length - net.outline.length) / 2).toBe(counts.size);
   });
+
+  it('bevels the rim round an opening to sit flat on the table', () => {
+    const { pieces } = build({ faces, open: true, numbers: true });
+    // Cut along the open face's plane: 90° less the angle between the faces,
+    // out past the cut line as the walls lean out from it.
+    const rims = pieces
+      .flatMap(piece => piece.edges)
+      .filter(edge => edge.join === undefined)
+      .map(edge => edge.bevel ?? 0);
+    expect(rims).toHaveLength(solid.corners);
+    rims.forEach(bevel =>
+      expect(nearOneOf(bevel, solid.rimBevels, 2)).toBe(true),
+    );
+  });
+
+  it.each([[{}], [{ open: true }], [{ numbers: true, open: true }]])(
+    'prints a card net whose cut line never crosses itself, %o',
+    options => {
+      const [net] = build({ faces, material: 'paper', ...options }).pieces;
+      expect(crossings(net.cutLine)).toBe(0);
+    },
+  );
 
   it('marks the numbers on the net, one for each face', () => {
     const [net] = build({ faces, material: 'paper', numbers: true }).pieces;
