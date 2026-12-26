@@ -61,29 +61,56 @@ const marks = (pieces: Array<Piece>) =>
 const factOf = (pattern: ReturnType<typeof build>, label: string) =>
   pattern.facts.find(fact => fact.label === label)?.lengths ?? [];
 
-const upTo = (count: number) =>
-  Array.from({ length: count }, (_, index) => index + 1);
+/** The numbers on a die, lowest first. */
+const numbering = (first: number, count: number) =>
+  Array.from({ length: count }, (_, index) => first + index);
 
 /**
- * Per count: the faces' corners, the edges, the bevel (half of 180° less
- * the angle between faces) and across faces for an edge 1 long.
+ * Per count: the faces' corners, the edges, each edge length for a longest
+ * edge 1 long, the bevels (half of 180° less the angle between faces),
+ * across faces for a longest edge 1 long, the first number and what
+ * opposite numbers add up to. The D10's kites have right angles at their
+ * side corners, so across faces is the long edge.
  */
 const SOLIDS = [
+  {
+    faces: '10',
+    corners: 4,
+    edges: 20,
+    lengths: [1, 0.485868],
+    bevels: [25.914, 45],
+    across: 1,
+    first: 0,
+    total: 9,
+  },
   {
     faces: '12',
     corners: 5,
     edges: 30,
-    bevel: 31.717,
+    lengths: [1],
+    bevels: [31.717],
     across: 2.227033,
+    first: 1,
+    total: 13,
   },
   {
     faces: '20',
     corners: 3,
     edges: 30,
-    bevel: 20.905,
+    lengths: [1],
+    bevels: [20.905],
     across: 1.511523,
+    first: 1,
+    total: 21,
   },
 ] as const;
+
+/** Whether a value is close to one of the values, as toBeCloseTo checks. */
+const nearOneOf = (
+  value: number,
+  values: ReadonlyArray<number>,
+  digits: number,
+) => values.some(other => Math.abs(value - other) < 10 ** -digits / 2);
 
 describe.each(SOLIDS)('polyhedron die, $faces faces', solid => {
   const count = Number(solid.faces);
@@ -97,30 +124,31 @@ describe.each(SOLIDS)('polyhedron die, $faces faces', solid => {
     expect(Math.max(width, depth)).toBeGreaterThan(150);
   });
 
-  it('cuts one matching face for foam, every edge bevelled alike', () => {
+  it('cuts one matching face for foam, its edges bevelled', () => {
     const { pieces, facts } = build({ faces });
     expect(pieces).toHaveLength(1);
     const [face] = pieces;
     expect(face.cut).toBe(count);
     expect(face.outline).toHaveLength(solid.corners);
+    const edge = dieEdge(faces, 150, 'across');
     face.edges.forEach(side => {
-      expect(lengthOf(side)).toBeCloseTo(dieEdge(faces, 150, 'across'), 6);
-      expect(side.bevel).toBeCloseTo(solid.bevel, 2);
+      expect(nearOneOf(lengthOf(side) / edge, solid.lengths, 5)).toBe(true);
+      expect(nearOneOf(side.bevel ?? 0, solid.bevels, 2)).toBe(true);
     });
     expect(facts).toContainEqual({
       label: 'Largest bevel',
-      degrees: expect.closeTo(solid.bevel, 2),
+      degrees: expect.closeTo(Math.max(...solid.bevels), 2),
     });
   });
 
-  it('numbers every face, opposite faces adding up to one more than the count', () => {
+  it('numbers every face, opposite faces always adding up to the same', () => {
     const { pieces, model } = build({ faces, numbers: true });
     expect(pieces).toHaveLength(count);
     expect(
       marks(pieces)
         .map(Number)
         .sort((a, b) => a - b),
-    ).toEqual(upTo(count));
+    ).toEqual(numbering(solid.first, count));
     if (model.kind !== 'solid') throw new Error('Expected a solid model');
     // Seen from the middle, 75 mm up, each face's centre is its direction.
     const normalOf = (face: Array<number>) =>
@@ -141,7 +169,7 @@ describe.each(SOLIDS)('polyhedron die, $faces faces', solid => {
             other[2] * normals[index][2] <
           -0.99 * Math.hypot(...other) * Math.hypot(...normals[index]),
       );
-      expect(number + numbers[opposite]).toBe(count + 1);
+      expect(number + numbers[opposite]).toBe(solid.total);
     });
   });
 
@@ -154,7 +182,7 @@ describe.each(SOLIDS)('polyhedron die, $faces faces', solid => {
   it('leaves the bottom face out, its edges free, when open', () => {
     const { pieces, model } = build({ faces, open: true, numbers: true });
     expect(cutCount(pieces)).toBe(count - 1);
-    expect(marks(pieces)).not.toContain(String(count));
+    expect(marks(pieces)).not.toContain(String(solid.first + count - 1));
     const counts = joinCounts(pieces);
     expect(counts.size).toBe(solid.edges - solid.corners);
     counts.forEach(edges => expect(edges).toHaveLength(2));
@@ -182,7 +210,7 @@ describe.each(SOLIDS)('polyhedron die, $faces faces', solid => {
     const [net] = build({ faces, material: 'paper', numbers: true }).pieces;
     expect(
       net.faceMarks?.map(mark => Number(mark.text)).sort((a, b) => a - b),
-    ).toEqual(upTo(count));
+    ).toEqual(numbering(solid.first, count));
     net.faceMarks?.forEach(mark => expect(mark.size).toBeGreaterThan(0));
   });
 });
@@ -214,24 +242,38 @@ describe('polyhedron die', () => {
 });
 
 describe('dieFrontView', () => {
-  it.each(['12', '20'] as const)(
-    'stands the %s-faced die on the table, its front edge at true length',
+  it.each(['10', '12', '20'] as const)(
+    'stands the %s-faced die on the table, a long edge at true length',
     faces => {
       const view = dieFrontView(faces);
       const ys = view.edges.flat().map(([, y]) => y);
       expect(Math.min(...ys)).toBeCloseTo(0, 5);
       expect(Math.max(...ys)).toBeCloseTo(view.height, 5);
       const [[ax, ay], [bx, by]] = view.frontEdge;
-      expect(ay).toBeCloseTo(view.height, 5);
-      expect(by).toBeCloseTo(view.height, 5);
-      expect(bx - ax).toBeCloseTo(1, 5);
+      expect(Math.hypot(bx - ax, by - ay)).toBeCloseTo(1, 5);
       expect(view.width).toBeGreaterThan(view.height * 0.9);
     },
   );
+
+  it.each(['12', '20'] as const)(
+    'shows the %s-faced die’s edge along its top',
+    faces => {
+      const view = dieFrontView(faces);
+      view.frontEdge.forEach(([, y]) => expect(y).toBeCloseTo(view.height, 5));
+    },
+  );
+
+  it('shows the D10’s edge up its left side, as tall as across faces', () => {
+    const view = dieFrontView('10');
+    const [[ax, ay], [bx, by]] = view.frontEdge;
+    expect(ax).toBeCloseTo(bx, 5);
+    expect(ax).toBeCloseTo(-view.width / 2, 5);
+    expect(Math.abs(by - ay)).toBeCloseTo(view.height, 5);
+  });
 });
 
 describe('dieFrontView outline', () => {
-  it.each(['12', '20'] as const)(
+  it.each(['10', '12', '20'] as const)(
     'runs round the %s-faced die, flat along the table and the top',
     faces => {
       const { outline, height, width } = dieFrontView(faces);

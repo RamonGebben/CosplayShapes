@@ -1,10 +1,11 @@
 ---
-title: 'Polyhedron die template: D12 and D20 dice pattern generator'
-description: Free D12 and D20 die template for cosplay and props. Pick 12 or 20 faces and set the size for a giant die, lantern or orb, with bevels marked for foam.
-heading: Polyhedron die patterns for D12s, D20s, lanterns and orbs
+title: 'Polyhedron die template: D10, D12 and D20 dice pattern generator'
+description: Free D10, D12 and D20 die template for cosplay and props. Pick 10, 12 or 20 faces and set the size for a giant die, lantern or orb, with bevels marked for foam.
+heading: Polyhedron die patterns for D10s, D12s, D20s, lanterns and orbs
 keywords:
   - d20 template
   - d12 template
+  - d10 template
   - giant d20 pattern
   - foam dice pattern
   - dodecahedron template
@@ -14,9 +15,9 @@ keywords:
 related: [bipyramid, brilliant-cut, box]
 ---
 
-A polyhedron die has matching faces all the way round. Pick 12 five-sided
-faces for a D12, also called a dodecahedron, or 20 triangles for a D20, an
-icosahedron. Enter one size and the pattern works out every face and angle.
+A polyhedron die has matching faces all the way round. Pick 10 kite-shaped
+faces for a D10, 12 five-sided faces for a D12, also called a dodecahedron,
+or 20 triangles for a D20, an icosahedron. Enter one size and the pattern works out every face and angle.
 Make it whole for a die or an orb, or leave a face open for a lantern.
 
 In EVA foam and Worbla every face is its own piece, with the angle to bevel
@@ -35,13 +36,16 @@ use the [box](/box) with every side the same.
 
 ## How to measure
 
-- **Faces:** 12 for a D12, 20 for a D20.
+- **Faces:** 10 for a D10, 12 for a D12, 20 for a D20.
 - **Size** and **Measure:** pick how you measure it. **Across** is from one
   flat face to the face opposite, the way a die sits on a table: this is also
-  how tall it stands. **Edge** is the length of one side of a face.
+  how tall it stands. **Edge** is the length of one side of a face. A D10's
+  kites have long and short sides: measure a long one, running from a
+  point.
 - **Leave a face open:** leaves out the bottom face.
-- **Number the faces:** marks the faces from 1 up, with opposite faces adding
-  up to 13 on a D12 and 21 on a D20, as on a real die.
+- **Number the faces:** marks the faces as on a real die: 0 to 9 on a D10,
+  with opposite faces adding up to 9, and from 1 up on a D12 and a D20, adding
+  up to 13 and 21.
 
 Measure the outside of the finished piece. The pieces are the outside of each
 face, and the bevels take the foam inwards.
@@ -49,7 +53,8 @@ face, and the bevels take the foam inwards.
 ## Materials
 
 - **EVA foam:** cut each edge at the angle printed on it, tilting the knife in
-  under the piece: about 32° on a D12 and 21° on a D20. 4 to 6 mm foam suits a
+  under the piece: about 32° on a D12 and 21° on a D20. A D10 has two: about
+  26° on the long sides and 45° on the short ones. 4 to 6 mm foam suits a
   large die.
 - **Worbla:** good for small, hard pieces. The bevels are marked too.
 - **Paper and cardboard:** the whole die folds up from one net. Score the
@@ -69,7 +74,7 @@ face, and the bevels take the foam inwards.
 
 Across faces is the size to choose: 15 cm reads clearly in photos and is easy
 to carry. Each edge then comes out at about 6.7 cm on a D12 and 9.9 cm on a
-D20.
+D20. On a D10 the long sides come out at 15 cm too.
 
 ### How do I make a lantern?
 
@@ -77,12 +82,15 @@ Turn on **Leave a face open** and use cardboard or foam. Put a battery LED
 inside through the opening and stand the lantern on it. You can also cut a
 window out of the middle of each face and back it with tissue paper.
 
-### Why do the numbers add up to 13 or 21?
+### Why do the numbers add up to 9, 13 or 21?
 
-On a real die the opposite faces add up to one more than the number of faces:
-on a D20, 1 is opposite 20, 2 is opposite 19, and so on. The pattern numbers
-its faces the same way, so a giant die looks right from every side.
+On a real die the opposite faces always add up to the same number: on a D20,
+1 is opposite 20, 2 is opposite 19, and so on. A D10 counts 0 to 9, so 0 is
+opposite 9. The pattern numbers its faces the same way, so a giant die looks
+right from every side.
 
 ### Can I have a different number of faces?
 
-Only 12 and 20 give a die whose faces are all the same regular shape.
+10, 12 and 20 are the dice whose faces all match and land with one face flat
+on top. For a D8, use the [bipyramid](/bipyramid) with four facets round; for
+a D6, the [box](/box).

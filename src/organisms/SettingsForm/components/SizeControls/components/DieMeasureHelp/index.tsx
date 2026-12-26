@@ -31,7 +31,11 @@ export const DieMeasureHelp = ({ faces }: DieMeasureHelpProps) => {
           face. It’s how tall the die stands.
         </dd>
         <dt>Edge</dt>
-        <dd>One side of a face, from corner to corner.</dd>
+        <dd>
+          One side of a face, from corner to corner.
+          {faces === '10' &&
+            ' On a D10, a long side: it’s as long as across faces.'}
+        </dd>
         <dt>Tip</dt>
         <dd>
           To copy a die you have, stand it between two books and measure the gap

@@ -7,6 +7,8 @@ import { dieFrontView, type DieFaces } from '~/utils/pattern';
 const TABLE_Y = 172;
 const DIE_HEIGHT = 118;
 const DIE_X = 104;
+/** Where the die sits when its edge is drawn up its side, labelled to the left. */
+const DIE_X_EDGE_BESIDE = 118;
 /** How far right of the die the across arrow runs. */
 const ARROW_GAP = 18;
 
@@ -78,24 +80,28 @@ export interface DieMeasureDiagramProps {
 
 /**
  * A die standing on a face, seen from the front: across faces drawn from
- * the table up to the top face, and one edge of the top face lit.
+ * the table up to the top face, and a longest edge lit: along the top on a
+ * D12 or a D20, up the side on a D10, where it's as long as across faces.
  */
 export const DieMeasureDiagram = ({
   faces,
   titleId,
 }: DieMeasureDiagramProps) => {
   const view = dieFrontView(faces);
+  const [[ax], [bx]] = view.frontEdge;
+  const upright = Math.abs(bx - ax) < 1e-6;
+  const centre = upright ? DIE_X_EDGE_BESIDE : DIE_X;
   const scale = DIE_HEIGHT / view.height;
   const point = ([x, y]: readonly [number, number]) =>
-    [round(DIE_X + x * scale), round(TABLE_Y - y * scale)] as const;
+    [round(centre + x * scale), round(TABLE_Y - y * scale)] as const;
   const top = TABLE_Y - DIE_HEIGHT;
-  const right = round(DIE_X + (view.width / 2) * scale);
+  const right = round(centre + (view.width / 2) * scale);
   const arrowX = right + ARROW_GAP;
   const [edgeStart, edgeEnd] = view.frontEdge.map(point);
   return (
     <Svg viewBox="0 0 272 190" role="img" aria-labelledby={titleId}>
       <title id={titleId}>
-        {`A ${faces}-sided die standing on one face on a table, seen from the front. Across faces is drawn from the table straight up to the flat face on top, and the edge is one side of that top face.`}
+        {`A ${faces}-sided die standing on one face on a table, seen from the front. Across faces is drawn from the table straight up to the flat face on top, and the edge is ${upright ? 'one of its long sides, standing up the left, as tall as across faces' : 'one side of that top face'}.`}
       </title>
       <line className="table" x1={12} y1={TABLE_Y} x2={260} y2={TABLE_Y} />
       <polygon
@@ -115,17 +121,28 @@ export const DieMeasureDiagram = ({
         x2={edgeEnd[0]}
         y2={edgeEnd[1]}
       />
-      <text
-        className="edge-ink"
-        x={round((edgeStart[0] + edgeEnd[0]) / 2)}
-        y={top - 10}
-        textAnchor="middle"
-      >
-        Edge
-      </text>
+      {upright ? (
+        <text
+          className="edge-ink"
+          x={edgeStart[0] - 9}
+          y={round((top + TABLE_Y) / 2 + 4)}
+          textAnchor="end"
+        >
+          Edge
+        </text>
+      ) : (
+        <text
+          className="edge-ink"
+          x={round((edgeStart[0] + edgeEnd[0]) / 2)}
+          y={top - 10}
+          textAnchor="middle"
+        >
+          Edge
+        </text>
+      )}
       <line
         className="guide"
-        x1={edgeEnd[0]}
+        x1={upright ? right : edgeEnd[0]}
         y1={top}
         x2={arrowX + 6}
         y2={top}

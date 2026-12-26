@@ -46,3 +46,17 @@ export const D12: Story = {
     ).toBeVisible();
   },
 };
+
+/** A D10 stands on a kite, its long edge to the front. */
+export const D10: Story = {
+  args: { faces: '10' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'How to measure' }),
+    );
+    await expect(
+      canvas.getByRole('img', { name: /10-sided die standing on one face/ }),
+    ).toBeVisible();
+  },
+};

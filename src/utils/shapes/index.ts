@@ -1386,7 +1386,7 @@ export const SHAPES: Array<Shape> = [
     category: 'faceted',
     example: 'D20 die prop',
     intro:
-      'A die with matching faces all round: 12 five-sided faces like a D12, or 20 triangles like a D20. Use it for giant dice, lanterns and magic orbs. Foam gets a piece for each face with its bevel marked; card folds up from one net.',
+      'A die with matching faces all round: 10 kites like a D10, 12 five-sided faces like a D12, or 20 triangles like a D20. Use it for giant dice, lanterns and magic orbs. Foam gets a piece for each face with its bevel marked; card folds up from one net.',
     measure: 'faces',
     fields: [
       {
@@ -1404,6 +1404,11 @@ export const SHAPES: Array<Shape> = [
         key: 'faces',
         label: 'Faces',
         values: [
+          {
+            value: '10',
+            label: '10',
+            hint: 'Ten kite-shaped faces, like a D10.',
+          },
           {
             value: '12',
             label: '12',
@@ -1429,7 +1434,7 @@ export const SHAPES: Array<Shape> = [
           {
             value: 'edge',
             label: 'Edge',
-            hint: 'The size is the edge length: along one side of a face.',
+            hint: 'The size is the edge length: along one side of a face, a long one on a D10.',
           },
         ],
         example: 'across',
@@ -1445,7 +1450,7 @@ export const SHAPES: Array<Shape> = [
       {
         key: 'numbers',
         label: 'Number the faces',
-        hint: 'Marks the faces from 1 up as on a die, with opposite faces adding up to one more than the count.',
+        hint: 'Marks the faces as on a die, 0 to 9 on a D10 and from 1 up on the others, with opposite faces always adding up to the same.',
         example: false,
       },
     ],

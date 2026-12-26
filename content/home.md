@@ -74,8 +74,8 @@ rescaling before you print.
   [step cut](/step-cut).
 - **[Floating crystals](/patterns/floating-crystal):** a
   [bipyramid](/bipyramid).
-- **[Giant D20](/patterns/giant-d20) and [D12](/patterns/giant-d12) dice,
-  lanterns and orbs:** a [polyhedron die](/polyhedron-die).
+- **[Giant D20](/patterns/giant-d20), [D12](/patterns/giant-d12) and D10
+  dice, lanterns and orbs:** a [polyhedron die](/polyhedron-die).
 - **[Crystal clusters](/patterns/crystal-cluster) and
   [shards](/patterns/crystal-shard):** a [crystal point](/crystal-point), or
   a [prism](/prism) for a column with a flat end.

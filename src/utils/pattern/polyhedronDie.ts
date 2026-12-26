@@ -23,6 +23,11 @@ const scale3 = ([x, y, z]: Vertex, by: number): Vertex => [
   z * by,
 ];
 const unit3 = (a: Vertex): Vertex => scale3(a, 1 / Math.sqrt(dot3(a, a)));
+const sub3 = (a: Vertex, b: Vertex): Vertex => [
+  a[0] - b[0],
+  a[1] - b[1],
+  a[2] - b[2],
+];
 
 const signs = [-1, 1];
 
@@ -50,13 +55,63 @@ const ICOSAHEDRON_CORNERS: Array<Vertex> = signs.flatMap(a =>
   signs.flatMap(b => cycles([0, a * PHI, b])),
 );
 
-/** The face counts a die comes in: the regular solids made of them. */
-export type DieFaces = '12' | '20';
+/**
+ * The D10: a pentagonal trapezohedron, ten kites in two rings of five,
+ * offset half a step and meeting in a zigzag round the middle. Its points
+ * are 1 above and below the middle and its kites have right angles at their
+ * side corners, the proportions ten-sided dice are made in.
+ */
+const TRAPEZOHEDRON = (() => {
+  const step = (2 * Math.PI) / 5;
+  const cos = Math.cos(step / 2);
+  // How far the rings sit off the middle, so every kite lies flat.
+  const ring = (1 - cos) / (1 + cos);
+  // How far out they sit, so the side corners are right angles.
+  const radius = Math.sqrt((2 * ring * (1 - ring)) / (1 - cos));
+  const around = (y: number, turn: number) =>
+    range(5).map((k): Vertex => {
+      const angle = step * k + turn;
+      return [radius * Math.cos(angle), y, radius * Math.sin(angle)];
+    });
+  const upper = around(ring, 0);
+  const lower = around(-ring, step / 2);
+  const corners: Array<Vertex> = [[0, 1, 0], [0, -1, 0], ...upper, ...lower];
+  // A kite's corners: a point, a ring corner either side, and the far tip.
+  const kite = (point: Vertex, side: Vertex, tip: Vertex, other: Vertex) => {
+    const normal = unit3(cross3(sub3(side, point), sub3(other, point)));
+    const middle = [point, side, tip, other].reduce<Vertex>(
+      (sum, corner) => [
+        sum[0] + corner[0] / 4,
+        sum[1] + corner[1] / 4,
+        sum[2] + corner[2] / 4,
+      ],
+      [0, 0, 0],
+    );
+    return dot3(normal, middle) < 0 ? scale3(normal, -1) : normal;
+  };
+  const normals = range(5).flatMap(k => [
+    kite(corners[0], upper[k], lower[k], upper[(k + 1) % 5]),
+    kite(corners[1], lower[k], upper[(k + 1) % 5], lower[(k + 1) % 5]),
+  ]);
+  // Its two points, which lie side to side when it stands on a kite.
+  return { corners, normals, points: [0, 1] as const };
+})();
 
-const SOLIDS: Record<
-  DieFaces,
-  { corners: Array<Vertex>; normals: Array<Vertex> }
-> = {
+/**
+ * The face counts a die comes in: the D10's kites, and the regular solids
+ * whose faces are all the same regular shape.
+ */
+export type DieFaces = '10' | '12' | '20';
+
+interface SolidSpec {
+  corners: Array<Vertex>;
+  normals: Array<Vertex>;
+  /** Two corners to line up side to side, such as a D10's points. */
+  points?: readonly [number, number];
+}
+
+const SOLIDS: Record<DieFaces, SolidSpec> = {
+  '10': TRAPEZOHEDRON,
   '12': {
     corners: DODECAHEDRON_CORNERS,
     normals: ICOSAHEDRON_CORNERS.map(unit3),
@@ -121,36 +176,52 @@ interface UnitSolid {
   across: number;
 }
 
+const distance3 = (a: Vertex, b: Vertex) =>
+  Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** A face's longest edge, as its two corners in order. */
+const longestEdge = (corners: Array<number>, vertices: Array<Vertex>) =>
+  corners
+    .map((corner, index) => [corner, corners[(index + 1) % corners.length]])
+    .reduce((longest, edge) =>
+      distance3(vertices[edge[0]], vertices[edge[1]]) >
+      distance3(vertices[longest[0]], vertices[longest[1]]) + SAME
+        ? edge
+        : longest,
+    );
+
 /**
- * A regular solid with edges 1 long, sat on a face with y up and turned so
- * an edge of the top face is at the front: the face below it then looks
- * straight at the maker.
+ * A die-shaped solid with its longest edge 1 long, sat on a face with y up
+ * and turned so the top face's longest edge runs across the front, the face
+ * below it looking straight at the maker; or, given its points, turned so
+ * they stick out to the sides, the way a D10 is known.
  */
-const uprightSolid = ({
-  corners,
-  normals,
-}: {
-  corners: Array<Vertex>;
-  normals: Array<Vertex>;
-}): UnitSolid => {
-  const edge = Math.min(
-    ...corners.slice(1).map(corner => {
-      const [dx, dy, dz] = [0, 1, 2].map(
-        axis => corner[axis] - corners[0][axis],
-      );
-      return Math.hypot(dx, dy, dz);
-    }),
-  );
+const uprightSolid = ({ corners, normals, points }: SolidSpec): UnitSolid => {
   const [top] = normals;
   const axis = unit3(cross3(top, [0, 1, 0]));
-  const tilt = Math.acos(top[1]);
-  const upright = (point: Vertex) => rotate(point, axis, tilt);
-  const tilted = corners.map(corner => upright(scale3(corner, 1 / edge)));
+  const tilt = Math.acos(Math.min(1, top[1]));
+  const upright = (point: Vertex) =>
+    tilt < SAME ? point : rotate(point, axis, tilt);
+  const raised = corners.map(upright);
   const tiltedNormals = normals.map(upright);
-  const [a, b] = facesOf(tilted, tiltedNormals)[0].corners.map(
-    index => tilted[index],
+  const [from, to] = longestEdge(
+    facesOf(raised, tiltedNormals)[0].corners,
+    raised,
   );
-  const spin = Math.atan2((a[0] + b[0]) / 2, (a[2] + b[2]) / 2);
+  const edge = distance3(raised[from], raised[to]);
+  const tilted = raised.map(corner => scale3(corner, 1 / edge));
+  const [a, b] = [tilted[from], tilted[to]];
+  // Turned round the upright so the edge runs side to side, at the front.
+  const along = Math.atan2(b[2] - a[2], b[0] - a[0]);
+  const frontZ = (angle: number) =>
+    -((a[0] + b[0]) / 2) * Math.sin(angle) +
+    ((a[2] + b[2]) / 2) * Math.cos(angle);
+  const sideways = (() => {
+    if (!points) return undefined;
+    const [p, q] = points.map(index => tilted[index]);
+    return -Math.atan2(p[2] - q[2], p[0] - q[0]);
+  })();
+  const spin = sideways ?? (frontZ(along) > 0 ? -along : Math.PI - along);
   const turn = (point: Vertex) => rotate(point, [0, 1, 0], -spin);
   const vertices = tilted.map(turn);
   const faces = facesOf(vertices, tiltedNormals.map(turn));
@@ -162,14 +233,21 @@ const uprightSolid = ({
 };
 
 const UNIT: Record<DieFaces, UnitSolid> = {
+  '10': uprightSolid(SOLIDS['10']),
   '12': uprightSolid(SOLIDS['12']),
   '20': uprightSolid(SOLIDS['20']),
 };
 
 export const isDieFaces = (value: string | undefined): value is DieFaces =>
-  value === '12' || value === '20';
+  value === '10' || value === '12' || value === '20';
 
-/** The edge length a size gives, measured across faces or along an edge. */
+/** A D10 counts from 0, as real ones do; the others from 1. */
+export const dieFirstNumber = (faces: DieFaces) => (faces === '10' ? 0 : 1);
+
+/**
+ * The longest edge a size gives, measured across faces or along an edge.
+ * On a D10, whose kites have long and short sides, the edge is a long one.
+ */
 export const dieEdge = (faces: DieFaces, size: number, measure: string) =>
   measure === 'edge' ? size : size / UNIT[faces].across;
 
@@ -185,29 +263,37 @@ const bandsOf = (faces: Array<Face>) => {
 };
 
 /**
- * A die's numbers, face by face: 1 on top and the highest underneath. The
- * faces looking up count on from the top band down, round from the front,
- * and each face looking down takes the number that adds up with its
- * opposite face's to one more than the count, as on a real die.
+ * A die's numbers, face by face: `first` on top and the highest underneath.
+ * The faces looking up count on from the top band down, round from the
+ * front, and each face looking down takes the number that adds up with its
+ * opposite face's to the same total, as on a real die.
  */
-const dieNumbers = (faces: Array<Face>) => {
+const dieNumbers = (faces: Array<Face>, first: number) => {
   const bands = bandsOf(faces);
   const azimuth = ({ normal }: Face) => {
     const angle = Math.atan2(normal[0], normal[2]);
     return angle < -SAME ? angle + 2 * Math.PI : angle;
   };
+  // One face of each opposite pair: the higher, or on a D10, whose faces
+  // beside the top one stand upright, the one to the front, then the right.
+  const leads = (normal: Vertex) => {
+    const [x, y, z] = normal;
+    if (Math.abs(y) > SAME) return y > 0;
+    if (Math.abs(z) > SAME) return z > 0;
+    return x > 0;
+  };
   const upward = range(faces.length)
-    .filter(index => faces[index].normal[1] > SAME)
+    .filter(index => leads(faces[index].normal))
     .sort(
       (a, b) => bands[a] - bands[b] || azimuth(faces[a]) - azimuth(faces[b]),
     );
-  const total = faces.length + 1;
+  const total = 2 * first + faces.length - 1;
   return upward.reduce((numbers, index, place) => {
     const opposite = faces.findIndex(
       other => dot3(other.normal, faces[index].normal) < -1 + SAME,
     );
-    numbers.set(index, place + 1);
-    numbers.set(opposite, total - place - 1);
+    numbers.set(index, first + place);
+    numbers.set(opposite, total - first - place);
     return numbers;
   }, new Map<number, number>());
 };
@@ -219,7 +305,7 @@ interface Options {
   edge: number;
   open: boolean;
   numbers: boolean;
-  /** Whether the edges show the size measurement. */
+  /** Whether the longest edges show the size measurement. */
   edgeKeyed: boolean;
 }
 
@@ -238,7 +324,7 @@ export const dieSolid = ({
   const unit = UNIT[count];
   const bands = bandsOf(unit.faces);
   const bottom = Math.max(...bands);
-  const dice = dieNumbers(unit.faces);
+  const dice = dieNumbers(unit.faces, dieFirstNumber(count));
   const order = range(unit.faces.length).sort((a, b) => bands[a] - bands[b]);
   const rise = (edge * unit.across) / 2;
   const facets = order.map((index): Facet => {
@@ -251,13 +337,19 @@ export const dieSolid = ({
       ...(open && bands[index] === bottom ? { open: true } : {}),
     };
   });
+  const vertices = unit.vertices.map((vertex): Vertex => {
+    const [x, y, z] = scale3(vertex, edge);
+    return [x, y + rise, z];
+  });
   return {
-    vertices: unit.vertices.map(vertex => {
-      const [x, y, z] = scale3(vertex, edge);
-      return [x, y + rise, z];
-    }),
+    vertices,
     facets,
-    edgeKeys: () => (edgeKeyed ? ['size'] : []),
+    // On a D10 only the long sides are the edge measured.
+    edgeKeys: (from, to) =>
+      edgeKeyed &&
+      Math.abs(distance3(vertices[from], vertices[to]) - edge) < edge * 1e-6
+        ? ['size']
+        : [],
   };
 };
 
@@ -265,7 +357,7 @@ const BEVEL_NOTE =
   'Each piece is the outside of a face. Tilt the knife from straight down by the angle printed on each edge, sloping in under the piece so the back is smaller than the front, and the faces meet in crisp lines.';
 
 const numberNote = (count: DieFaces) =>
-  `The numbers show which face is which, to paint or carve on: opposite faces add up to ${Number(count) + 1}, as on a die.`;
+  `The numbers show which face is which, to paint or carve on: opposite faces add up to ${2 * dieFirstNumber(count) + Number(count) - 1}, as on a die.`;
 
 const OPEN_NOTE = 'The edges round the opening are left free.';
 
@@ -328,7 +420,10 @@ export interface DieFrontView {
   edges: Array<readonly [Flat, Flat]>;
   /** The outline the die makes against the background, round the outside. */
   outline: Array<Flat>;
-  /** The top face's front edge, which faces the viewer at its true length. */
+  /**
+   * A longest edge as long as the front shows one: on a D12 and a D20 the
+   * top face's front edge, which faces the viewer at its true length.
+   */
   frontEdge: readonly [Flat, Flat];
   width: number;
   /** Across faces: the die stands on one and the opposite one is on top. */
@@ -378,12 +473,37 @@ export const dieFrontView = (faces: DieFaces): DieFrontView => {
         seen.set(pairKey(corner, next), [flat(corner), flat(next)]);
       }),
     );
-  const top = unit.faces[0].corners;
-  // Turned so a top edge faces the front: the two corners nearest the viewer.
-  const [a, b] = [...top]
-    .sort((p, q) => unit.vertices[q][2] - unit.vertices[p][2])
-    .slice(0, 2)
-    .map(flat)
+  // Of the longest edges in view, the one the front shows longest, then the
+  // highest, then the leftmost.
+  const longest = Math.max(
+    ...unit.faces.flatMap(({ corners }) =>
+      corners.map((corner, index) =>
+        distance3(
+          unit.vertices[corner],
+          unit.vertices[corners[(index + 1) % corners.length]],
+        ),
+      ),
+    ),
+  );
+  const shown = ([p, q]: readonly [Flat, Flat]) =>
+    Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const [a, b] = [...seen.entries()]
+    .filter(([key]) => {
+      const [from, to] = key.split('-').map(Number);
+      return (
+        Math.abs(distance3(unit.vertices[from], unit.vertices[to]) - longest) <
+        1e-6
+      );
+    })
+    .map(([, edge]) => edge)
+    .reduce((best, edge) => {
+      const gain = shown(edge) - shown(best);
+      if (Math.abs(gain) > 1e-6) return gain > 0 ? edge : best;
+      const rise = edge[0][1] + edge[1][1] - (best[0][1] + best[1][1]);
+      if (Math.abs(rise) > 1e-6) return rise > 0 ? edge : best;
+      return edge[0][0] + edge[1][0] < best[0][0] + best[1][0] ? edge : best;
+    })
+    .slice()
     .sort((p, q) => p[0] - q[0]);
   const xs = unit.vertices.map(([x]) => x);
   return {
