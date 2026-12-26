@@ -181,6 +181,7 @@ export const ModelView = ({
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
     />
   );
 };

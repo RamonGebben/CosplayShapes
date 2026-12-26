@@ -53,6 +53,8 @@ export type FacetResult =
       model: ModelSpec;
       /** The steepest bevel on any edge, either way, in degrees. */
       largestBevel: number;
+      /** Whether a face is a seat the others are bevelled to sit on. */
+      seated: boolean;
     }
   | { ok: false; field: string; message: string };
 
@@ -472,5 +474,6 @@ export const facetPieces = (
       lines,
     },
     largestBevel,
+    seated: facets.some(facet => facet.seat),
   };
 };

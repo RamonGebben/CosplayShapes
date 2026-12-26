@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useCallback, useId } from 'react';
 import { Box } from '~/atoms/Box';
 import { CloseButton } from '~/atoms/CloseButton';
 import { useModalDialog } from '~/hooks/useModalDialog';
@@ -39,6 +39,11 @@ export const ModelDialog = ({
     onClose,
   );
   const titleId = `${useId()}-title`;
+  // Stable, as a new one would make the model tear down its WebGL scene.
+  const onModelUnavailable = useCallback(() => {
+    onClose();
+    onUnavailable?.();
+  }, [onClose, onUnavailable]);
 
   return (
     <Sheet ref={dialogRef} aria-labelledby={titleId} onClose={onDialogClose}>
@@ -72,10 +77,7 @@ export const ModelDialog = ({
             model={model}
             highlight={highlight}
             label={`${shapeName}, finished`}
-            onUnavailable={() => {
-              onClose();
-              onUnavailable?.();
-            }}
+            onUnavailable={onModelUnavailable}
             zoomable
           />
         )}

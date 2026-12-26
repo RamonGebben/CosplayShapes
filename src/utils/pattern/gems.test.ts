@@ -243,6 +243,15 @@ const CUT = {
 const OVAL_CUT = { ...CUT, depth: 75 };
 
 describe('brilliant cut', () => {
+  it('says to cut a flat back straight down, with or without thickness', () => {
+    [0, 4].forEach(thicknessMm => {
+      const { notes } = buildBrilliant(CUT, { thicknessMm });
+      expect(notes.some(note => note.startsWith('Cut the base'))).toBe(true);
+    });
+    const { notes } = buildBrilliant(CUT, { double: true });
+    expect(notes.some(note => note.startsWith('Cut the base'))).toBe(false);
+  });
+
   it('slopes the facets from the widest part up to a flat top', () => {
     const { pieces } = buildBrilliant(CUT);
     expect(pieces.map(piece => [piece.name, piece.cut])).toEqual([

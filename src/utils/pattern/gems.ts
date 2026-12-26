@@ -37,10 +37,10 @@ const BASE_NOTE =
   'Cut the base straight down. The facets sit on top of it, so their bottom edges are bevelled to sit flat.';
 
 /** The notes every gem shape gives, with the base's when it has a seat. */
-const gemNotes = (input: BuildInput, seat = 0) => [
-  ...(input.material.join === 'butt' ? [BEVEL_NOTE] : []),
-  ...(seat > 0 ? [BASE_NOTE] : []),
-];
+const gemNotes = (input: BuildInput, seated: boolean) =>
+  input.material.join === 'butt'
+    ? [BEVEL_NOTE, ...(seated ? [BASE_NOTE] : [])]
+    : [];
 
 /**
  * How far a flat-backed gem in foam lifts its facets: they sit on top of the
@@ -97,7 +97,7 @@ const withBaseBand = (
  */
 const finishGem = (
   input: BuildInput,
-  { pieces, model }: Extract<FacetResult, { ok: true }>,
+  { pieces, model, seated }: Extract<FacetResult, { ok: true }>,
   facts: Array<Fact>,
   seat: number,
   edgeKeys?: (edge: number) => Array<string>,
@@ -106,7 +106,8 @@ const finishGem = (
   pattern: {
     pieces,
     facts,
-    notes: gemNotes(input, seat),
+    // The base is cut square whenever there is one, thickness or not.
+    notes: gemNotes(input, seated),
     model:
       seat > 0 && model.kind === 'solid'
         ? withBaseBand(model, edgeKeys)
