@@ -344,6 +344,23 @@ describe('crystal point', () => {
     expect(lengthOf(top)).toBeCloseTo(17.5, 6);
   });
 
+  it('refuses a width under the tip that flares the column out', () => {
+    const result = buildPattern(
+      'crystal-point',
+      input({ ...CRYSTAL, topWidth: 60 }, { taper: true }),
+    );
+    expect(result).toMatchObject({ ok: false, field: 'topWidth' });
+  });
+
+  it('gives a double crystal’s longest edge to the bottom point too', () => {
+    const { facts } = buildCrystal(CRYSTAL, { double: true });
+    const bottom = facts.find(
+      fact => fact.label === 'Longest edge to the bottom point',
+    );
+    // Corners 25 mm out, the bottom point 25 mm below them.
+    expect(bottom?.lengths?.[0]).toBeCloseTo(Math.hypot(25, 25), 6);
+  });
+
   it('points both ends when asked', () => {
     const { pieces, facts } = buildCrystal(CRYSTAL, { double: true });
     expect(pieces.map(piece => piece.name)).toEqual([
