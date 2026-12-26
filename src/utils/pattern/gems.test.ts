@@ -317,6 +317,34 @@ const CRYSTAL = {
 };
 
 describe('crystal point', () => {
+  it('gives an inward-folding edge a negative bevel on both its sides', () => {
+    // A long tip on a short, narrowing column dips in where they meet.
+    const { pieces, facts } = buildCrystal(
+      { ...CRYSTAL, topWidth: 20, length: 30, tip: 100 },
+      { taper: true },
+    );
+    const inward = pieces.flatMap(piece =>
+      piece.edges.filter(edge => (edge.bevel ?? 0) < 0),
+    );
+    expect(inward.length).toBeGreaterThan(0);
+    Map.groupBy(inward, edge => edge.join).forEach(edges => {
+      expect(edges).toHaveLength(2);
+      expect(edges[0].bevel).toBeCloseTo(edges[1].bevel ?? 0, 6);
+    });
+    // The largest bevel counts either way.
+    const steepest = Math.max(
+      ...pieces.flatMap(piece =>
+        piece.edges.map(edge => Math.abs(edge.bevel ?? 0)),
+      ),
+    );
+    expect(
+      facts.find(fact => fact.label === 'Largest bevel')?.degrees,
+    ).toBeCloseTo(steepest, 6);
+    expect(
+      pieces.flatMap(piece => edgeBevels(piece).map(bevel => bevel.text)),
+    ).toContain(`${Math.round(inward[0].bevel ?? 0)}°`);
+  });
+
   it('cuts a straight crystal’s sides, tip facets and flat bottom', () => {
     const { pieces } = buildCrystal(CRYSTAL);
     expect(pieces.map(piece => [piece.name, piece.cut])).toEqual([
@@ -500,4 +528,24 @@ describe('step cut', () => {
     const result = buildPattern('step-cut', input({ ...STEP, table: 15 }));
     expect(result).toMatchObject({ ok: false, field: 'table' });
   });
+  it.each([
+    [1, false],
+    [2, false],
+    [3, false],
+    [2, true],
+    [3, true],
+  ])(
+    'folds every edge outwards, steps underneath too (%i steps, clipped %s)',
+    (steps, clipped) => {
+      const { pieces } = buildStep(
+        { ...STEP, steps },
+        { clipped, double: true },
+      );
+      pieces.forEach(piece =>
+        piece.edges.forEach(edge =>
+          expect(edge.bevel).toBeGreaterThanOrEqual(0),
+        ),
+      );
+    },
+  );
 });

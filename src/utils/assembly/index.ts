@@ -187,6 +187,10 @@ const BEVEL_ALONG = 1 - ALONG;
 /** Under half a degree an edge is cut straight down, so it gets no angle. */
 const STRAIGHT_DEGREES = 0.5;
 
+/**
+ * "45°" to slope in under the piece, "-45°" to slope out past its cut line.
+ * A plain hyphen, which every PDF font can print.
+ */
 export const bevelText = (degrees: number) => `${Math.round(degrees)}°`;
 
 /**
@@ -205,7 +209,7 @@ export const edgeBevels = (
   piece.edges.flatMap(edge => {
     if (
       edge.bevel === undefined ||
-      edge.bevel < STRAIGHT_DEGREES ||
+      Math.abs(edge.bevel) < STRAIGHT_DEGREES ||
       edge.points.length < 2
     )
       return [];

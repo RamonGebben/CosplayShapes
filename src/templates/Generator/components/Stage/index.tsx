@@ -64,6 +64,9 @@ export const Stage = ({
   const [showPages, setShowPages] = useState(false);
   const [showMarks, setShowMarks] = useState(false);
   const [webgl, setWebgl] = useState(true);
+  const bevelled = layout.placed.some(({ piece }) =>
+    piece.edges.some(edge => edge.bevel !== undefined),
+  );
   const [inspecting, setInspecting] = useState(false);
   // Kept mounted once opened, so closing runs the dialog's own close() and
   // focus goes back to the button that opened it.
@@ -161,6 +164,7 @@ export const Stage = ({
         <Legend
           guides={guides}
           pages={showPages}
+          bevels={showMarks && bevelled}
           litLabel={highlightLabel}
           unit={unit}
         />

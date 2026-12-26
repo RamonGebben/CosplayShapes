@@ -51,7 +51,7 @@ export type FacetResult =
       ok: true;
       pieces: Array<Piece>;
       model: ModelSpec;
-      /** The largest bevel on any edge, in degrees. */
+      /** The steepest bevel on any edge, either way, in degrees. */
       largestBevel: number;
     }
   | { ok: false; field: string; message: string };
@@ -308,7 +308,8 @@ const TOO_THICK = {
  * Cuts a faceted solid into a piece per facet, as for a gem. Facets of the
  * same size and shape share a piece. Every edge carries its join number,
  * and for foam and Worbla the bevel that lets two facets meet in a crisp
- * line. The pieces are the outside faces: the bevels take up the thickness.
+ * line, signed: positive slopes in under the piece, negative out past it.
+ * The pieces are the outside faces: the bevels take up the thickness.
  */
 export const facetPieces = (
   input: BuildInput,
@@ -326,11 +327,22 @@ export const facetPieces = (
       const between = Math.acos(
         Math.max(-1, Math.min(1, dot3(normals[a.face], normals[b.face]))),
       );
-      const seated = seam.sides.find(side => facets[side.face].seat);
-      // Meeting halfway, each edge takes half the turn between the faces.
-      // On a seat, the seat is cut square and the other edge takes the rest.
+      // Folding inwards, b's far corners stand in front of a's plane.
+      const far = facets[b.face].corners.find(
+        corner => corner !== seam.from && corner !== seam.to,
+      ) as number;
+      const inward =
+        dot3(normals[a.face], sub3(vertices[far], vertices[seam.from])) >
+        SAME_MM;
+      const seated = inward
+        ? undefined
+        : seam.sides.find(side => facets[side.face].seat);
+      // Meeting halfway, each edge takes half the turn between the faces:
+      // sloping in under the piece where they fold out, and out past the
+      // cut line, a negative angle, where they fold in. On a seat, the seat
+      // is cut square and the other edge takes the rest.
       const bevelFor = (face: number) => {
-        if (!seated) return degrees(between) / 2;
+        if (!seated) return ((inward ? -1 : 1) * degrees(between)) / 2;
         return face === seated.face ? 0 : Math.max(0, degrees(between) - 90);
       };
       return seam.sides.map(
@@ -352,12 +364,13 @@ export const facetPieces = (
       bevels: corners.map((_, edge) => bevelOf.get(`${face}:${edge}`) ?? 0),
     };
   });
-  const largestBevel = Math.max(...bevelOf.values());
+  const largestBevel = Math.max(...[...bevelOf.values()].map(Math.abs));
   if (butt && input.thicknessMm > 0) {
     const tooThin = shaped.some(
       ({ outline, bevels }) =>
-        // Each edge moves in by the thickness times its bevel's tangent:
-        // a piece with no inside face left can't be cut.
+        // Each edge moves in by the thickness times its bevel's tangent,
+        // or out for a negative one: a piece with no inside face left
+        // can't be cut.
         insetPolygon(
           outline,
           bevels.map(

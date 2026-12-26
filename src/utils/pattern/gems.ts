@@ -31,7 +31,7 @@ const outlineSize = (corners: Array<readonly [number, number]>) => {
 };
 
 const BEVEL_NOTE =
-  'Each piece is the outside of a facet. Tilt the knife from straight down by the angle printed on each edge, sloping in under the piece, and the facets meet in crisp lines.';
+  'Each piece is the outside of a facet. Tilt the knife from straight down by the angle printed on each edge and the facets meet in crisp lines. A plain angle, such as 30°, slopes in under the piece, so the back is smaller than the front. A negative one, such as -30°, slopes out past the cut line, so the back is bigger: the facets fold inwards there. Cut either one the wrong way and the gem comes out the wrong size.';
 
 const BASE_NOTE =
   'Cut the base straight down. The facets sit on top of it, so their bottom edges are bevelled to sit flat.';
@@ -493,8 +493,8 @@ const CORNER_SHRINK = 2 * Math.tan(Math.PI / 8);
  * An emerald-style step cut: a rectangle, or an octagon with clipped
  * corners, rising in steps to a flat top set in the same distance all
  * round, and down to a flat back or in steps to a small flat bottom. The
- * steps grow flatter towards the top and steeper towards the bottom, as on
- * a cut stone.
+ * steps grow flatter away from the widest part, both ways, so every edge
+ * folds outwards.
  */
 export const stepCut = (input: BuildInput): BuildResult => {
   const { steps, width, depth, height, table } = input.dims;
@@ -518,18 +518,22 @@ export const stepCut = (input: BuildInput): BuildResult => {
       y: below + seat + ((height - seat) * step) / steps,
     };
   });
-  // Steps down: each sets in less than the one above, so they steepen, to
-  // a small flat bottom. It stops well short of where a clipped corner's
-  // edge closes up, so every facet stays wide enough to cut.
+  // Steps down: each sets in more than the one above, so they flatten
+  // towards a small flat bottom and every edge folds outwards. It stops
+  // well short of where a clipped corner's edge closes up, so every facet
+  // stays wide enough to cut.
   const reach = double
     ? DOWN_REACH * deepestInset(girdle, Math.min(width, depth) / 2)
     : 0;
   const pavilion = double
     ? range(steps).map(index => {
-        const t = (index + 1) / steps;
+        const step = index + 1;
         return {
-          corners: insetPolygon(girdle, reach * (1 - (1 - t) ** 2)),
-          y: below * (1 - t),
+          corners: insetPolygon(
+            girdle,
+            (reach * (step * (step + 1))) / 2 / total,
+          ),
+          y: below * (1 - step / steps),
         };
       })
     : [];
