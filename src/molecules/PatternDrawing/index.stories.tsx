@@ -160,3 +160,34 @@ export const BevelAngles: Story = {
     await expect(angles).toHaveLength(facets.length * 3);
   },
 };
+
+const die = buildPattern('polyhedron-die', {
+  dims: { size: 150 },
+  options: { numbers: true },
+  choices: { faces: '12', measure: 'across' },
+  material: getMaterial('paper'),
+  thicknessMm: 0,
+  seamMm: 0,
+});
+
+if (!die.ok) throw new Error(die.message);
+
+/** A card net with face marks: each face of a D12 shows its number. */
+export const FaceNumbers: Story = {
+  args: {
+    layout: layoutPattern(die.pattern.pieces, PAPERS.a4),
+    title: 'Flat pattern for a numbered dodecahedron',
+    highlight: undefined,
+    showMarks: false,
+    showPages: false,
+    materialLabel: 'Card',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await Promise.all(
+      Array.from({ length: 12 }, (_, index) =>
+        expect(canvas.getByText(String(index + 1))).toBeInTheDocument(),
+      ),
+    );
+  },
+};

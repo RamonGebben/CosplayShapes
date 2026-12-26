@@ -60,6 +60,26 @@ describe('layoutPattern', () => {
   });
 });
 
+describe('layoutPattern order', () => {
+  it('keeps pieces of the same height in order, whatever the rounding', () => {
+    const [piece] = piecesFor('box', {
+      ...base,
+      dims: { width: 40, depth: 30, height: 20 },
+    });
+    // The same piece a hair taller, as rounding can leave a matching face.
+    const hair = {
+      ...piece,
+      id: 'Z',
+      cutLine: piece.cutLine.map(
+        ([x, y]) => [x * (1 + 1e-12), y * (1 + 1e-12)] as const,
+      ),
+    };
+    const ids = (pieces: Array<typeof piece>) =>
+      layoutPattern(pieces, PAPERS.a4).placed.map(placed => placed.piece.id);
+    expect(ids([piece, hair])).toEqual([piece.id, 'Z']);
+  });
+});
+
 describe('turnPiece', () => {
   it('swaps a piece’s width and height', () => {
     const [piece] = piecesFor('cylinder', {

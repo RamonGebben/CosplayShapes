@@ -22,7 +22,8 @@ export type ShapeSlug =
   | 'bipyramid'
   | 'brilliant-cut'
   | 'crystal-point'
-  | 'step-cut';
+  | 'step-cut'
+  | 'polyhedron-die';
 
 export type ShapeTier = 'basic' | 'complex';
 
@@ -55,7 +56,12 @@ export interface LengthField {
    * measurement. Without it a length must be more than 0.
    */
   min?: number;
+  /** A how-to-measure guide shown just above the field. */
+  help?: FieldHelp;
 }
+
+/** The how-to-measure guides a field can show: `die`, across faces or an edge. */
+export type FieldHelp = 'die';
 
 export interface CountField {
   kind: 'count';
@@ -1370,6 +1376,81 @@ export const SHAPES: Array<Shape> = [
         key: 'double',
         label: 'Steps underneath too',
         hint: 'Leave off for a flat back that sits on armour. Turn on for a whole stone that steps down to a small flat bottom.',
+        example: false,
+      },
+    ],
+  },
+  {
+    slug: 'polyhedron-die',
+    name: 'Polyhedron die',
+    category: 'faceted',
+    example: 'D20 die prop',
+    intro:
+      'A die with matching faces all round: 10 kites like a D10, 12 five-sided faces like a D12, or 20 triangles like a D20. Use it for giant dice, lanterns and magic orbs. Foam gets a piece for each face with its bevel marked; card folds up from one net.',
+    measure: 'faces',
+    fields: [
+      {
+        kind: 'length',
+        key: 'size',
+        label: 'Size',
+        example: 150,
+        edge: 'size',
+        help: 'die',
+        hint: 'Across faces, as a die sits on the table, or along one edge: pick which below.',
+      },
+    ],
+    choices: [
+      {
+        key: 'faces',
+        label: 'Faces',
+        values: [
+          {
+            value: '10',
+            label: '10',
+            hint: 'Ten kite-shaped faces, like a D10.',
+          },
+          {
+            value: '12',
+            label: '12',
+            hint: 'Twelve five-sided faces, like a D12.',
+          },
+          {
+            value: '20',
+            label: '20',
+            hint: 'Twenty triangles, like a D20.',
+          },
+        ],
+        example: '20',
+      },
+      {
+        key: 'measure',
+        label: 'Measure',
+        values: [
+          {
+            value: 'across',
+            label: 'Across',
+            hint: 'The size is across faces: from one flat face to the face opposite.',
+          },
+          {
+            value: 'edge',
+            label: 'Edge',
+            hint: 'The size is the edge length: along one side of a face, a long one on a D10.',
+          },
+        ],
+        example: 'across',
+      },
+    ],
+    options: [
+      {
+        key: 'open',
+        label: 'Leave a face open',
+        hint: 'Leaves out the bottom face, for a lantern or a light inside.',
+        example: false,
+      },
+      {
+        key: 'numbers',
+        label: 'Number the faces',
+        hint: 'Marks the faces as on a die, 0 to 9 on a D10 and from 1 up on the others, with opposite faces always adding up to the same.',
         example: false,
       },
     ],

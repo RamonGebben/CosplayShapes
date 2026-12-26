@@ -107,11 +107,21 @@ export const turnPiece = (piece: Piece): Piece => {
   );
 };
 
+/**
+ * Heights closer than this count as the same, so pieces of one size keep
+ * their order. Rounding differs between the server and the browser, and a
+ * tie broken by it would lay the pieces out differently on each.
+ */
+const SAME_HEIGHT_MM = 0.01;
+
 /** Shelf packing: tallest pieces first, filling rows across the sheet. */
 const shelfPack = (pieces: Array<Piece>, sheetWidth: number) => {
-  const sorted = [...pieces].sort(
-    (a, b) => pieceSize(b).height - pieceSize(a).height,
-  );
+  // Heights snapped to a step, so the comparison stays consistent: a
+  // tolerance on the difference isn't transitive, and an engine may then
+  // sort the same pieces differently.
+  const level = (piece: Piece) =>
+    Math.round(pieceSize(piece).height / SAME_HEIGHT_MM);
+  const sorted = [...pieces].sort((a, b) => level(b) - level(a));
   const result = sorted.reduce(
     (state, piece) => {
       const { width, height } = pieceSize(piece);

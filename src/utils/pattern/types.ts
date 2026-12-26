@@ -56,6 +56,17 @@ export interface Piece {
   folds: Array<Polyline>;
   notches: Array<Polyline>;
   label: Point;
+  /**
+   * Guide text marked on a face of the piece, such as a die's numbers:
+   * centred on `at`, `size` mm tall. Drawn faintly, under the lines.
+   */
+  faceMarks?: Array<FaceMark>;
+}
+
+export interface FaceMark {
+  text: string;
+  at: Point;
+  size: number;
 }
 
 /** A fact about the pattern for the readout: lengths in mm, or an angle. */

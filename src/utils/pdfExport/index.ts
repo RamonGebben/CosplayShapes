@@ -53,6 +53,8 @@ type Color = ReturnType<typeof rgb>;
 const INK = rgb(0.07, 0.07, 0.07);
 const GUIDE = rgb(0.11, 0.17, 0.84);
 const FAINT = rgb(0.55, 0.55, 0.58);
+/** Face marks, such as a die's numbers: light enough for lines to cross. */
+const FACE_MARK = rgb(0.82, 0.82, 0.84);
 /** The brand's yellow, deepened so it holds up on white paper. */
 const BRAND = rgb(0.79, 0.6, 0.05);
 
@@ -1102,6 +1104,23 @@ const tilePage = (
     endPath(),
   );
   const here = layout.placed.filter(placed => reaches(layout, placed, tile));
+  // Face marks go on first and faintly, so every line reads over them.
+  here.forEach(({ piece, x, y }) =>
+    (piece.faceMarks ?? []).forEach(mark =>
+      text(
+        page,
+        fonts.bold,
+        mark.text,
+        mark.at[0] + x + dx,
+        mark.at[1] + y + dy,
+        {
+          size: mark.size * PT,
+          align: 'centre',
+          color: FACE_MARK,
+        },
+      ),
+    ),
+  );
   here.forEach(({ piece, x, y }) => {
     const ox = x + dx;
     const oy = y + dy;

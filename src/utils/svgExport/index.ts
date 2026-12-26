@@ -72,6 +72,10 @@ export const patternSvg = (layout: Layout, materialLabel: string) => {
     const guides = pieceGuides(piece, x, y);
     return [
       `<g id="piece-${piece.id}">`,
+      ...(piece.faceMarks ?? []).map(
+        mark =>
+          `<text class="face" x="${round(x + mark.at[0])}" y="${round(y + mark.at[1])}" style="font-size:${round(mark.size)}px" text-anchor="middle" dominant-baseline="central">${escapeXml(mark.text)}</text>`,
+      ),
       `<path class="cut" d="${piecePath(piece, 'cutLine', x, y)}"/>`,
       ...piece.notches.map(
         mark => `<path class="notch" d="${toPath(mark, false, x, y)}"/>`,
@@ -95,6 +99,7 @@ export const patternSvg = (layout: Layout, materialLabel: string) => {
     `.score{fill:none;stroke:${SCORE_COLOR};stroke-width:0.25;stroke-dasharray:2 1.5}`,
     'text{font:3.5px sans-serif;fill:#000}',
     '.bevel{font-size:3px}',
+    '.face{fill:#ccc;font-weight:700}',
     '</style>',
     ...pieces,
     '</svg>',

@@ -5,8 +5,10 @@ import type {
   GeneratorAction,
   GeneratorState,
 } from '~/utils/generatorState';
-import type { Shape } from '~/utils/shapes';
+import { isDieFaces } from '~/utils/pattern';
+import type { Shape, ShapeField } from '~/utils/shapes';
 import { Choice } from './components/Choice';
+import { DieMeasureHelp } from './components/DieMeasureHelp';
 import { Measurement } from './components/Measurement';
 
 export interface SizeControlsProps {
@@ -21,6 +23,17 @@ export interface SizeControlsProps {
   /** Show only what this option reveals; leave out for the top level. */
   under?: string;
 }
+
+const helpOf = (field: ShapeField) =>
+  field.kind === 'length' ? field.help : undefined;
+
+/** The face count picked for a die, or the shape's example. */
+const dieFaces = (shape: Shape, state: GeneratorState) => {
+  const picked =
+    state.choices.faces ??
+    shape.choices?.find(choice => choice.key === 'faces')?.example;
+  return isDieFaces(picked) ? picked : '20';
+};
 
 /**
  * A shape's measurements, choices and toggles. Anything an option reveals
@@ -40,15 +53,19 @@ export const SizeControls = ({
   return (
     <>
       {here(shape.fields).map(field => (
-        <Measurement
-          key={field.key}
-          field={field}
-          state={state}
-          errors={errors}
-          dispatch={dispatch}
-          unitName={unitName}
-          onFocus={() => onEdge(field.edge)}
-        />
+        <Fragment key={field.key}>
+          {helpOf(field) === 'die' && (
+            <DieMeasureHelp faces={dieFaces(shape, state)} />
+          )}
+          <Measurement
+            field={field}
+            state={state}
+            errors={errors}
+            dispatch={dispatch}
+            unitName={unitName}
+            onFocus={() => onEdge(field.edge)}
+          />
+        </Fragment>
       ))}
       {here(shape.choices ?? []).map(choice => (
         <Choice

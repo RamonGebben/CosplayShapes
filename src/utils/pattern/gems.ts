@@ -273,7 +273,10 @@ const longestTo = (
     }),
   );
 
-const bevelFact = (input: BuildInput, largestBevel: number): Array<Fact> =>
+export const bevelFact = (
+  input: BuildInput,
+  largestBevel: number,
+): Array<Fact> =>
   input.material.join === 'butt'
     ? [{ label: 'Largest bevel', degrees: largestBevel }]
     : [];
