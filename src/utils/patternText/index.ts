@@ -303,16 +303,12 @@ export const screenLabels = (
           taken,
         };
       }
-      const spot = besideSpot(
-        { ...outline, minX: outline.minX + x, minY: outline.minY + y },
-        longest,
-        fontSize,
-        [
-          ...cutBoxes.filter((_, other) => other !== index),
-          ...taken,
-          ...offView,
-        ],
-      );
+      // Beside the cut line, not the outline, so a seam allowance is clear.
+      const spot = besideSpot(cutBoxes[index], longest, fontSize, [
+        ...cutBoxes.filter((_, other) => other !== index),
+        ...taken,
+        ...offView,
+      ]);
       return {
         labels: [
           ...labels,

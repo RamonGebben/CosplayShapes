@@ -290,7 +290,7 @@ export const besidePosition = ({
   area,
   obstacles = [],
 }: {
-  /** The piece's outline bounds, already moved onto the page. */
+  /** The piece's cut line bounds, already moved onto the page. */
   box: Box;
   /** The longer of the label's two lines, in mm. */
   width: number;
@@ -352,7 +352,7 @@ export const besidePosition = ({
 /**
  * Where a label sits wholly inside the visible part of a piece: across it
  * when there is room, else turned along it. The point is the title's
- * centre, as `labelPosition` gives it.
+ * centre, as the label is drawn.
  */
 export const fitLabel = (
   find: ReturnType<typeof spotFinder>,
@@ -444,14 +444,9 @@ const besideLabel = (
   tile: Tile,
   taken: Array<Box>,
 ) => {
-  const { dx, dy } = tileOffset(layout, tile);
-  const outline = bounds(placed.piece.outline);
   const position = besidePosition({
-    box: {
-      ...outline,
-      minX: outline.minX + placed.x + dx,
-      minY: outline.minY + placed.y + dy,
-    },
+    // The cut line, not the outline, so a seam allowance stays clear.
+    box: pageBox(layout, placed, tile),
     width,
     area: printable(layout),
     obstacles: [
