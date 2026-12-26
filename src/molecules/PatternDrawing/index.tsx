@@ -2,10 +2,11 @@
 
 import { BEVEL_INSET, MARK_RADIUS } from './components/PieceShape';
 import { TAIL, edgeBevels, edgeMarks } from '~/utils/assembly';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useTheme } from 'styled-components';
 import type { Layout } from '~/utils/layout';
-import { bounds } from '~/utils/pattern';
+import { screenLabels } from '~/utils/patternText';
+import { pieceLabel } from '~/utils/svgExport';
 import type { Unit } from '~/utils/units';
 import { PieceShape } from './components/PieceShape';
 import { Surface } from './components/Surface';
@@ -88,6 +89,25 @@ export const PatternDrawing = ({
   const labelSize = showDetail ? 13 / view.scale : undefined;
   // Join numbers read at 10 px however far the stage is zoomed.
   const markSize = showDetail && showMarks ? 10 / view.scale : undefined;
+  // Only a new layout, label text or zoom moves a label, not a highlight.
+  const labels = useMemo(
+    () =>
+      labelSize === undefined
+        ? []
+        : screenLabels(
+            layout.placed.map(({ piece, x, y }) => {
+              const { title, detail } = pieceLabel(piece, materialLabel);
+              return {
+                piece,
+                x,
+                y,
+                longest: Math.max(title.length, detail.length),
+              };
+            }),
+            labelSize,
+          ),
+    [layout, labelSize, materialLabel],
+  );
   return (
     <Surface ref={surface}>
       <Svg
@@ -161,7 +181,7 @@ export const PatternDrawing = ({
               </text>
             </g>
           ))}
-        {layout.placed.map(({ piece, x, y }) => (
+        {layout.placed.map(({ piece, x, y }, index) => (
           <PieceShape
             key={`lines-${piece.id}`}
             layer="lines"
@@ -171,6 +191,7 @@ export const PatternDrawing = ({
             line={hairline}
             highlight={highlight}
             labelSize={labelSize}
+            label={labels[index]}
             marks={
               markSize === undefined
                 ? []
@@ -187,16 +208,6 @@ export const PatternDrawing = ({
                 : edgeBevels(piece, markSize * BEVEL_INSET + 1.5 / view.scale)
             }
             materialLabel={materialLabel}
-            others={layout.placed
-              .filter(other => other.piece.id !== piece.id)
-              .map(other => {
-                const box = bounds(other.piece.cutLine);
-                return {
-                  ...box,
-                  minX: box.minX + other.x - x,
-                  minY: box.minY + other.y - y,
-                };
-              })}
           />
         ))}
       </Svg>

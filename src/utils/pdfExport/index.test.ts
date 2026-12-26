@@ -20,7 +20,7 @@ import {
   fitLabel,
   flowList,
   labelPlan,
-  labelPosition,
+  besidePosition,
   pageRanges,
   patternPdf,
   type PdfMeta,
@@ -178,41 +178,49 @@ describe('patternPdf', () => {
   });
 });
 
-describe('labelPosition', () => {
+describe('besidePosition', () => {
   const area = { x: 12, y: 12, width: 186, height: 273 };
-
-  it('keeps the title on the piece’s label point when it fits', () => {
-    expect(
-      labelPosition({
-        box: { minX: 40, minY: 40, width: 100, height: 60 },
-        anchor: [90, 70],
-        placement: 'across',
-        width: 30,
-        area,
-      }),
-    ).toEqual({ x: 90, y: 70 });
-  });
+  const narrow = { minX: 40, minY: 12, width: 9, height: 150 };
 
   it('sets the label just right of a piece too narrow to hold it', () => {
-    const position = labelPosition({
-      box: { minX: 12, minY: 12, width: 9, height: 150 },
-      anchor: [16.5, 87],
-      placement: 'beside',
-      width: 30,
-      area,
+    expect(besidePosition({ box: narrow, width: 30, area })).toMatchObject({
+      x: 52,
+      y: 87,
     });
-    expect(position).toEqual({ x: 24, y: 87 });
   });
 
-  it('pulls a label inside the page by its real width, not a fixed margin', () => {
-    const position = labelPosition({
-      box: { minX: -400, minY: 40, width: 600, height: 60 },
-      anchor: [-100, 70],
-      placement: 'across',
-      width: 20,
+  it('keeps clear of a label already set there', () => {
+    const first = besidePosition({ box: narrow, width: 30, area });
+    const second = besidePosition({
+      box: narrow,
+      width: 30,
       area,
+      obstacles: [first.box],
     });
-    expect(position.x).toBe(12 + 10 + 1);
+    expect(second.x).not.toBe(first.x);
+    expect(
+      second.box.minX >= first.box.minX + first.box.width ||
+        second.box.minX + second.box.width <= first.box.minX ||
+        second.box.minY >= first.box.minY + first.box.height ||
+        second.box.minY + second.box.height <= first.box.minY,
+    ).toBe(true);
+  });
+
+  it('never pulls a label back onto its own piece at the page edge', () => {
+    const atEdge = { minX: 12, minY: 40, width: 9, height: 150 };
+    const right = { minX: 24, minY: 0, width: 160, height: 300 };
+    const position = besidePosition({
+      box: atEdge,
+      width: 30,
+      area,
+      obstacles: [right],
+    });
+    expect(position.box.minX).toBeGreaterThanOrEqual(12);
+    const onPiece =
+      position.box.minX < atEdge.minX + atEdge.width &&
+      position.box.minY < atEdge.minY + atEdge.height &&
+      position.box.minY + position.box.height > atEdge.minY;
+    expect(onPiece).toBe(false);
   });
 });
 

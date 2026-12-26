@@ -36,7 +36,11 @@ import {
 } from '~/utils/layout';
 import { bounds, pieceSize, type Piece, type Polyline } from '~/utils/pattern';
 import { INSTAGRAM_HANDLE, PROFILES } from '~/utils/seo';
-import type { LabelPlacement } from '~/utils/patternText';
+import {
+  leastCrowded,
+  type Box,
+  type LabelPlacement,
+} from '~/utils/patternText';
 import { TAIL, bubblePath, edgeBevels, edgeMarks } from '~/utils/assembly';
 import { pieceLabel, piecePath, toPath } from '~/utils/svgExport';
 
@@ -270,47 +274,79 @@ const LABEL_PAD = 1.5;
 /** Less of a piece than this on a page (mm²) is a sliver, not a part. */
 const MIN_PART_MM2 = 4;
 
+/** How far a label set beside a piece keeps from it, in mm. */
+const BESIDE_GAP = 3;
+
 /**
- * Where a piece's label goes on one tile page, in page millimetres, when it
- * fits inside the piece nowhere: across the piece, turned along a tall
- * narrow one, or beside one too small for either (the same rule as the
- * on-screen drawing), pulled inside the printable area.
+ * Where a label goes beside a piece too small to hold it, in page
+ * millimetres: to its right, left, below or above, then tucked against a
+ * corner, each pulled inside the printable area, taking the first that
+ * keeps clear of the other pieces and labels on the page. The point is
+ * the title's left end and centre, as the label is drawn.
  */
-export const labelPosition = ({
+export const besidePosition = ({
   box,
-  anchor,
-  placement,
   width,
   area,
+  obstacles = [],
 }: {
   /** The piece's outline bounds, already moved onto the page. */
-  box: { minX: number; minY: number; width: number; height: number };
-  /** Where the piece wants its title, already moved onto the page. */
-  anchor: readonly [number, number];
-  placement: LabelPlacement;
+  box: Box;
   /** The longer of the label's two lines, in mm. */
   width: number;
   /** The printable area of the page. */
   area: Rect;
+  /** Other pieces and labels on the page, to keep clear of. */
+  obstacles?: Array<Box>;
 }) => {
   const clamp = (value: number, min: number, max: number) =>
     Math.min(max, Math.max(min, value));
   const { before, after } = REACH;
-  const right = area.x + area.width;
-  const bottom = area.y + area.height;
-  const [ax, ay] = anchor;
-  if (placement === 'along')
+  const right = box.minX + box.width;
+  const bottom = box.minY + box.height;
+  const middleX = box.minX + box.width / 2;
+  const middleY = box.minY + box.height / 2;
+  const at = (x: number, y: number) => {
+    const left = clamp(x, area.x + 1, area.x + area.width - width - 1);
+    const centre = clamp(y, area.y + before, area.y + area.height - after);
     return {
-      x: clamp(ax, area.x + before, right - after),
-      y: clamp(ay, area.y + width / 2 + 1, bottom - width / 2 - 1),
+      x: left,
+      y: centre,
+      box: {
+        minX: left,
+        minY: centre - before,
+        width,
+        height: before + after,
+      },
     };
-  const y = clamp(ay, area.y + before, bottom - after);
-  if (placement === 'beside')
-    return {
-      x: clamp(box.minX + box.width + 3, area.x + 1, right - width - 1),
-      y,
-    };
-  return { x: clamp(ax, area.x + width / 2 + 1, right - width / 2 - 1), y };
+  };
+  const besideRight = right + BESIDE_GAP;
+  const besideLeft = box.minX - BESIDE_GAP - width;
+  const under = bottom + BESIDE_GAP + before;
+  const over = box.minY - BESIDE_GAP - after;
+  const {
+    x,
+    y,
+    box: taken,
+  } = leastCrowded(
+    [
+      at(besideRight, middleY),
+      at(besideLeft, middleY),
+      at(middleX - width / 2, under),
+      at(middleX - width / 2, over),
+      at(besideRight, box.minY + before),
+      at(besideRight, bottom - after),
+      at(besideLeft, box.minY + before),
+      at(besideLeft, bottom - after),
+      at(box.minX, under),
+      at(right - width, under),
+      at(box.minX, over),
+      at(right - width, over),
+    ],
+    // Pulled back onto the page, a label could land on its own piece.
+    [box, ...obstacles],
+  );
+  return { x, y, box: taken };
 };
 
 /**
@@ -389,32 +425,43 @@ const labelWidth = (fonts: Fonts, piece: Piece, materialLabel: string) => {
   );
 };
 
+/** A placed piece's cut line bounds, moved onto a tile page. */
+const pageBox = (layout: Layout, { piece, x, y }: Placed, tile: Tile): Box => {
+  const { dx, dy } = tileOffset(layout, tile);
+  const box = bounds(piece.cutLine);
+  return { ...box, minX: box.minX + x + dx, minY: box.minY + y + dy };
+};
+
 /**
  * The fallback for a piece its label fits inside on no page: set once,
- * beside the piece, on the page holding the piece's label point.
+ * beside the piece, on the page holding the piece's label point, clear of
+ * the other pieces and of labels already set beside theirs on that page.
  */
 const besideLabel = (
   layout: Layout,
-  { piece, x, y }: Placed,
+  placed: Placed,
   width: number,
   tile: Tile,
-): PlacedLabel => {
+  taken: Array<Box>,
+) => {
   const { dx, dy } = tileOffset(layout, tile);
-  const outline = bounds(piece.outline);
-  return {
-    ...labelPosition({
-      box: {
-        ...outline,
-        minX: outline.minX + x + dx,
-        minY: outline.minY + y + dy,
-      },
-      anchor: [piece.label[0] + x + dx, piece.label[1] + y + dy],
-      placement: 'beside',
-      width,
-      area: printable(layout),
-    }),
-    placement: 'beside',
-  };
+  const outline = bounds(placed.piece.outline);
+  const position = besidePosition({
+    box: {
+      ...outline,
+      minX: outline.minX + placed.x + dx,
+      minY: outline.minY + placed.y + dy,
+    },
+    width,
+    area: printable(layout),
+    obstacles: [
+      ...layout.placed
+        .filter(other => other !== placed && reaches(layout, other, tile))
+        .map(other => pageBox(layout, other, tile)),
+      ...taken,
+    ],
+  });
+  return position;
 };
 
 /**
@@ -429,6 +476,8 @@ export const labelPlan = (
 ): Array<PiecePlan> => {
   const area = printable(layout);
   const inset = shrink(area, 1);
+  // Labels set beside pieces so far, page by page, for later ones to avoid.
+  const taken = new Map<string, Array<Box>>();
   return layout.placed.map(placed => {
     const width = labelWidth(fonts, placed.piece, materialLabel);
     const parts = layout.tiles
@@ -481,12 +530,17 @@ export const labelPlan = (
     const home =
       tiles.find(tile => tile.column === column && tile.row === row) ??
       tiles[0];
+    const onPage = taken.get(home.name) ?? [];
+    const beside = besideLabel(layout, placed, width, home, onPage);
+    taken.set(home.name, [...onPage, beside.box]);
     return {
       placed,
       parts: tiles.map(tile => ({
         tile,
         label:
-          tile === home ? besideLabel(layout, placed, width, tile) : undefined,
+          tile === home
+            ? { x: beside.x, y: beside.y, placement: 'beside' as const }
+            : undefined,
       })),
     };
   });
