@@ -9,7 +9,7 @@ keywords:
   - triangular prism net
   - crystal pattern
   - foam crystal template
-related: [tapered-prism, box, pyramid]
+related: [crystal-point, tapered-prism, box]
 ---
 
 A prism is a straight column with flat faces. Use three sides for a triangle, six for a hexagon, or more until it's almost round. It suits crystals and gems as well
@@ -22,9 +22,9 @@ as pillars and handles.
 - Faceted handles and grips
 - Pencil-shaped and hexagonal props
 
-For a crystal that narrows to one end, use the
-[tapered prism](/tapered-prism). For a crystal with a pointed tip, use the
-[crystal point](/crystal-point).
+For a crystal with a pointed tip, use the [crystal point](/crystal-point),
+and turn on **Narrow towards the tip** for one that narrows as it goes. For a
+column that narrows with a flat end, use the [tapered prism](/tapered-prism).
 
 ## How to measure
 

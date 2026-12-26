@@ -344,6 +344,13 @@ export const crystalPoint = (input: BuildInput): BuildResult => {
   const taper = Boolean(input.options.taper);
   const bottomTip = double ? input.dims.bottomTip : 0;
   const topWidth = taper ? input.dims.topWidth : width;
+  if (taper && topWidth >= width)
+    return {
+      ok: false,
+      field: 'topWidth',
+      message:
+        'Make it narrower than the width, or turn off Narrow towards the tip.',
+    };
   const bottomRing = ovalCorners(sides, width, depth);
   const topRing = ovalCorners(sides, topWidth, (topWidth * depth) / width);
   const total = bottomTip + length + tip;
@@ -357,13 +364,18 @@ export const crystalPoint = (input: BuildInput): BuildResult => {
       },
     ],
     bands: [{ name: 'Sides', keys: ['length', 'seam'] }],
-    top: { kind: 'point', y: total, name: 'Tip facets', keys: ['tip'] },
+    top: {
+      kind: 'point',
+      y: total,
+      name: 'Tip facets',
+      keys: ['tip', 'seam'],
+    },
     bottom: double
       ? {
           kind: 'point',
           y: 0,
           name: 'Bottom tip facets',
-          keys: ['bottomTip'],
+          keys: ['bottomTip', 'seam'],
         }
       : { kind: 'flat', name: 'Bottom' },
   });
@@ -385,6 +397,14 @@ export const crystalPoint = (input: BuildInput): BuildResult => {
       label: 'Longest edge to the tip',
       lengths: [longestTo(vertices, topCorners, sides * 2)],
     },
+    ...(double
+      ? [
+          {
+            label: 'Longest edge to the bottom point',
+            lengths: [longestTo(vertices, range(sides), sides * 2 + 1)],
+          },
+        ]
+      : []),
     ...bevelFact(input, result.largestBevel),
   ];
   return {
