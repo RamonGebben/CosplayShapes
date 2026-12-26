@@ -22,7 +22,8 @@ export type ShapeSlug =
   | 'bipyramid'
   | 'brilliant-cut'
   | 'crystal-point'
-  | 'step-cut';
+  | 'step-cut'
+  | 'dodecahedron';
 
 export type ShapeTier = 'basic' | 'complex';
 
@@ -1370,6 +1371,64 @@ export const SHAPES: Array<Shape> = [
         key: 'double',
         label: 'Steps underneath too',
         hint: 'Leave off for a flat back that sits on armour. Turn on for a whole stone that steps down to a small flat bottom.',
+        example: false,
+      },
+    ],
+  },
+  {
+    slug: 'dodecahedron',
+    name: 'Dodecahedron',
+    category: 'faceted',
+    example: 'D12 die prop',
+    intro:
+      'Twelve matching five-sided faces, like a D12 die. Use it for giant dice, lanterns and magic orbs, or cut it in half with a flat back to sit on armour. Foam gets a piece for each face with its bevel marked; card folds up from one net.',
+    measure: 'faces',
+    fields: [
+      {
+        kind: 'length',
+        key: 'size',
+        label: 'Size',
+        example: 150,
+        edge: 'size',
+        hint: 'Across faces, as a die sits on the table, or along one edge: pick which below.',
+      },
+    ],
+    choices: [
+      {
+        key: 'measure',
+        label: 'Measure',
+        values: [
+          {
+            value: 'across',
+            label: 'Across',
+            hint: 'The size is across faces: from one flat face to the face opposite.',
+          },
+          {
+            value: 'edge',
+            label: 'Edge',
+            hint: 'The size is the edge length: along one side of a face.',
+          },
+        ],
+        example: 'across',
+      },
+    ],
+    options: [
+      {
+        key: 'half',
+        label: 'Flat back',
+        hint: 'Cuts it through the middle so half stands off the armour, on a flat ten-sided base.',
+        example: false,
+      },
+      {
+        key: 'open',
+        label: 'Leave a face open',
+        hint: 'Leaves out the bottom face, for a lantern or a light inside. With a flat back, leaves out the base so it glues straight onto armour.',
+        example: false,
+      },
+      {
+        key: 'numbers',
+        label: 'Number the faces',
+        hint: 'Marks 1 to 12 on the faces as on a die, with opposite faces adding up to 13.',
         example: false,
       },
     ],

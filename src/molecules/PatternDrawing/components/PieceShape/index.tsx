@@ -81,6 +81,23 @@ export const PieceShape = ({
     : [];
   return (
     <g transform={translate}>
+      {(piece.faceMarks ?? []).map((mark, index) => (
+        <text
+          key={`face-${index}`}
+          x={round(mark.at[0])}
+          y={round(mark.at[1])}
+          textAnchor="middle"
+          dominantBaseline="central"
+          style={{
+            fontSize: round(mark.size),
+            fontWeight: 700,
+            fill: theme.color('quaternary'),
+            fillOpacity: 0.18,
+          }}
+        >
+          {mark.text}
+        </text>
+      ))}
       <path
         d={piecePath(piece, 'cutLine')}
         style={{ ...stroke, strokeWidth: CUT_LINE_PX, stroke: ink }}

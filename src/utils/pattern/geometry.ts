@@ -1,4 +1,11 @@
-import type { Hole, PatternEdge, Piece, Point, Polyline } from './types';
+import type {
+  FaceMark,
+  Hole,
+  PatternEdge,
+  Piece,
+  Point,
+  Polyline,
+} from './types';
 
 export const range = (count: number) =>
   Array.from({ length: count }, (_, index) => index);
@@ -331,6 +338,7 @@ interface PieceInput {
    * piece, as with a ring. Exports that print text at one point use it.
    */
   label?: Point;
+  faceMarks?: Array<FaceMark>;
 }
 
 /**
@@ -354,6 +362,14 @@ export const mapPiece = (
     folds: piece.folds.map(move),
     notches: piece.notches.map(move),
     label,
+    ...(piece.faceMarks
+      ? {
+          faceMarks: piece.faceMarks.map(mark => ({
+            ...mark,
+            at: move([mark.at])[0],
+          })),
+        }
+      : {}),
   };
 };
 
@@ -377,6 +393,7 @@ export const makePiece = ({
   seamMm,
   holes = [],
   label,
+  faceMarks,
 }: PieceInput): Piece => {
   const tabbed =
     tabs.length > 0 || tabSpans.length > 0
@@ -411,6 +428,7 @@ export const makePiece = ({
         inner.minX + inner.width / 2,
         inner.minY + inner.height / 2,
       ],
+      ...(faceMarks && faceMarks.length > 0 ? { faceMarks } : {}),
     },
     points => shift(points, -minX, -minY),
   );

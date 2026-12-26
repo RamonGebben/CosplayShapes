@@ -8,6 +8,7 @@ import {
 } from './geometry';
 import type {
   BuildInput,
+  FaceMark,
   ModelLine,
   ModelSpec,
   PatternEdge,
@@ -36,6 +37,17 @@ export interface Facet {
    * meeting halfway. A shallow facet can't meet a flat back halfway in foam.
    */
   seat?: boolean;
+  /**
+   * A face left open, such as a lantern's opening: it gets no piece and its
+   * edges no join. Its neighbours are bevelled as if it were a seat, so an
+   * open back sits flat on what it's glued to.
+   */
+  open?: boolean;
+  /**
+   * Guide text for the face, such as a die's number. Faces marked
+   * differently never share a piece, and a net marks each face with it.
+   */
+  mark?: string;
 }
 
 /** A closed solid made of flat faces, every edge shared by exactly two. */
@@ -180,20 +192,24 @@ interface Group {
 /**
  * Faces of the same size and shape share one piece, cut once for each.
  * Turned-over twins join it too unless `strict`, and so do faces from
- * another band: with tabs, both would put a tab on the wrong side.
+ * another band: with tabs, both would put a tab on the wrong side. Faces
+ * marked differently never share. Only the faces listed are grouped.
  */
 const groupFaces = (
   shaped: Array<Shaped>,
   facets: Array<Facet>,
   merge: 'all' | 'strict' | 'none',
+  faces: Array<number>,
 ) =>
-  shaped.reduce<Array<Group>>((groups, face, index) => {
+  faces.reduce<Array<Group>>((groups, index) => {
+    const face = shaped[index];
     const found =
       merge === 'none'
         ? undefined
         : groups
             .map(group => {
               const first = group.members[0].face;
+              if (facets[first].mark !== facets[index].mark) return undefined;
               if (
                 merge === 'strict' &&
                 facets[first].ring !== facets[index].ring
@@ -299,6 +315,27 @@ const assignTabs = (
   return fits ? tabbed : undefined;
 };
 
+/** How far a point is from the nearest edge of a polygon. */
+const edgeClearance = (polygon: Polyline, [px, py]: Point) =>
+  Math.min(
+    ...polygon.map(([ax, ay], index) => {
+      const [bx, by] = polygon[(index + 1) % polygon.length];
+      const [dx, dy] = [bx - ax, by - ay];
+      const t = Math.max(
+        0,
+        Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)),
+      );
+      return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    }),
+  );
+
+/** A face's guide text, sized to sit well inside the face. */
+const faceMark = (text: string, outline: Polyline, at: Point): FaceMark => ({
+  text,
+  at,
+  size: edgeClearance(outline, at) * 0.7,
+});
+
 const TOO_THICK = {
   ok: false,
   field: 'thickness',
@@ -338,7 +375,9 @@ export const facetPieces = (
         SAME_MM;
       const seated = inward
         ? undefined
-        : seam.sides.find(side => facets[side.face].seat);
+        : seam.sides.find(
+            side => facets[side.face].seat || facets[side.face].open,
+          );
       // Meeting halfway, each edge takes half the turn between the faces:
       // sloping in under the piece where they fold out, and out past the
       // cut line, a negative angle, where they fold in. On a seat, the seat
@@ -366,10 +405,14 @@ export const facetPieces = (
       bevels: corners.map((_, edge) => bevelOf.get(`${face}:${edge}`) ?? 0),
     };
   });
-  const largestBevel = Math.max(...[...bevelOf.values()].map(Math.abs));
+  const cutFaces = range(facets.length).filter(face => !facets[face].open);
+  const largestBevel = Math.max(
+    ...cutFaces.flatMap(face => shaped[face].bevels.map(Math.abs)),
+  );
   if (butt && input.thicknessMm > 0) {
-    const tooThin = shaped.some(
-      ({ outline, bevels }) =>
+    const tooThin = cutFaces.some(face => {
+      const { outline, bevels } = shaped[face];
+      return (
         // Each edge moves in by the thickness times its bevel's tangent,
         // or out for a negative one: a piece with no inside face left
         // can't be cut.
@@ -378,13 +421,14 @@ export const facetPieces = (
           bevels.map(
             bevel => input.thicknessMm * Math.tan((bevel * Math.PI) / 180),
           ),
-        ) === undefined,
-    );
+        ) === undefined
+      );
+    });
     if (tooThin) return TOO_THICK;
   }
 
   const layout = (merge: 'all' | 'strict' | 'none') => {
-    const groups = groupFaces(shaped, facets, merge);
+    const groups = groupFaces(shaped, facets, merge, cutFaces);
     const groupOf = new Map(
       groups.flatMap((group, index) =>
         group.members.map(member => [member.face, { index, member }] as const),
@@ -402,10 +446,13 @@ export const facetPieces = (
         (_, edge) => `${index}:${edge}`,
       ),
     );
-    const pairs = seams.map(
-      ({ sides: [a, b] }) =>
-        [edgeKey(a.face, a.edge), edgeKey(b.face, b.edge)] as const,
-    );
+    // An open face's edges are rims, joined to nothing.
+    const pairs = seams
+      .filter(({ sides }) => sides.every(side => !facets[side.face].open))
+      .map(
+        ({ sides: [a, b] }) =>
+          [edgeKey(a.face, a.edge), edgeKey(b.face, b.edge)] as const,
+      );
     const tabs = tabbed ? assignTabs(keys, pairs) : new Map<string, boolean>();
     return { groups, keys, pairs, tabs };
   };
@@ -415,7 +462,9 @@ export const facetPieces = (
 
   const joins = unionFind(keys);
   pairs.forEach(([a, b]) => joins.union(a, b));
+  const paired = new Set(pairs.flat());
   const numbers = keys.reduce<Map<string, number>>((found, key) => {
+    if (!paired.has(key)) return found;
     const root = joins.find(key);
     if (!found.has(root)) found.set(root, found.size + 1);
     return found;
@@ -434,7 +483,7 @@ export const facetPieces = (
       return {
         keys: edgeKeys(corners[edge], corners[(edge + 1) % corners.length]),
         points: [point, outline[(edge + 1) % outline.length]],
-        join: numbers.get(joins.find(key)),
+        join: paired.has(key) ? numbers.get(joins.find(key)) : undefined,
         ...(butt ? { bevel: bevels[edge] } : {}),
       };
     });
@@ -470,10 +519,179 @@ export const facetPieces = (
     model: {
       kind: 'solid',
       vertices,
-      faces: facets.map(({ corners }) => corners),
+      faces: cutFaces.map(face => facets[face].corners),
       lines,
     },
     largestBevel,
     seated: facets.some(facet => facet.seat),
   };
+};
+
+type Placed = Array<Point>;
+
+/** A seam's two sides, keyed by face and edge. */
+const sideKey = (face: number, edge: number) => `${face}:${edge}`;
+
+/**
+ * Turns and moves a face's outline so its edge `from` to `to` lands on the
+ * points given, the way a face folds out flat beside its neighbour.
+ */
+const placeOnto = (
+  outline: Polyline,
+  [from, to]: readonly [number, number],
+  [start, end]: readonly [Point, Point],
+): Placed => {
+  const [a, b] = [outline[from], outline[to]];
+  const turn =
+    Math.atan2(end[1] - start[1], end[0] - start[0]) -
+    Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  return outline.map(([x, y]) => {
+    const [dx, dy] = [x - a[0], y - a[1]];
+    return [start[0] + dx * cos - dy * sin, start[1] + dx * sin + dy * cos];
+  });
+};
+
+/**
+ * Whether two convex polygons overlap by more than a hair, by looking for a
+ * line between them along any of their edges (separating axes). Touching
+ * along an edge or at a corner doesn't count.
+ */
+const overlaps = (a: Placed, b: Placed) =>
+  [a, b].every(polygon =>
+    polygon.every((point, index) => {
+      const next = polygon[(index + 1) % polygon.length];
+      const axis: Point = [next[1] - point[1], point[0] - next[0]];
+      const span = (shape: Placed) =>
+        shape.map(([x, y]) => x * axis[0] + y * axis[1]);
+      const [sa, sb] = [span(a), span(b)];
+      const gap = Math.max(
+        Math.min(...sb) - Math.max(...sa),
+        Math.min(...sa) - Math.max(...sb),
+      );
+      return gap < -SAME_MM * Math.hypot(axis[0], axis[1]);
+    }),
+  );
+
+/**
+ * Unfolds a solid of convex faces into one flat net for card: the faces
+ * spread out from `root`, each folded out beside the first face it can
+ * reach, with a fold line along every edge still joined. The edges cut
+ * apart carry join numbers and every pair one glue tab. Open faces are left
+ * out and their edges become plain rims. Undefined when the faces would
+ * land on each other.
+ */
+export const facetNet = (
+  input: BuildInput,
+  { vertices, facets, edgeKeys }: FacetedSolid,
+  root: number,
+): Piece | undefined => {
+  const outlines = facets.map(({ corners }) => {
+    const points = corners.map(index => vertices[index]);
+    return flatten(points, faceNormal(points));
+  });
+  const seams = seamsOf(facets);
+  const partner = new Map(
+    seams.flatMap(({ sides: [a, b] }) => [
+      [sideKey(a.face, a.edge), b] as const,
+      [sideKey(b.face, b.edge), a] as const,
+    ]),
+  );
+  const placed = new Map<number, Placed>([[root, outlines[root]]]);
+  // Which edge of each placed face leads to which face folded out from it.
+  const children = new Map<string, { face: number; edge: number }>();
+  const queue = [root];
+  while (queue.length > 0) {
+    const face = queue.shift() as number;
+    const at = placed.get(face) as Placed;
+    facets[face].corners.forEach((_, edge) => {
+      const other = partner.get(sideKey(face, edge));
+      if (!other || facets[other.face].open || placed.has(other.face)) return;
+      const count = facets[other.face].corners.length;
+      // The neighbour runs along the shared edge the other way.
+      placed.set(
+        other.face,
+        placeOnto(
+          outlines[other.face],
+          [other.edge, (other.edge + 1) % count],
+          [at[(edge + 1) % at.length], at[edge]],
+        ),
+      );
+      children.set(sideKey(face, edge), other);
+      queue.push(other.face);
+    });
+  }
+  const shapes = [...placed.values()];
+  const clash = shapes.some((shape, index) =>
+    shapes.slice(index + 1).some(other => overlaps(shape, other)),
+  );
+  if (clash) return undefined;
+
+  // Round the net's edge: each face's edges in turn, stepping out into
+  // every face folded from it and back.
+  const rim: Array<{ face: number; edge: number }> = [];
+  const walk = (face: number, entry?: number) => {
+    const count = facets[face].corners.length;
+    range(entry === undefined ? count : count - 1)
+      .map(step => (entry === undefined ? step : (entry + 1 + step) % count))
+      .forEach(edge => {
+        const child = children.get(sideKey(face, edge));
+        if (child) walk(child.face, child.edge);
+        else rim.push({ face, edge });
+      });
+  };
+  walk(root);
+
+  const pointOf = (face: number, corner: number) => {
+    const shape = placed.get(face) as Placed;
+    return shape[corner % shape.length];
+  };
+  const outline = rim.map(({ face, edge }) => pointOf(face, edge));
+  const joinOf = new Map<string, number>();
+  const tabs: Array<number> = [];
+  const edges = rim.map(({ face, edge }, index): PatternEdge => {
+    const { corners } = facets[face];
+    const other = partner.get(sideKey(face, edge));
+    const glued = other && !facets[other.face].open;
+    const key = glued ? sideKey(other.face, other.edge) : undefined;
+    // The first edge of a pair met round the rim takes the number and tab.
+    const known = key === undefined ? undefined : joinOf.get(key);
+    const join = glued ? (known ?? joinOf.size + 1) : undefined;
+    if (glued && known === undefined) {
+      joinOf.set(sideKey(face, edge), join as number);
+      tabs.push(index);
+    }
+    return {
+      keys: edgeKeys(corners[edge], corners[(edge + 1) % corners.length]),
+      points: [outline[index], outline[(index + 1) % outline.length]],
+      ...(join === undefined ? {} : { join }),
+    };
+  });
+  const folds = [...children.entries()].map(([key]): Polyline => {
+    const [face, edge] = key.split(':').map(Number);
+    return [pointOf(face, edge), pointOf(face, edge + 1)];
+  });
+  const centre = (shape: Placed): Point => [
+    shape.reduce((sum, [x]) => sum + x, 0) / shape.length,
+    shape.reduce((sum, [, y]) => sum + y, 0) / shape.length,
+  ];
+  const faceMarks = [...placed.entries()].flatMap(([face, shape]) => {
+    const { mark } = facets[face];
+    return mark === undefined ? [] : [faceMark(mark, shape, centre(shape))];
+  });
+  return makePiece({
+    id: 'A',
+    name: 'Net',
+    cut: 1,
+    outline,
+    edges,
+    folds,
+    notches: outline.map((point, index) =>
+      notch(point, outline[(index + 1) % outline.length], 0.5, outline),
+    ),
+    tabs,
+    seamMm: input.seamMm,
+    label: centre(placed.get(root) as Placed),
+    faceMarks,
+  });
 };

@@ -159,6 +159,23 @@ describe('patternPdf', () => {
     expect(await guideText('paper')).not.toContain(caption);
   });
 
+  it('prints the numbers marked on a net’s faces', async () => {
+    const result = buildPattern('dodecahedron', {
+      dims: { size: 150 },
+      options: { numbers: true },
+      choices: { measure: 'across' },
+      material: getMaterial('paper'),
+      thicknessMm: 0,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const layout = layoutPattern(result.pattern.pieces, PAPERS.a4);
+    const doc = await PDFDocument.load(
+      await patternPdf(layout, PAPERS.a4, { ...META, title: 'Dodecahedron' }),
+    );
+    expect(doc.getPageCount()).toBe(layout.tiles.length + 1);
+  });
+
   it('writes a guide page plus one page per tile, at the paper’s true size', async () => {
     const layout = layoutFor(900);
     const bytes = await patternPdf(layout, PAPERS.a4, META);

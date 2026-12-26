@@ -36,4 +36,24 @@ describe('patternSvg', () => {
     );
     expect(svg).toContain('class="score"');
   });
+
+  it('writes the numbers marked on a net’s faces, light grey', () => {
+    const result = buildPattern('dodecahedron', {
+      dims: { size: 150 },
+      options: { numbers: true },
+      choices: { measure: 'across' },
+      material: getMaterial('paper'),
+      thicknessMm: 0,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const svg = patternSvg(
+      layoutPattern(result.pattern.pieces, PAPERS.a4),
+      'Card',
+    );
+    const numbers = [...svg.matchAll(/<text class="face"[^>]*>(\d+)<\/text>/g)];
+    expect(
+      numbers.map(([, text]) => Number(text)).sort((a, b) => a - b),
+    ).toEqual(Array.from({ length: 12 }, (_, index) => index + 1));
+  });
 });

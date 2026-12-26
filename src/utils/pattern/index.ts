@@ -11,6 +11,7 @@ import {
   truncatedCone,
 } from './round';
 import { coneHat, curledConeHat } from './coneHat';
+import { dodecahedron } from './dodecahedron';
 import { bipyramid, brilliantCut, crystalPoint, stepCut } from './gems';
 import { hatDome } from './hat';
 import { ellipsoid, paraboloidDish } from './ovalShapes';
@@ -20,6 +21,7 @@ import type { BuildInput, BuildResult } from './types';
 export type {
   BuildInput,
   BuildResult,
+  FaceMark,
   Fact,
   Hole,
   ModelLine,
@@ -57,6 +59,7 @@ const BUILDERS: Record<ShapeSlug, (input: BuildInput) => BuildResult> = {
   'brilliant-cut': brilliantCut,
   'crystal-point': crystalPoint,
   'step-cut': stepCut,
+  dodecahedron,
 };
 
 /** Five metres: past this a value is far more likely a unit slip than a prop. */

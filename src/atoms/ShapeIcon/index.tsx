@@ -41,6 +41,8 @@ export const SHAPE_ICON_PATHS: Record<ShapeSlug, string> = {
     'M6 4h10l3 3v8l-3 3H6l-3-3V7l3-3Zm2.5 3.5h5l1.5 1.5v4l-1.5 1.5h-5L7 13V9l1.5-1.5Z',
   bipyramid:
     'M11 2 3 11l8 9 8-9-8-9ZM3 11l5 1.5h6l5-1.5M11 2 8 12.5l3 7.5 3-7.5L11 2',
+  dodecahedron:
+    'M11 2l5.3 1.7 3.3 4.5v5.6l-3.3 4.5L11 20l-5.3-1.7-3.3-4.5V8.2l3.3-4.5L11 2Zm0 4.4 4.4 3.2-1.7 5.1H8.3L6.6 9.6 11 6.4ZM11 6.4V2m4.4 7.6 4.2-1.4m-5.9 6.5 2.6 3.6m-8-3.6-2.6 3.6m.9-8.7-4.2-1.4',
 };
 
 /** A line drawing of the shape, stroked in the current text colour. */
