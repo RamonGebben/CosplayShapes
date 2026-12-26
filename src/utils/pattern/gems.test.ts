@@ -487,6 +487,15 @@ describe('step cut', () => {
     expect(result).toMatchObject({ ok: false, field: 'corner' });
   });
 
+  it('asks for bigger corners when they close up before the flat top', () => {
+    const result = buildPattern(
+      'step-cut',
+      input({ ...STEP, corner: 5 }, { clipped: true }),
+    );
+    expect(result).toMatchObject({ ok: false, field: 'corner' });
+    expect(result.ok ? '' : result.message).toMatch(/bigger/);
+  });
+
   it('refuses a flat top too narrow for the depth', () => {
     const result = buildPattern('step-cut', input({ ...STEP, table: 15 }));
     expect(result).toMatchObject({ ok: false, field: 'table' });
