@@ -647,6 +647,32 @@ describe('solid models', () => {
       { double: false },
     ],
     [
+      'crystal-point',
+      {
+        sides: 5,
+        width: 50,
+        depth: 40,
+        length: 120,
+        tip: 35,
+        topWidth: 30,
+        bottomTip: 25,
+      },
+      { double: true, taper: true },
+    ],
+    [
+      'crystal-point',
+      {
+        sides: 6,
+        width: 50,
+        depth: 50,
+        length: 120,
+        tip: 35,
+        topWidth: 50,
+        bottomTip: 35,
+      },
+      { double: false, taper: false },
+    ],
+    [
       'tapered-prism',
       { sides: 8, top: 32, bottom: 40, height: 180 },
       { ends: true },

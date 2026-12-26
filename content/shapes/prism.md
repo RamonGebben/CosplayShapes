@@ -23,8 +23,8 @@ as pillars and handles.
 - Pencil-shaped and hexagonal props
 
 For a crystal that narrows to one end, use the
-[tapered prism](/tapered-prism). For a gem or a crystal pointed at both ends,
-use the [bipyramid](/bipyramid).
+[tapered prism](/tapered-prism). For a crystal with a pointed tip, use the
+[crystal point](/crystal-point).
 
 ## How to measure
 
@@ -50,8 +50,8 @@ use the [bipyramid](/bipyramid).
 
 ### How do I make a crystal prop?
 
-Make a hexagonal prism, or a tapered one, and cap one end with a short
-[pyramid](/pyramid) for a point. Several at different lengths make a cluster.
+Use the [crystal point](/crystal-point): a hexagonal column with a pointed
+tip, in one pattern. Several at different lengths make a cluster.
 
 ### How do I make a hexagonal prism net?
 

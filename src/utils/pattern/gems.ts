@@ -81,6 +81,160 @@ const withBaseBand = (
   };
 };
 
+type Corners = Array<readonly [number, number]>;
+
+/** One level of a stacked solid: its corners at a height. */
+export interface Ring {
+  corners: Corners;
+  y: number;
+  /** What the ring's own edges show. */
+  keys: Array<string>;
+}
+
+/** The faces between one ring and the next. */
+export interface Band {
+  name: string;
+  /** What the edges running from one ring to the next show. */
+  keys: Array<string>;
+}
+
+/** How a stack ends: in a point, or a flat face across its last ring. */
+export type StackEnd =
+  | { kind: 'point'; y: number; name: string; keys: Array<string> }
+  | { kind: 'flat'; name: string; seat?: boolean };
+
+const pairKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+
+/**
+ * A solid stacked from rings with the same number of corners, bottom to
+ * top, with a band of faces between each ring and the next and an end on
+ * each side. The facets run from the top band down, then the top end, then
+ * the bottom end, which is the order their pieces are listed in.
+ */
+export const stackedSolid = ({
+  rings,
+  bands,
+  top,
+  bottom,
+}: {
+  rings: Array<Ring>;
+  bands: Array<Band>;
+  top: StackEnd;
+  bottom: StackEnd;
+}) => {
+  const sides = rings[0].corners.length;
+  const at = (ring: number, corner: number) => ring * sides + (corner % sides);
+  const ringVertices = rings.flatMap(ring =>
+    ring.corners.map(([x, z]): Vertex => [x, ring.y, z]),
+  );
+  const topPoint = ringVertices.length;
+  const bottomPoint = topPoint + (top.kind === 'point' ? 1 : 0);
+  const vertices: Array<Vertex> = [
+    ...ringVertices,
+    ...(top.kind === 'point' ? [[0, top.y, 0] as Vertex] : []),
+    ...(bottom.kind === 'point' ? [[0, bottom.y, 0] as Vertex] : []),
+  ];
+  const last = rings.length - 1;
+  const keys = new Map<string, Array<string>>([
+    ...rings.flatMap((ring, index) =>
+      range(sides).map(
+        corner =>
+          [
+            pairKey(at(index, corner), at(index, corner + 1)),
+            ring.keys,
+          ] as const,
+      ),
+    ),
+    ...bands.flatMap((band, index) =>
+      range(sides).map(
+        corner =>
+          [
+            pairKey(at(index, corner), at(index + 1, corner)),
+            band.keys,
+          ] as const,
+      ),
+    ),
+    ...(top.kind === 'point'
+      ? range(sides).map(
+          corner => [pairKey(at(last, corner), topPoint), top.keys] as const,
+        )
+      : []),
+    ...(bottom.kind === 'point'
+      ? range(sides).map(
+          corner => [pairKey(at(0, corner), bottomPoint), bottom.keys] as const,
+        )
+      : []),
+  ]);
+  const endFacets = (end: StackEnd, ring: number, isTop: boolean) => {
+    if (end.kind === 'flat') {
+      const corners = range(sides).map(corner => at(ring, corner));
+      return [
+        {
+          corners: isTop ? corners : corners.reverse(),
+          name: end.name,
+          ...(end.seat ? { seat: true } : {}),
+        },
+      ];
+    }
+    const point = isTop ? topPoint : bottomPoint;
+    return range(sides).map(corner => ({
+      corners: isTop
+        ? [at(ring, corner), at(ring, corner + 1), point]
+        : [at(ring, corner + 1), at(ring, corner), point],
+      name: end.name,
+    }));
+  };
+  const groups = [
+    ...[...bands.keys()].reverse().map(index =>
+      range(sides).map(corner => ({
+        corners: [
+          at(index, corner),
+          at(index, corner + 1),
+          at(index + 1, corner + 1),
+          at(index + 1, corner),
+        ],
+        name: bands[index].name,
+      })),
+    ),
+    endFacets(top, last, true),
+    endFacets(bottom, 0, false),
+  ];
+  const facets: Array<Facet> = groups.flatMap((group, ring) =>
+    group.map(facet => ({ ...facet, ring })),
+  );
+  return {
+    vertices,
+    facets,
+    edgeKeys: (from: number, to: number) => keys.get(pairKey(from, to)) ?? [],
+  };
+};
+
+const TOO_THICK_TO_SEAT = {
+  ok: false,
+  field: 'thickness',
+  message:
+    'The material is thicker than the gem is tall. Use thinner material or make the gem taller.',
+} as const;
+
+/** The longest edge from a point to the ring next to it. */
+const longestTo = (
+  vertices: Array<Vertex>,
+  ring: Array<number>,
+  point: number,
+) =>
+  Math.max(
+    ...ring.map(index => {
+      const [x, y, z] = vertices[index];
+      const [px, py, pz] = vertices[point];
+      return Math.hypot(x - px, y - py, z - pz);
+    }),
+  );
+
+const bevelFact = (input: BuildInput, largestBevel: number): Array<Fact> =>
+  input.material.join === 'butt'
+    ? [{ label: 'Largest bevel', degrees: largestBevel }]
+    : [];
+
 /**
  * A gem round a ring of facets: up to a point, or to a flat top `table`
  * wide, and down to a flat back or, with `double`, a second point.
@@ -99,102 +253,63 @@ const buildGem = (input: BuildInput, table?: number): BuildResult => {
   // by its thickness and the whole gem keeps the height asked for.
   const seat =
     !double && input.material.join === 'butt' ? input.thicknessMm : 0;
-  if (seat >= height)
-    return {
-      ok: false,
-      field: 'thickness',
-      message:
-        'The material is thicker than the gem is tall. Use thinner material or make the gem taller.',
-    };
+  if (seat >= height) return TOO_THICK_TO_SEAT;
   const ring = ovalCorners(sides, width, depth);
+  const sloping = double ? 'Top facets' : 'Facets';
+  const girdle: Ring = {
+    corners: ring,
+    y: below + seat,
+    keys: ['width', 'depth'],
+  };
   const top =
     table === undefined
       ? undefined
       : ovalCorners(sides, table, (table * depth) / width);
-  const tip = sides;
-  const topCount = top === undefined ? 1 : sides;
-  const nadir = sides + topCount;
-  const vertices: Array<Vertex> = [
-    ...ring.map(([x, z]): Vertex => [x, below + seat, z]),
-    ...(top === undefined
-      ? [[0, below + height, 0] as Vertex]
-      : top.map(([x, z]): Vertex => [x, below + height, z])),
-    ...(double ? [[0, 0, 0] as Vertex] : []),
-  ];
-  const next = (index: number) => (index + 1) % sides;
-  const sloping = double ? 'Top facets' : 'Facets';
-  const facets: Array<Facet> = [
-    ...range(sides).map(index => ({
-      corners:
-        top === undefined
-          ? [index, next(index), tip]
-          : [index, next(index), tip + next(index), tip + index],
-      name: sloping,
-      ring: 0,
-    })),
-    ...(top === undefined
-      ? []
-      : [
-          {
-            corners: range(sides).map(index => tip + index),
-            name: 'Flat top',
-            ring: 1,
-          },
-        ]),
-    ...(double
-      ? range(sides).map(index => ({
-          corners: [next(index), index, nadir],
-          name: 'Bottom facets',
-          ring: 2,
-        }))
-      : [
-          {
-            corners: range(sides).reverse(),
-            name: 'Base',
-            ring: 2,
-            seat: true,
-          },
-        ]),
-  ];
-  const isTop = (index: number) => index >= tip && index < nadir;
-  const result = facetPieces(input, {
-    vertices,
-    facets,
-    edgeKeys: (from, to) => {
-      if (isTop(from) && isTop(to)) return ['table'];
-      if (isTop(from) || isTop(to)) return ['height', 'seam'];
-      if (from === nadir || to === nadir) return ['below', 'seam'];
-      return ['width', 'depth'];
-    },
+  const solid = stackedSolid({
+    rings:
+      top === undefined
+        ? [girdle]
+        : [girdle, { corners: top, y: below + height, keys: ['table'] }],
+    bands:
+      top === undefined ? [] : [{ name: sloping, keys: ['height', 'seam'] }],
+    top:
+      top === undefined
+        ? {
+            kind: 'point',
+            y: below + height,
+            name: sloping,
+            keys: ['height', 'seam'],
+          }
+        : { kind: 'flat', name: 'Flat top' },
+    bottom: double
+      ? { kind: 'point', y: 0, name: 'Bottom facets', keys: ['below', 'seam'] }
+      : { kind: 'flat', name: 'Base', seat: true },
   });
+  const result = facetPieces(input, solid);
   if (!result.ok) return result;
-  const slant = (point: Vertex) =>
-    Math.max(
-      ...range(sides).map(index => {
-        const [x, y, z] = vertices[index];
-        return Math.hypot(x - point[0], y - point[1], z - point[2]);
-      }),
-    );
+  const { vertices } = solid;
+  const girdleCorners = range(sides);
   const facts: Array<Fact> = [
     { label: 'Outside size', lengths: [...outlineSize(ring), below + height] },
     top === undefined
-      ? { label: 'Longest edge to the point', lengths: [slant(vertices[tip])] }
+      ? {
+          label: 'Longest edge to the point',
+          lengths: [longestTo(vertices, girdleCorners, sides)],
+        }
       : { label: 'Flat top', lengths: outlineSize(top) },
     ...(double
       ? [
           {
             label: 'Longest edge to the bottom point',
-            lengths: [slant(vertices[nadir])],
+            lengths: [longestTo(vertices, girdleCorners, vertices.length - 1)],
           },
         ]
       : []),
-    ...(input.material.join === 'butt'
-      ? [{ label: 'Largest bevel', degrees: result.largestBevel }]
-      : []),
+    ...bevelFact(input, result.largestBevel),
   ];
   const model =
     seat > 0 && result.model.kind === 'solid'
-      ? withBaseBand(result.model, range(sides), facets.length - 1)
+      ? withBaseBand(result.model, girdleCorners, solid.facets.length - 1)
       : result.model;
   return {
     ok: true,
@@ -218,3 +333,67 @@ export const bipyramid = (input: BuildInput): BuildResult => buildGem(input);
 
 export const brilliantCut = (input: BuildInput): BuildResult =>
   buildGem(input, input.dims.table);
+
+/**
+ * A crystal: a faceted column `length` long with a pointed tip, flat at the
+ * bottom or pointed there too, and narrowing towards the tip when tapered.
+ */
+export const crystalPoint = (input: BuildInput): BuildResult => {
+  const { sides, width, depth, length, tip } = input.dims;
+  const double = Boolean(input.options.double);
+  const taper = Boolean(input.options.taper);
+  const bottomTip = double ? input.dims.bottomTip : 0;
+  const topWidth = taper ? input.dims.topWidth : width;
+  const bottomRing = ovalCorners(sides, width, depth);
+  const topRing = ovalCorners(sides, topWidth, (topWidth * depth) / width);
+  const total = bottomTip + length + tip;
+  const solid = stackedSolid({
+    rings: [
+      { corners: bottomRing, y: bottomTip, keys: ['width', 'depth'] },
+      {
+        corners: topRing,
+        y: bottomTip + length,
+        keys: taper ? ['topWidth'] : ['width', 'depth'],
+      },
+    ],
+    bands: [{ name: 'Sides', keys: ['length', 'seam'] }],
+    top: { kind: 'point', y: total, name: 'Tip facets', keys: ['tip'] },
+    bottom: double
+      ? {
+          kind: 'point',
+          y: 0,
+          name: 'Bottom tip facets',
+          keys: ['bottomTip'],
+        }
+      : { kind: 'flat', name: 'Bottom' },
+  });
+  const result = facetPieces(input, solid);
+  if (!result.ok) return result;
+  const { vertices } = solid;
+  const topCorners = range(sides).map(index => sides + index);
+  const facts: Array<Fact> = [
+    {
+      label: 'Outside size',
+      lengths: [
+        ...outlineSize(bottomRing).map((size, axis) =>
+          Math.max(size, outlineSize(topRing)[axis]),
+        ),
+        total,
+      ],
+    },
+    {
+      label: 'Longest edge to the tip',
+      lengths: [longestTo(vertices, topCorners, sides * 2)],
+    },
+    ...bevelFact(input, result.largestBevel),
+  ];
+  return {
+    ok: true,
+    pattern: {
+      pieces: result.pieces,
+      facts,
+      notes: gemNotes(input),
+      model: result.model,
+    },
+  };
+};

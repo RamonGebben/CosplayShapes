@@ -9,20 +9,26 @@ const OVAL = { ...ROUND, depth: 45 };
 const input = (
   dims: Record<string, number>,
   {
+    taper = false,
     double = false,
     material = 'eva',
     thicknessMm = 0,
-  }: { double?: boolean; material?: MaterialId; thicknessMm?: number } = {},
+  }: {
+    taper?: boolean;
+    double?: boolean;
+    material?: MaterialId;
+    thicknessMm?: number;
+  } = {},
 ): BuildInput => ({
   dims,
-  options: { double },
+  options: { double, taper },
   material: getMaterial(material),
   thicknessMm,
   seamMm: 0,
 });
 
 const buildShape =
-  (slug: 'bipyramid' | 'brilliant-cut') =>
+  (slug: 'bipyramid' | 'brilliant-cut' | 'crystal-point') =>
   (...args: Parameters<typeof input>) => {
     const result = buildPattern(slug, input(...args));
     if (!result.ok) throw new Error(result.message);
@@ -31,6 +37,7 @@ const buildShape =
 
 const build = buildShape('bipyramid');
 const buildBrilliant = buildShape('brilliant-cut');
+const buildCrystal = buildShape('crystal-point');
 
 const sameLengthJoins = (pieces: ReturnType<typeof build>['pieces']) =>
   Map.groupBy(
@@ -274,4 +281,82 @@ describe('brilliant cut', () => {
     const result = buildPattern('brilliant-cut', input({ ...CUT, table: 100 }));
     expect(result).toMatchObject({ ok: false, field: 'table' });
   });
+});
+
+const CRYSTAL = {
+  sides: 6,
+  width: 50,
+  depth: 50,
+  length: 120,
+  tip: 35,
+  topWidth: 35,
+  bottomTip: 25,
+};
+
+describe('crystal point', () => {
+  it('cuts a straight crystal’s sides, tip facets and flat bottom', () => {
+    const { pieces } = buildCrystal(CRYSTAL);
+    expect(pieces.map(piece => [piece.name, piece.cut])).toEqual([
+      ['Sides', 6],
+      ['Tip facets', 6],
+      ['Bottom', 1],
+    ]);
+    // A hexagon's side is as long as its corners are far from the middle.
+    const [bottom, side] = pieces[0].edges;
+    expect(lengthOf(bottom)).toBeCloseTo(25, 6);
+    expect(lengthOf(side)).toBeCloseTo(120, 6);
+  });
+
+  it('bevels a hexagonal column at 30° and its square-on bottom at 45°', () => {
+    const { pieces } = buildCrystal(CRYSTAL);
+    const [bottom, side] = pieces[0].edges;
+    expect(side.bevel).toBeCloseTo(30, 6);
+    expect(bottom.bevel).toBeCloseTo(45, 6);
+  });
+
+  it('narrows a tapered column to the width under the tip', () => {
+    const { pieces } = buildCrystal(CRYSTAL, { taper: true });
+    const [bottom, , top] = pieces[0].edges;
+    expect(lengthOf(bottom)).toBeCloseTo(25, 6);
+    expect(lengthOf(top)).toBeCloseTo(17.5, 6);
+  });
+
+  it('points both ends when asked', () => {
+    const { pieces, facts } = buildCrystal(CRYSTAL, { double: true });
+    expect(pieces.map(piece => piece.name)).toEqual([
+      'Sides',
+      'Tip facets',
+      'Bottom tip facets',
+    ]);
+    expect(facts[0].lengths?.[2]).toBe(25 + 120 + 35);
+  });
+
+  it('gives every edge of a join the same length', () => {
+    [
+      buildCrystal({ ...CRYSTAL, depth: 35 }, { taper: true, double: true }),
+      buildCrystal({ ...CRYSTAL, sides: 5 }, { taper: true }),
+      buildCrystal(CRYSTAL, { material: 'paper', double: true }),
+    ].forEach(({ pieces }) => sameLengthJoins(pieces));
+  });
+
+  it.each([
+    [CRYSTAL, false],
+    [{ ...CRYSTAL, depth: 35 }, true],
+    [{ ...CRYSTAL, sides: 5 }, true],
+  ])(
+    'puts exactly one card tab on every seam (%o, double %s)',
+    (dims, double) => {
+      const { pieces } = buildCrystal(dims, {
+        double,
+        taper: true,
+        material: 'paper',
+      });
+      const seams = dims.sides * (double ? 5 : 4);
+      const tabs = pieces.reduce(
+        (sum, piece) => sum + tabCount(piece) * piece.cut,
+        0,
+      );
+      expect(tabs).toBe(seams);
+    },
+  );
 });

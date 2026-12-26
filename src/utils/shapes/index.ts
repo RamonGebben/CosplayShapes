@@ -20,7 +20,8 @@ export type ShapeSlug =
   | 'prism'
   | 'tapered-prism'
   | 'bipyramid'
-  | 'brilliant-cut';
+  | 'brilliant-cut'
+  | 'crystal-point';
 
 export type ShapeTier = 'basic' | 'complex';
 
@@ -1198,6 +1199,94 @@ export const SHAPES: Array<Shape> = [
         key: 'double',
         label: 'Point underneath too',
         hint: 'Leave off for a flat back that sits on armour. Turn on for a whole stone with a point underneath.',
+        example: false,
+      },
+    ],
+  },
+  {
+    slug: 'crystal-point',
+    name: 'Crystal point',
+    category: 'faceted',
+    example: 'Quartz crystal',
+    intro:
+      'A faceted crystal column ending in a pointed tip, flat at the bottom or pointed at both ends. Narrow it towards the tip for a shard. Each facet is its own piece, with its bevel marked for foam. Make several at different lengths for a cluster.',
+    measuresOutside: true,
+    bevelled: true,
+    fields: [
+      {
+        kind: 'count',
+        key: 'sides',
+        label: 'Sides',
+        example: 6,
+        min: 3,
+        max: 12,
+        edge: 'seam',
+        hint: 'Six for a quartz-style crystal. Fewer look sharper, more look rounder.',
+      },
+      {
+        kind: 'length',
+        key: 'width',
+        label: 'Width',
+        example: 50,
+        edge: 'width',
+        hint: 'Side to side, across the bottom of the column. The corners sit on an oval this wide.',
+      },
+      {
+        kind: 'length',
+        key: 'depth',
+        label: 'Depth',
+        example: 50,
+        edge: 'depth',
+        hint: 'Front to back, across the bottom of the column. The corners sit on an oval this deep.',
+      },
+      {
+        kind: 'length',
+        key: 'length',
+        label: 'Column length',
+        example: 120,
+        edge: 'length',
+        hint: 'Along the straight sides, from the bottom to where the tip starts.',
+      },
+      {
+        kind: 'length',
+        key: 'tip',
+        label: 'Tip length',
+        example: 35,
+        edge: 'tip',
+        hint: 'From where the tip starts straight up to its point.',
+      },
+      {
+        kind: 'length',
+        key: 'topWidth',
+        label: 'Width under the tip',
+        example: 35,
+        edge: 'topWidth',
+        hint: 'Side to side, where the column meets the tip. Its depth keeps the same shape.',
+        when: 'taper',
+        follows: { key: 'width', as: 'same' },
+      },
+      {
+        kind: 'length',
+        key: 'bottomTip',
+        label: 'Bottom tip length',
+        example: 25,
+        edge: 'bottomTip',
+        hint: 'From the bottom of the column straight down to the bottom point.',
+        when: 'double',
+        follows: { key: 'tip', as: 'same' },
+      },
+    ],
+    options: [
+      {
+        key: 'taper',
+        label: 'Narrow towards the tip',
+        hint: 'Tapers the column for a shard. Leave off for straight sides.',
+        example: false,
+      },
+      {
+        key: 'double',
+        label: 'Point at both ends',
+        hint: 'Leave off for a flat bottom that stands up or glues into a cluster.',
         example: false,
       },
     ],

@@ -71,8 +71,10 @@ rescaling before you print.
   [brilliant cut](/brilliant-cut) for a flat top, or a [bipyramid](/bipyramid)
   for a point.
 - **[Floating crystals](/patterns/floating-crystal):** a
-  [bipyramid](/bipyramid). For long crystals with straight sides, a
-  [prism](/prism).
+  [bipyramid](/bipyramid).
+- **[Crystal clusters](/patterns/crystal-cluster) and
+  [shards](/patterns/crystal-shard):** a [crystal point](/crystal-point), or
+  a [prism](/prism) for a column with a flat end.
 
 ## Printing at true scale
 

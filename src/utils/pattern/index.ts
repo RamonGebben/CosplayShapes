@@ -11,7 +11,7 @@ import {
   truncatedCone,
 } from './round';
 import { coneHat, curledConeHat } from './coneHat';
-import { bipyramid, brilliantCut } from './gems';
+import { bipyramid, brilliantCut, crystalPoint } from './gems';
 import { hatDome } from './hat';
 import { ellipsoid, paraboloidDish } from './ovalShapes';
 import { angledCylinder, curvedHorn, elbow } from './tube';
@@ -55,6 +55,7 @@ const BUILDERS: Record<ShapeSlug, (input: BuildInput) => BuildResult> = {
   'tapered-prism': taperedPrism,
   bipyramid,
   'brilliant-cut': brilliantCut,
+  'crystal-point': crystalPoint,
 };
 
 /** Five metres: past this a value is far more likely a unit slip than a prop. */
