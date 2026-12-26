@@ -41,6 +41,7 @@ const withBaseBand = (
   model: Extract<ModelSpec, { kind: 'solid' }>,
   ring: Array<number>,
   base: number,
+  edgeKeys: (edge: number) => Array<string> = () => ['width', 'depth'],
 ): ModelSpec => {
   const start = model.vertices.length;
   const under = (index: number) => start + index;
@@ -67,7 +68,7 @@ const withBaseBand = (
     lines: [
       ...model.lines,
       ...ring.map((_, index) => ({
-        keys: ['width', 'depth'],
+        keys: edgeKeys(index),
         points: [
           [model.vertices[ring[index]][0], 0, model.vertices[ring[index]][2]],
           [
@@ -514,6 +515,12 @@ const STEP_ERRORS = {
     field: 'corner',
     message: 'Make the corners smaller than half the gem’s depth and width.',
   },
+  tinyCorner: {
+    ok: false,
+    field: 'corner',
+    message:
+      'The corners are too small for this flat top: they close up before the top. Make the corners bigger or the flat top wider.',
+  },
   table: {
     ok: false,
     field: 'table',
@@ -521,6 +528,9 @@ const STEP_ERRORS = {
       'The flat top is too small for this gem’s depth. Make the flat top or the depth bigger, or the corners smaller.',
   },
 } as const;
+
+/** How much shorter each edge of a clipped corner gets per unit of inset. */
+const CORNER_SHRINK = 2 * Math.tan(Math.PI / 8);
 
 /**
  * An emerald-style step cut: a rectangle, or an octagon with clipped
@@ -560,7 +570,9 @@ export const stepCut = (input: BuildInput): BuildResult => {
   // Steps down: each sets in less than the one above, so they steepen, to
   // a small flat bottom. It stops well short of where a clipped corner's
   // edge closes up, so every facet stays wide enough to cut.
-  const reach = DOWN_REACH * deepestInset(girdle, Math.min(width, depth) / 2);
+  const reach = double
+    ? DOWN_REACH * deepestInset(girdle, Math.min(width, depth) / 2)
+    : 0;
   const pavilion = double
     ? range(steps).map(index => {
         const t = (index + 1) / steps;
@@ -571,7 +583,11 @@ export const stepCut = (input: BuildInput): BuildResult => {
       })
     : [];
   if ([...crown, ...pavilion].some(ring => ring.corners === undefined))
-    return STEP_ERRORS.table;
+    return clipped &&
+      corner * Math.SQRT2 <= CORNER_SHRINK * inset &&
+      Math.min(width, depth) - 2 * corner > CORNER_SHRINK * inset
+      ? STEP_ERRORS.tinyCorner
+      : STEP_ERRORS.table;
   const sideKeys = (edge: number) => {
     if (clipped && edge % 2 === 1) return ['corner'];
     const side = clipped ? edge / 2 : edge;
@@ -626,6 +642,7 @@ export const stepCut = (input: BuildInput): BuildResult => {
           result.model,
           range(girdle.length).map(index => girdleStart + index),
           solid.facets.length - 1,
+          sideKeys,
         )
       : result.model;
   return {
