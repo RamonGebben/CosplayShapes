@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { initialState } from '~/utils/generatorState';
+import { toSearch } from '~/utils/shareUrl';
 import { track, trackDownload } from '.';
 
 const shareEvent = {
@@ -49,14 +51,21 @@ describe('trackDownload', () => {
     vi.unstubAllGlobals();
   });
 
-  it('adds the paper, material and unit from the settings', () => {
+  it('adds the paper, material, unit and every setting from the state', () => {
     const umamiTrack = vi.fn();
     vi.stubGlobal('window', { umami: { track: umamiTrack } });
+    const state = initialState('cylinder', {
+      paper: 'a4',
+      material: 'eva',
+      unit: 'cm',
+    });
 
-    trackDownload(
-      { paper: 'a4', material: 'eva', unit: 'cm' },
-      { shape: 'cylinder', format: 'pdf', page: '/cylinder', source: 'embed' },
-    );
+    trackDownload(state, {
+      shape: 'cylinder',
+      format: 'pdf',
+      page: '/cylinder',
+      source: 'embed',
+    });
 
     expect(umamiTrack).toHaveBeenCalledWith('pattern-download', {
       shape: 'cylinder',
@@ -66,6 +75,7 @@ describe('trackDownload', () => {
       paper: 'a4',
       material: 'eva',
       unit: 'cm',
+      settings: toSearch(state),
     });
   });
 });

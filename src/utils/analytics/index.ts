@@ -1,10 +1,11 @@
 import type { GeneratorState } from '~/utils/generatorState';
+import { toSearch } from '~/utils/shareUrl';
 import type { ShapeSlug } from '~/utils/shapes';
 
 /**
  * Every event the site sends to Umami, with the data each carries. Values are
- * picked from short lists (shape, format, paper...), never measurements, so
- * Umami's breakdowns stay readable.
+ * picked from short lists (shape, format, paper...) so Umami's breakdowns stay
+ * readable; a download's measurements ride along in one `settings` string.
  */
 export interface AnalyticsEvents {
   /** A pattern file was made and handed to the browser. */
@@ -20,6 +21,11 @@ export interface AnalyticsEvents {
     paper: GeneratorState['paper'];
     material: GeneratorState['material'];
     unit: GeneratorState['unit'];
+    /**
+     * Every setting the pattern was made with, as the share link's query
+     * (`v=1&unit=cm&...`): on `page` it opens the same pattern again.
+     */
+    settings: string;
   };
   /** A link to the pattern was shared or copied. */
   'pattern-share': {
@@ -55,7 +61,7 @@ export const track = <Name extends keyof AnalyticsEvents>(
 
 /** A pattern download, with the settings it was made with read off `state`. */
 export const trackDownload = (
-  state: Pick<GeneratorState, 'paper' | 'material' | 'unit'>,
+  state: GeneratorState,
   event: Pick<
     AnalyticsEvents['pattern-download'],
     'shape' | 'format' | 'page' | 'source'
@@ -66,4 +72,5 @@ export const trackDownload = (
     paper: state.paper,
     material: state.material,
     unit: state.unit,
+    settings: toSearch(state),
   });
