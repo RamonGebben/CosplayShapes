@@ -5,7 +5,7 @@ import type { ShapeSlug } from '~/utils/shapes';
 /**
  * Every event the site sends to Umami, with the data each carries. Values are
  * picked from short lists (shape, format, paper...) so Umami's breakdowns stay
- * readable. Measurements are never sent: they're the maker's body, and the
+ * readable. No event carries measurements: they're the maker's body, and the
  * site promises they stay in the browser.
  */
 export interface AnalyticsEvents {
