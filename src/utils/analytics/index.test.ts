@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initialState } from '~/utils/generatorState';
-import { toSearch } from '~/utils/shareUrl';
 import { track, trackDownload } from '.';
 
 const shareEvent = {
@@ -51,7 +50,7 @@ describe('trackDownload', () => {
     vi.unstubAllGlobals();
   });
 
-  it('adds the paper, material, unit and every setting from the state', () => {
+  it('adds the settings from the state, without its sizes', () => {
     const umamiTrack = vi.fn();
     vi.stubGlobal('window', { umami: { track: umamiTrack } });
     const state = initialState('cylinder', {
@@ -75,7 +74,8 @@ describe('trackDownload', () => {
       paper: 'a4',
       material: 'eva',
       unit: 'cm',
-      settings: toSearch(state),
+      settings: expect.not.stringContaining('height'),
+      customSize: false,
     });
   });
 });

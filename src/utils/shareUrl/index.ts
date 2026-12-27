@@ -71,6 +71,34 @@ export const toSearch = (state: GeneratorState) => {
   ]).toString();
 };
 
+/** The query keys a shape's sizes go under, both as typed and given across. */
+const sizeKeys = (slug: ShapeSlug) =>
+  getShape(slug).fields.flatMap(({ key }) => [key, `${key}${DIAMETER_SUFFIX}`]);
+
+/** A query split into the shape's sizes and every other setting. */
+const splitSizes = (state: GeneratorState) => {
+  const keys = sizeKeys(state.slug);
+  const entries = [...new URLSearchParams(toSearch(state))];
+  return {
+    sizes: new URLSearchParams(
+      entries.filter(([key]) => keys.includes(key)),
+    ).toString(),
+    rest: new URLSearchParams(
+      entries.filter(([key]) => !keys.includes(key)),
+    ).toString(),
+  };
+};
+
+/**
+ * The settings with the sizes left out, which say nothing about the maker's
+ * body, and whether those sizes differ from the shape's example.
+ */
+export const withoutSizes = (state: GeneratorState) => {
+  const { sizes, rest } = splitSizes(state);
+  const example = splitSizes(initialState(state.slug, { unit: state.unit }));
+  return { settings: rest, customSize: sizes !== example.sizes };
+};
+
 /**
  * The link that opens this exact pattern, for the PDF's QR code and sharing.
  * On the live site by default; pass the page's origin to stay on this host.
