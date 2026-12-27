@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { track, trackDownload } from '.';
+import {
+  generatorReducer,
+  initialState,
+  type GeneratorAction,
+  type GeneratorState,
+} from '~/utils/generatorState';
+import { downloadSettings, track, trackDownload } from '.';
 
 const shareEvent = {
   shape: 'cylinder',
@@ -44,28 +50,110 @@ describe('track', () => {
   });
 });
 
+describe('downloadSettings', () => {
+  const changed = (action: GeneratorAction) =>
+    generatorReducer(initialState('cylinder'), action);
+
+  it('sends each setting as its own value, and no size', () => {
+    expect(downloadSettings(initialState('cylinder'))).toEqual({
+      paper: 'a4',
+      material: 'eva',
+      unit: 'cm',
+      customSize: false,
+      compensate: true,
+      thicknessMm: 6,
+      seam: false,
+      seamMm: 0,
+      'option.ends': false,
+    });
+  });
+
+  it('names the shape’s choices', () => {
+    expect(downloadSettings(initialState('dome'))).toMatchObject({
+      'choice.profile': expect.any(String),
+    });
+  });
+
+  it('rounds thickness to the half millimetre and seams to the millimetre', () => {
+    const state = [
+      { type: 'thickness', value: '2.3' },
+      { type: 'seam', value: true },
+      { type: 'seamAmount', value: '0.84' },
+    ].reduce<GeneratorState>(
+      (current, action) => generatorReducer(current, action as GeneratorAction),
+      initialState('cylinder'),
+    );
+
+    expect(downloadSettings(state)).toMatchObject({
+      thicknessMm: 2.5,
+      seam: true,
+      seamMm: 8,
+    });
+  });
+
+  it('says whether the sizes differ from the example', () => {
+    expect(
+      downloadSettings(initialState('cylinder', { unit: 'in' })).customSize,
+    ).toBe(false);
+    expect(
+      downloadSettings(changed({ type: 'dim', key: 'height', value: '42' }))
+        .customSize,
+    ).toBe(true);
+  });
+
+  it('reads the example as the example however it was typed', () => {
+    expect(
+      downloadSettings(
+        changed({ type: 'dim', key: 'circumference', value: '28' }),
+      ).customSize,
+    ).toBe(false);
+    expect(
+      downloadSettings(
+        changed({ type: 'diameter', key: 'circumference', value: '8.91' }),
+      ).customSize,
+    ).toBe(false);
+  });
+});
+
 describe('trackDownload', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('adds the paper, material and unit from the settings', () => {
+  it('sends the download with the settings read off the state', () => {
     const umamiTrack = vi.fn();
     vi.stubGlobal('window', { umami: { track: umamiTrack } });
+    const state = initialState('cylinder');
 
-    trackDownload(
-      { paper: 'a4', material: 'eva', unit: 'cm' },
-      { shape: 'cylinder', format: 'pdf', page: '/cylinder', source: 'embed' },
-    );
+    trackDownload(state, {
+      shape: 'cylinder',
+      format: 'pdf',
+      page: '/cylinder',
+      source: 'embed',
+    });
 
     expect(umamiTrack).toHaveBeenCalledWith('pattern-download', {
       shape: 'cylinder',
       format: 'pdf',
       page: '/cylinder',
       source: 'embed',
-      paper: 'a4',
-      material: 'eva',
-      unit: 'cm',
+      ...downloadSettings(state),
     });
+  });
+
+  it('never throws into the download', () => {
+    vi.stubGlobal('window', { umami: { track: vi.fn() } });
+
+    expect(() =>
+      trackDownload(
+        { ...initialState('cylinder'), slug: 'no-such-shape' as 'cylinder' },
+        {
+          shape: 'cylinder',
+          format: 'pdf',
+          page: '/cylinder',
+          source: 'embed',
+        },
+      ),
+    ).not.toThrow();
   });
 });
