@@ -12,7 +12,6 @@ import {
   shareUrl,
   stateFromSearch,
   toSearch,
-  withoutSizes,
 } from '.';
 
 const parse = (query: string) =>
@@ -275,41 +274,5 @@ describe('isReadableVersion', () => {
 
   it('refuses a version it doesn’t know', () => {
     expect(isReadableVersion(new URLSearchParams('v=2&unit=cm'))).toBe(false);
-  });
-});
-
-describe('withoutSizes', () => {
-  const resized = (action: GeneratorAction) =>
-    generatorReducer(initialState('cylinder'), action);
-
-  it('leaves out every size, as typed or given across', () => {
-    const across = resized({
-      type: 'diameter',
-      key: 'circumference',
-      value: '9',
-    });
-    const keys = Object.keys(parse(withoutSizes(across).settings));
-
-    expect(keys).not.toContain('circumference');
-    expect(keys).not.toContain('circumference_d');
-    expect(keys).not.toContain('height');
-  });
-
-  it('keeps the settings that are not sizes', () => {
-    const query = parse(withoutSizes(initialState('cylinder')).settings);
-
-    expect(query).toMatchObject({ v: '1', unit: 'cm', ends: '0', paper: 'a4' });
-    expect(query.material).toBe('eva');
-  });
-
-  it('says whether the sizes differ from the example', () => {
-    expect(withoutSizes(initialState('cylinder')).customSize).toBe(false);
-    expect(
-      withoutSizes(initialState('cylinder', { unit: 'in' })).customSize,
-    ).toBe(false);
-    expect(
-      withoutSizes(resized({ type: 'dim', key: 'height', value: '42' }))
-        .customSize,
-    ).toBe(true);
   });
 });
