@@ -27,7 +27,10 @@ describe('toSearch', () => {
       unit: 'in',
       circumference: '11.02',
       height: '2.36',
+      head: '22.44',
+      ease: '1.97',
       ends: '0',
+      helmet: '0',
       material: 'eva',
       thickness: '6',
       compensate: '1',
@@ -235,7 +238,9 @@ describe('query keys', () => {
  * Links already out in the world: printed on PDFs as QR codes, pasted into
  * blogs as embeds, stored in cosplan blocks. Each must keep building the same
  * pattern. If one of these fails, a key changed meaning: bump `v` and migrate
- * in `stateFromSearch` instead of editing the expectation.
+ * in `stateFromSearch` instead of editing the expectation. Settings added
+ * since are written back too, so the link only has to come back with every
+ * key it set unchanged.
  */
 describe('frozen v=1 links', () => {
   it.each([
@@ -256,9 +261,11 @@ describe('frozen v=1 links', () => {
     ],
   ] as const)('%s still reads as it was written', (slug, query, dims) => {
     const state = stateFromSearch(slug, new URLSearchParams(query));
-    expect(toSearch(state)).toBe(query);
+    expect(parse(toSearch(state))).toMatchObject(parse(query));
     const { input, errors } = toBuildInput(state);
     expect(errors).toEqual({});
+    // A link from before the helmet option builds the shape closed.
+    expect(input.options.helmet ?? false).toBe(false);
     Object.entries(dims).forEach(([key, mm]) =>
       expect(input.dims[key]).toBeCloseTo(mm, 6),
     );

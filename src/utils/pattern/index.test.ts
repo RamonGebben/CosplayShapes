@@ -293,6 +293,82 @@ describe('buildPattern', () => {
     expect(edgeLength(pattern, 'head') * 8).toBeCloseTo(600, 0);
   });
 
+  it('cuts the head opening in a cylinder’s bottom cap and keeps the top closed', () => {
+    const pattern = build(
+      'cylinder',
+      input(
+        { circumference: 900, height: 300, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    const [wrap, top, bottom] = pattern.pieces;
+    expect(pattern.pieces.map(piece => [piece.name, piece.cut])).toEqual([
+      ['Wrap', 1],
+      ['Top cap', 1],
+      ['Bottom cap', 1],
+    ]);
+    expect(top.holes).toEqual([]);
+    expect(bottom.holes).toHaveLength(1);
+    expect(edgeLength(pattern, 'head', 2)).toBeCloseTo(620, 0);
+    // The wrap's ends go to different caps now.
+    const wrapJoins = wrap.edges
+      .filter(edge => edge.keys.includes('circumference'))
+      .map(edge => edge.join);
+    expect(wrapJoins).toEqual([top.edges[0].join, bottom.edges[0].join]);
+    expect(top.edges[0].join).not.toBe(bottom.edges[0].join);
+  });
+
+  it('leaves a head opening uncut while the ends are open', () => {
+    const pattern = build(
+      'cylinder',
+      input(
+        { circumference: 900, height: 300, head: 570, ease: 50 },
+        { options: { helmet: true } },
+      ),
+    );
+    expect(pattern.pieces).toHaveLength(1);
+  });
+
+  it.each([
+    ['cylinder', { circumference: 600, height: 300 }],
+    ['cone', { circumference: 600, height: 300 }],
+    ['truncated-cone', { top: 300, bottom: 600, height: 300 }],
+    ['angled-cylinder', { circumference: 600, short: 200, tall: 300 }],
+  ] as const)(
+    'refuses a %s bottom too small for the head opening',
+    (slug, dims) => {
+      const result = buildPattern(
+        slug,
+        input(
+          { ...dims, head: 570, ease: 50 },
+          { options: { ends: true, helmet: true } },
+        ),
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.field).toBe('head');
+    },
+  );
+
+  it.each([
+    ['cone', { circumference: 900, height: 400 }],
+    ['truncated-cone', { top: 700, bottom: 900, height: 300 }],
+    ['angled-cylinder', { circumference: 900, short: 250, tall: 350 }],
+  ] as const)('cuts the head opening in a %s’s bottom', (slug, dims) => {
+    const pattern = build(
+      slug,
+      input(
+        { ...dims, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    const withHole = pattern.pieces.filter(piece => piece.holes.length > 0);
+    expect(withHole).toHaveLength(1);
+    expect(pattern.facts).toContainEqual({
+      label: 'Head opening',
+      lengths: [expect.closeTo(620, 6)],
+    });
+  });
+
   it('makes a hemisphere dome from a height equal to the radius', () => {
     const circumference = 600;
     const radius = circumference / (2 * Math.PI);

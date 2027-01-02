@@ -11,7 +11,8 @@ import {
   steps,
   tabRow,
 } from './geometry';
-import { MIN_TAPER_MM, QUARTERS, caps, isTabbed } from './round';
+import { HELMET_NOTE, openingFact } from './helmet';
+import { MIN_TAPER_MM, QUARTERS, capOpening, caps, isTabbed } from './round';
 import type {
   BuildInput,
   BuildResult,
@@ -154,6 +155,8 @@ export const angledCylinder = (input: BuildInput): BuildResult => {
   ];
   const outline = [...top, ...bottom];
   const ends = Boolean(input.options.ends);
+  const { hole, error } = capOpening(input, ends, radius, 'cylinder');
+  if (error) return error;
   const wrap = makePiece({
     id: 'A',
     name: 'Wrap',
@@ -198,7 +201,17 @@ export const angledCylinder = (input: BuildInput): BuildResult => {
         radius * Math.sin(angle),
       ] as const;
     }),
+    // The head opening's ring, in the bottom.
+    ...(hole === undefined ? [] : tubeRing([0, 0, 0], [-1, 0], hole, 1)),
   ];
+  const opening = 2 * AROUND;
+  const bottomFaces =
+    hole === undefined
+      ? [range(AROUND).reverse()]
+      : range(AROUND).map(index => {
+          const next = (index + 1) % AROUND;
+          return [next, index, opening + index, opening + next];
+        });
   return {
     ok: true,
     pattern: {
@@ -214,6 +227,7 @@ export const angledCylinder = (input: BuildInput): BuildResult => {
                     key: 'circumference',
                     name: 'Bottom cap',
                     join: 2,
+                    hole,
                   },
                 ],
                 1,
@@ -226,18 +240,18 @@ export const angledCylinder = (input: BuildInput): BuildResult => {
         { label: 'Wrap length', lengths: [width] },
         { label: 'Top slopes at', degrees: degrees(Math.atan(slope)) },
         { label: 'Diameter', lengths: [radius * 2] },
+        ...(hole === undefined ? [] : [openingFact(hole)]),
       ],
-      notes: [],
+      notes: hole === undefined ? [] : [HELMET_NOTE],
       model: {
         kind: 'solid',
         vertices,
         faces: [
           ...tubeFaces(2),
-          ...(ends
-            ? [range(AROUND).reverse(), range(AROUND).map(i => AROUND + i)]
-            : []),
+          ...(ends ? [...bottomFaces, range(AROUND).map(i => AROUND + i)] : []),
         ],
         lines: [
+          ...(hole === undefined ? [] : [ringLine(vertices, 2, ['head'])]),
           ringLine(vertices, 0, ['circumference']),
           ringLine(vertices, 1, ['top']),
           tubeLine(vertices, 2, AROUND / 2, ['short', 'seam']),

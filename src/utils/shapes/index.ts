@@ -337,8 +337,15 @@ export const SHAPES: Array<Shape> = [
         example: 60,
         edge: 'height',
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a round cap for each end.')],
+    options: [
+      endsOption('Adds a round cap for each end.'),
+      helmetOption(
+        'Cuts an opening for your head in the bottom cap, for tin can heads and marshmallows.',
+        'ends',
+      ),
+    ],
   },
   {
     slug: 'angled-cylinder',
@@ -372,10 +379,15 @@ export const SHAPES: Array<Shape> = [
         edge: 'tall',
         hint: 'Height straight across from the short side, where the top is highest.',
       },
+      ...helmetFields,
     ],
     options: [
       endsOption(
         'Adds a round cap for the bottom and an oval one for the top.',
+      ),
+      helmetOption(
+        'Cuts an opening for your head in the round bottom cap.',
+        'ends',
       ),
     ],
   },
@@ -510,8 +522,12 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: SLOPE_HINT,
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a round cap for the base.')],
+    options: [
+      endsOption('Adds a round cap for the base.'),
+      helmetOption('Cuts an opening for your head in the base.', 'ends'),
+    ],
   },
   {
     slug: 'truncated-cone',
@@ -545,8 +561,12 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: SLOPE_HINT,
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a round cap for each end.')],
+    options: [
+      endsOption('Adds a round cap for each end.'),
+      helmetOption('Cuts an opening for your head in the bottom cap.', 'ends'),
+    ],
   },
   {
     slug: 'cone-hat',

@@ -9,7 +9,13 @@ import {
 describe('generatorReducer', () => {
   it('starts from the shape’s example measurements in cm', () => {
     const state = initialState('truncated-cone');
-    expect(state.dims).toEqual({ top: '26.0', bottom: '32.0', height: '18.0' });
+    expect(state.dims).toEqual({
+      top: '26.0',
+      bottom: '32.0',
+      height: '18.0',
+      head: '57.0',
+      ease: '5.0',
+    });
     expect(state.thickness).toBe('6');
   });
 

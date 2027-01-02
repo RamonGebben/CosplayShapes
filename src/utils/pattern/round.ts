@@ -61,26 +61,45 @@ export const meridian = (
 /** Closer than this, two ends take one cap shape. */
 const SAME_RADIUS_MM = 1e-6;
 
-/** Round end caps. Foam caps sit inside the wall, so they keep the inside size. */
+/** A round cap's radius: foam caps sit inside the wall and keep the inside size. */
+export const capRadiusOf = (input: BuildInput, radius: number) =>
+  input.material.join === 'butt' ? radius : radius + input.thicknessMm / 2;
+
+/**
+ * Round end caps. A cap with a hole is a ring round the head opening, so it
+ * never shares a shape with the other end's cap.
+ */
 export const caps = (
   input: BuildInput,
-  radii: Array<{ radius: number; key: string; name: string; join: number }>,
+  radii: Array<{
+    radius: number;
+    key: string;
+    name: string;
+    join: number;
+    hole?: number;
+  }>,
   firstIndex: number,
 ): Array<Piece> => {
-  const insideCap = input.material.join === 'butt';
   const merged =
     radii.length === 2 &&
+    radii.every(({ hole }) => hole === undefined) &&
     Math.abs(radii[0].radius - radii[1].radius) < SAME_RADIUS_MM;
   const list = merged ? [{ ...radii[0], name: 'End cap' }] : radii;
-  return list.map(({ radius, key, name, join }, index) => {
-    const capRadius = insideCap ? radius : radius + input.thicknessMm / 2;
-    const outline = circle(capRadius);
+  return list.map(({ radius, key, name, join, hole }, index) => {
+    const outline = circle(capRadiusOf(input, radius));
+    const holeLoop = hole === undefined ? undefined : circle(hole);
     return makePiece({
       id: letter(firstIndex + index),
       name,
       cut: merged ? 2 : 1,
       outline,
-      edges: [{ keys: [key], points: [...outline, outline[0]], join }],
+      holes: holeLoop ? [holeLoop] : [],
+      edges: [
+        { keys: [key], points: [...outline, outline[0]], join },
+        ...(holeLoop
+          ? [{ keys: ['head'], points: [...holeLoop, holeLoop[0]] }]
+          : []),
+      ],
       notches: [0, 0.25, 0.5, 0.75].map(at =>
         notchAlong([...outline, outline[0]], at, outline),
       ),
@@ -88,6 +107,38 @@ export const caps = (
     });
   });
 };
+
+/**
+ * The head opening in a round bottom cap, when the shape is closed and worn
+ * as a helmet: its radius, or an error naming `what` when the cap is too
+ * small for it.
+ */
+export const capOpening = (
+  input: BuildInput,
+  ends: boolean,
+  bottomRadius: number,
+  what: string,
+): { hole?: number; error?: BuildResult } => {
+  if (!ends || !isHelmet(input)) return {};
+  const hole = headRadiusOf(input);
+  return openingFits(hole, capRadiusOf(input, bottomRadius))
+    ? { hole }
+    : { error: openingTooWide(what) };
+};
+
+/** A lathe profile's closed bottom: from the axis, or from the head opening. */
+const closedBottom = (ends: boolean, hole: number | undefined) =>
+  ends ? [[hole ?? 0, 0] as const] : [];
+
+/** The head opening's ring on the model, at the bottom. */
+const openingLines = (hole: number | undefined): Array<ModelLine> =>
+  hole === undefined ? [] : [{ keys: ['head'], points: ring(hole, 0) }];
+
+/** The head opening's fact and the padding note, or nothing. */
+const capExtras = (hole: number | undefined) =>
+  hole === undefined
+    ? { facts: [], notes: [] }
+    : { facts: [openingFact(hole)], notes: [HELMET_NOTE] };
 
 /**
  * Splits a straight edge into short spans so card patterns can carry a row of
@@ -104,6 +155,8 @@ export const cylinder = (input: BuildInput): BuildResult => {
   const midRadius = radius + input.thicknessMm / 2;
   const width = TAU * midRadius;
   const ends = Boolean(input.options.ends);
+  const { hole, error } = capOpening(input, ends, radius, 'cylinder');
+  if (error) return error;
   const tabbedEnds = ends && isTabbed(input);
   const top = tabbedEnds ? spans(0, width, 0) : rect(width, height).slice(0, 2);
   const bottom = tabbedEnds
@@ -119,8 +172,10 @@ export const cylinder = (input: BuildInput): BuildResult => {
           .map(index => top.length + index),
       ]
     : [];
-  // Both ends are the same size, so one cap shape, cut twice, closes them.
-  const endJoin = ends ? { join: 2 } : {};
+  // Both ends are the same size, so one cap shape, cut twice, closes them,
+  // unless the bottom one has a head opening.
+  const topJoin = ends ? { join: 2 } : {};
+  const bottomJoin = ends ? { join: hole === undefined ? 2 : 3 } : {};
   const wrap = makePiece({
     id: 'A',
     name: 'Wrap',
@@ -130,12 +185,12 @@ export const cylinder = (input: BuildInput): BuildResult => {
       {
         keys: ['circumference'],
         points: [top[0], top[top.length - 1]],
-        ...endJoin,
+        ...topJoin,
       },
       {
         keys: ['circumference'],
         points: [bottom[0], bottom[bottom.length - 1]],
-        ...endJoin,
+        ...bottomJoin,
       },
       {
         keys: ['height', 'seam'],
@@ -156,7 +211,7 @@ export const cylinder = (input: BuildInput): BuildResult => {
     seamMm: input.seamMm,
   });
   const profile = [
-    ...(ends ? [[0, 0] as const] : []),
+    ...closedBottom(ends, hole),
     [radius, 0] as const,
     [radius, height] as const,
     ...(ends ? [[0, height] as const] : []),
@@ -175,7 +230,8 @@ export const cylinder = (input: BuildInput): BuildResult => {
                   radius,
                   key: 'circumference',
                   name: 'Bottom cap',
-                  join: 2,
+                  join: hole === undefined ? 2 : 3,
+                  hole,
                 },
               ],
               1,
@@ -185,12 +241,14 @@ export const cylinder = (input: BuildInput): BuildResult => {
       facts: [
         { label: 'Wrap length', lengths: [width] },
         { label: 'Diameter', lengths: [radius * 2] },
+        ...capExtras(hole).facts,
       ],
-      notes: [],
+      notes: capExtras(hole).notes,
       model: {
         kind: 'lathe',
         profile,
         lines: [
+          ...openingLines(hole),
           { keys: ['circumference'], points: ring(radius, 0) },
           { keys: ['circumference'], points: ring(radius, height) },
           meridian(
@@ -246,6 +304,8 @@ export const cone = (input: BuildInput): BuildResult => {
   const sweep = (TAU * midRadius) / slant;
   const { outerArc, outline } = sector(slant, 0, sweep);
   const ends = Boolean(input.options.ends);
+  const { hole, error } = capOpening(input, ends, radius, 'base');
+  if (error) return error;
   const wall = makePiece({
     id: 'A',
     name: 'Wall',
@@ -269,7 +329,7 @@ export const cone = (input: BuildInput): BuildResult => {
     seamMm: input.seamMm,
   });
   const profile = [
-    ...(ends ? [[0, 0] as const] : []),
+    ...closedBottom(ends, hole),
     [radius, 0] as const,
     [0, height] as const,
   ];
@@ -281,7 +341,15 @@ export const cone = (input: BuildInput): BuildResult => {
         ...(ends
           ? caps(
               input,
-              [{ radius, key: 'circumference', name: 'Base', join: 2 }],
+              [
+                {
+                  radius,
+                  key: 'circumference',
+                  name: 'Base',
+                  join: 2,
+                  hole,
+                },
+              ],
               1,
             )
           : []),
@@ -290,12 +358,14 @@ export const cone = (input: BuildInput): BuildResult => {
         { label: 'Seam length', lengths: [slant] },
         { label: 'Arc angle', degrees: degrees(sweep) },
         { label: 'Diameter', lengths: [radius * 2] },
+        ...capExtras(hole).facts,
       ],
-      notes: [],
+      notes: capExtras(hole).notes,
       model: {
         kind: 'lathe',
         profile,
         lines: [
+          ...openingLines(hole),
           { keys: ['circumference'], points: ring(radius, 0) },
           meridian(
             [
@@ -339,6 +409,8 @@ export const truncatedCone = (input: BuildInput): BuildResult => {
   const wideKey = wideIsBottom ? 'bottom' : 'top';
   const narrowKey = wideIsBottom ? 'top' : 'bottom';
   const ends = Boolean(input.options.ends);
+  const { hole, error } = capOpening(input, ends, bottomRadius, 'bottom');
+  if (error) return error;
   const joinOf: Record<string, number> = { top: 2, bottom: 3 };
   const wall = makePiece({
     id: 'A',
@@ -390,6 +462,7 @@ export const truncatedCone = (input: BuildInput): BuildResult => {
                   key: 'bottom',
                   name: 'Bottom cap',
                   join: 3,
+                  hole,
                 },
               ],
               1,
@@ -401,17 +474,19 @@ export const truncatedCone = (input: BuildInput): BuildResult => {
         { label: 'Arc angle', degrees: degrees(sweep) },
         { label: 'Outer radius', lengths: [outer] },
         { label: 'Piece size', lengths: [piece.width, piece.height] },
+        ...capExtras(hole).facts,
       ],
-      notes: [],
+      notes: capExtras(hole).notes,
       model: {
         kind: 'lathe',
         profile: [
-          ...(ends ? [[0, 0] as const] : []),
+          ...closedBottom(ends, hole),
           [bottomRadius, 0] as const,
           [topRadius, height] as const,
           ...(ends ? [[0, height] as const] : []),
         ],
         lines: [
+          ...openingLines(hole),
           { keys: ['bottom'], points: ring(bottomRadius, 0) },
           { keys: ['top'], points: ring(topRadius, height) },
           meridian(
