@@ -1,13 +1,7 @@
-import {
-  HELMET_NOTE,
-  openingFact,
-  openingFits,
-  openingTooWide,
-} from './helmet';
+import { headOpening, openingCut } from './helmet';
 import {
   TAU,
   arcSamples,
-  circle,
   letter,
   makePiece,
   notchAlong,
@@ -382,6 +376,13 @@ const surfaceRows = (body: OvalBody, flip: boolean) =>
 const flipY = (points: Array<Vec3>, flip: boolean) =>
   flip ? points.map(([x, y, z]) => [x, -y, z] as Vec3) : points;
 
+/** A ring's points moved in or out to this distance from the axis. */
+const towardsAxis = (points: Array<Vec3>, radius: number) =>
+  points.map(([x, y, z]): Vec3 => {
+    const out = Math.hypot(x, z);
+    return [(x / out) * radius, y, (z / out) * radius];
+  });
+
 /** A horizontal oval ring of the model, closed on its first point. */
 const ovalRing = (body: OvalBody, t: number, flip: boolean) =>
   flipY(
@@ -417,10 +418,8 @@ export interface OvalSpec {
   poleAtTop: boolean;
   /** The open end's keys, when the shape doesn't close at both poles. */
   rimKeys?: Array<string>;
-  /** Add a flat oval cap on the open end. */
+  /** Add a flat oval cap on the open end; worn as a helmet, round the head opening. */
   cap: boolean;
-  /** The radius of a head opening in the middle of the cap. */
-  hole?: number;
   /** Keys for an extra ring across the model, such as the widest slice. */
   across?: { t: number; keys: Array<string> };
   facts: (widest: number, length: number) => Array<Fact>;
@@ -495,15 +494,13 @@ export const ovalPattern = (input: BuildInput, spec: OvalSpec): BuildResult => {
     });
   });
   const rimT = 1;
-  const capBody = input.material.join === 'butt' ? spec.inside : middle;
-  const [capScale] = capBody.level(rimT);
   const capped = spec.cap && rimKeys !== undefined;
-  const hole = capped ? spec.hole : undefined;
-  if (
-    hole !== undefined &&
-    !openingFits(hole, Math.min(capBody.across, capBody.deep) * capScale)
-  )
-    return openingTooWide('rim');
+  const capBody = input.material.join === 'butt' ? spec.inside : middle;
+  const [capScale] = capped ? capBody.level(rimT) : [0];
+  const { hole, error } = capped
+    ? headOpening(input, Math.min(capBody.across, capBody.deep) * capScale)
+    : {};
+  if (error) return error;
   const capPiece = (): Array<Piece> => {
     if (!capped) return [];
     const outline = ovalOutline(
@@ -511,19 +508,17 @@ export const ovalPattern = (input: BuildInput, spec: OvalSpec): BuildResult => {
       capBody.deep * capScale,
     );
     const closed = [...outline, outline[0]];
-    const holeLoop = hole === undefined ? undefined : circle(hole);
+    const opening = openingCut(hole);
     return [
       makePiece({
         id: letter(pieces.length),
         name: 'Cap',
         cut: 1,
         outline,
-        holes: holeLoop ? [holeLoop] : [],
+        holes: opening.holes,
         edges: [
           { keys: rimKeys, points: closed, ...capJoin, hub: true },
-          ...(holeLoop
-            ? [{ keys: ['head'], points: [...holeLoop, holeLoop[0]] }]
-            : []),
+          ...opening.edges,
         ],
         notches: [0, 0.25, 0.5, 0.75].map(at =>
           notchAlong(closed, at, outline),
@@ -537,20 +532,12 @@ export const ovalPattern = (input: BuildInput, spec: OvalSpec): BuildResult => {
   const seamAngles = seamPositions(outsideTable.perimeter, gores, seamAt).map(
     outsideTable.angleAt,
   );
-  const rimRing = ovalRing(outside, rimT, flip);
+  const rimRing = rimKeys ? ovalRing(outside, rimT, flip) : [];
   const lines: Array<ModelLine> = [
     ...(rimKeys ? [{ keys: rimKeys, points: rimRing }] : []),
     ...(hole === undefined
       ? []
-      : [
-          {
-            keys: ['head'],
-            points: rimRing.map(([x, y, z]) => {
-              const out = Math.hypot(x, z);
-              return [(x / out) * hole, y, (z / out) * hole] as Vec3;
-            }),
-          },
-        ]),
+      : [{ keys: ['head'], points: towardsAxis(rimRing, hole) }]),
     ...(spec.across
       ? [
           {
@@ -572,19 +559,13 @@ export const ovalPattern = (input: BuildInput, spec: OvalSpec): BuildResult => {
     ok: true,
     pattern: {
       pieces: [...pieces, ...capPiece()],
-      facts: [
-        ...spec.facts(widest, length),
-        ...(hole === undefined ? [] : [openingFact(hole)]),
-      ],
-      notes: [
-        ...(mirrored ? [FLIP_NOTE] : []),
-        ...(hole === undefined ? [] : [HELMET_NOTE]),
-      ],
+      facts: spec.facts(widest, length),
+      notes: mirrored ? [FLIP_NOTE] : [],
       model: {
         kind: 'surface',
         rows: surfaceRows(outside, flip),
         capped,
-        ...(hole === undefined ? {} : { capHole: hole }),
+        capHole: hole,
         lines,
       },
     },

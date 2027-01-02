@@ -11,7 +11,6 @@ import {
   steps,
   tabRow,
 } from './geometry';
-import { HELMET_NOTE, openingFact } from './helmet';
 import { MIN_TAPER_MM, QUARTERS, capOpening, caps, isTabbed } from './round';
 import type {
   BuildInput,
@@ -155,7 +154,7 @@ export const angledCylinder = (input: BuildInput): BuildResult => {
   ];
   const outline = [...top, ...bottom];
   const ends = Boolean(input.options.ends);
-  const { hole, error } = capOpening(input, ends, radius, 'cylinder');
+  const { hole, error } = capOpening(input, radius);
   if (error) return error;
   const wrap = makePiece({
     id: 'A',
@@ -240,9 +239,8 @@ export const angledCylinder = (input: BuildInput): BuildResult => {
         { label: 'Wrap length', lengths: [width] },
         { label: 'Top slopes at', degrees: degrees(Math.atan(slope)) },
         { label: 'Diameter', lengths: [radius * 2] },
-        ...(hole === undefined ? [] : [openingFact(hole)]),
       ],
-      notes: hole === undefined ? [] : [HELMET_NOTE],
+      notes: [],
       model: {
         kind: 'solid',
         vertices,

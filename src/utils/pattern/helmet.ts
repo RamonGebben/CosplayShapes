@@ -1,10 +1,19 @@
-import { TAU, radiusOf } from './geometry';
-import type { BuildInput, BuildResult, Fact } from './types';
+import { TAU, circle, radiusOf, shift } from './geometry';
+import type {
+  BuildInput,
+  BuildResult,
+  Fact,
+  PatternEdge,
+  Polyline,
+} from './types';
 
 /** Narrower than this, a ring round an opening is too thin to cut or hold its shape. */
 export const MIN_RING_MM = 10;
 
-/** Whether the shape is worn as a helmet, with an opening for the head. */
+/**
+ * Whether the shape is worn as a helmet, with an opening for the head.
+ * Options come resolved, so this is only on while the bottom is closed.
+ */
 export const isHelmet = (input: BuildInput) => Boolean(input.options.helmet);
 
 /**
@@ -14,16 +23,44 @@ export const isHelmet = (input: BuildInput) => Boolean(input.options.helmet);
 export const headRadiusOf = (input: BuildInput) =>
   radiusOf(input.dims.head + input.dims.ease);
 
-/** Whether an opening this wide leaves a usable rim inside `room`. */
-export const openingFits = (headRadius: number, room: number) =>
-  room - headRadius >= MIN_RING_MM;
+/**
+ * The head opening of a shape worn as a helmet: its radius, or an error
+ * when the bottom, `room` from its middle to its nearest edge, is too small
+ * for it. Nothing when the shape isn't worn.
+ */
+export const headOpening = (
+  input: BuildInput,
+  room: number,
+): { hole?: number; error?: BuildResult } => {
+  if (!isHelmet(input)) return {};
+  const hole = headRadiusOf(input);
+  return room - hole >= MIN_RING_MM
+    ? { hole }
+    : {
+        error: {
+          ok: false,
+          field: 'head',
+          message:
+            'The head opening is as wide as the bottom. Make the shape bigger or the head circumference smaller.',
+        },
+      };
+};
 
-/** The opening doesn't fit in the shape: `what` names the shape or its part. */
-export const openingTooWide = (what: string): BuildResult => ({
-  ok: false,
-  field: 'head',
-  message: `The head opening is as wide as the ${what}. Make the ${what} bigger or the head circumference smaller.`,
-});
+/**
+ * A head opening cut out of a piece, centred on `at`, with its edge left
+ * free: spread into `makePiece`'s input. Nothing without an opening.
+ */
+export const openingCut = (
+  hole: number | undefined,
+  at: readonly [number, number] = [0, 0],
+): { holes: Array<Polyline>; edges: Array<PatternEdge> } => {
+  if (hole === undefined) return { holes: [], edges: [] };
+  const loop = shift(circle(hole), at[0], at[1]);
+  return {
+    holes: [loop],
+    edges: [{ keys: ['head'], points: [...loop, loop[0]] }],
+  };
+};
 
 export const openingFact = (headRadius: number): Fact => ({
   label: 'Head opening',

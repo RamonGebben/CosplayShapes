@@ -1,4 +1,9 @@
-import { getShape, isShown, type ShapeSlug } from '~/utils/shapes';
+import {
+  getShape,
+  isShown,
+  resolveOptions,
+  type ShapeSlug,
+} from '~/utils/shapes';
 import { box, prism, pyramid, taperedPrism } from './flat';
 import {
   bowedCylinder,
@@ -14,9 +19,10 @@ import { coneHat, curledConeHat } from './coneHat';
 import { polyhedronDie } from './polyhedronDie';
 import { bipyramid, brilliantCut, crystalPoint, stepCut } from './gems';
 import { hatDome } from './hat';
+import { HELMET_NOTE, headRadiusOf, isHelmet, openingFact } from './helmet';
 import { ellipsoid, paraboloidDish } from './ovalShapes';
 import { angledCylinder, curvedHorn, elbow } from './tube';
-import type { BuildInput, BuildResult } from './types';
+import type { BuildInput, BuildResult, Pattern } from './types';
 
 export type {
   BuildInput,
@@ -127,21 +133,35 @@ const validate = (slug: ShapeSlug, input: BuildInput) => {
     .find(error => error !== undefined);
 };
 
+/** The opening's size and the padding note, for a shape worn as a helmet. */
+const withHelmet = (input: BuildInput, pattern: Pattern): Pattern =>
+  isHelmet(input)
+    ? {
+        ...pattern,
+        facts: [...pattern.facts, openingFact(headRadiusOf(input))],
+        notes: [...pattern.notes, HELMET_NOTE],
+      }
+    : pattern;
+
 export const buildPattern = (
   slug: ShapeSlug,
-  input: BuildInput,
+  given: BuildInput,
 ): BuildResult => {
+  // An option is in use only while the options above it are on, so a
+  // helmet only has an opening to cut once the bottom is closed.
+  const input = {
+    ...given,
+    options: resolveOptions(getShape(slug), given.options),
+  };
   const error = validate(slug, input);
   if (error) return { ok: false, ...error };
   const result = BUILDERS[slug](input);
   if (!result.ok) return result;
-  return GORED.includes(slug)
-    ? {
-        ok: true,
-        pattern: {
-          ...result.pattern,
-          notes: [...result.pattern.notes, GORE_NOTE],
-        },
-      }
-    : result;
+  const pattern = withHelmet(input, result.pattern);
+  return {
+    ok: true,
+    pattern: GORED.includes(slug)
+      ? { ...pattern, notes: [...pattern.notes, GORE_NOTE] }
+      : pattern,
+  };
 };

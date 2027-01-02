@@ -251,27 +251,22 @@ const helmetOption = (hint: string, when?: string): ShapeOption => ({
   ...(when ? { when } : {}),
 });
 
-const helmetFields: Array<LengthField> = [
-  {
-    kind: 'length',
-    key: 'head',
-    label: 'Head circumference',
-    example: 570,
-    edge: 'head',
-    hint: 'Around the widest part of your head, just above the eyebrows and ears.',
-    when: 'helmet',
-  },
-  {
-    kind: 'length',
-    key: 'ease',
-    label: 'Room for padding',
-    example: 50,
-    edge: 'head',
-    hint: 'Added to your head size. The opening is round and a head is longer than it is wide, so allow more than for a hat to pull it over.',
-    min: 0,
-    when: 'helmet',
-  },
-];
+/**
+ * The head fields for wearing a shape as a helmet: the hat's, shown by the
+ * helmet option. The opening is pulled over the head, so it needs more room.
+ */
+const helmetFields: Array<LengthField> = headFields.map(field => ({
+  ...field,
+  when: 'helmet',
+  ...(field.key === 'head'
+    ? {
+        hint: 'Around the widest part of your head, just above the eyebrows and ears.',
+      }
+    : {
+        example: 50,
+        hint: 'Added to your head size. The opening is round and a head is longer than it is wide, so allow more than for a hat to pull it over.',
+      }),
+}));
 
 const brimFields: Array<ShapeField> = [
   {

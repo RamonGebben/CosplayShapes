@@ -120,24 +120,21 @@ const surfaceGeometry = (
   const centre = last
     .reduce((sum, point) => sum.add(toVector(point)), new THREE.Vector3())
     .divideScalar(around);
-  const holeRing = last.flatMap(point => {
-    const out = toVector(point).sub(centre).setY(0).normalize();
-    return [
-      centre.x + out.x * (capHole ?? 0),
-      centre.y,
-      centre.z + out.z * (capHole ?? 0),
-    ];
-  });
+  // In the cap's middle: a point, or the ring round the hole.
+  const inner =
+    capHole === undefined
+      ? [centre.x, centre.y, centre.z]
+      : last.flatMap(point => {
+          const out = toVector(point).sub(centre).setY(0).normalize();
+          return [
+            centre.x + out.x * capHole,
+            centre.y,
+            centre.z + out.z * capHole,
+          ];
+        });
   const positions = [
     ...rows.flatMap(row => row.flatMap(point => [...point])),
-    ...(capped
-      ? [
-          ...last.flatMap(point => [...point]),
-          ...(capHole === undefined
-            ? [centre.x, centre.y, centre.z]
-            : holeRing),
-        ]
-      : []),
+    ...(capped ? [...last.flatMap(point => [...point]), ...inner] : []),
   ];
   const at = (row: number, index: number) => row * around + (index % around);
   const quads = rows
@@ -155,22 +152,21 @@ const surfaceGeometry = (
   const capRim = rows.length;
   const middle = (rows.length + 1) * around;
   const hole = capRim + 1;
-  const cap = !capped
-    ? []
-    : capHole === undefined
-      ? Array.from({ length: around }, (_, index) => [
-          at(capRim, index),
-          at(capRim, index + 1),
-          middle,
-        ]).flat()
-      : Array.from({ length: around }, (_, index) => [
+  // A fan in to the middle point, or a quad in to the hole's ring.
+  const capTriangles = (index: number) =>
+    capHole === undefined
+      ? [at(capRim, index), at(capRim, index + 1), middle]
+      : [
           at(capRim, index),
           at(capRim, index + 1),
           at(hole, index + 1),
           at(capRim, index),
           at(hole, index + 1),
           at(hole, index),
-        ]).flat();
+        ];
+  const cap = capped
+    ? Array.from({ length: around }, (_, index) => capTriangles(index)).flat()
+    : [];
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
     'position',

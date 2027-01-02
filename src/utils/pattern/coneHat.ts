@@ -5,7 +5,6 @@ import {
   letter,
   makePiece,
   notchAlong,
-  radiusOf,
   range,
   ring,
   tabRow,
@@ -20,6 +19,7 @@ import {
   wallOffset,
 } from './round';
 import { HORN_NOTE, hornParts } from './tube';
+import { headRadiusOf, openingFact } from './helmet';
 import type { BuildInput, BuildResult, Fact, ModelLine, Piece } from './types';
 
 type Vertex = readonly [number, number, number];
@@ -138,9 +138,9 @@ const TABS_NOTE =
  * head, on a brim round the head opening.
  */
 export const coneHat = (input: BuildInput): BuildResult => {
-  const { head, ease, height } = input.dims;
+  const { height } = input.dims;
   const tabs = Boolean(input.options.tabs);
-  const headRadius = radiusOf(head + ease);
+  const headRadius = headRadiusOf(input);
   // The crown measures the inside, against the head; the pattern is drawn
   // at mid-thickness, as the cone's is.
   const midRadius =
@@ -188,7 +188,7 @@ export const coneHat = (input: BuildInput): BuildResult => {
       facts: [
         { label: 'Crown seam', lengths: [slant] },
         { label: 'Crown arc angle', degrees: degrees(sweep) },
-        { label: 'Head opening', lengths: [TAU * headRadius] },
+        openingFact(headRadius),
         ...brimPart.facts,
       ],
       notes: [...brimPart.notes, ...(tabs ? [TABS_NOTE] : [])],
@@ -218,7 +218,7 @@ const flatRing = (radius: number, y: number): Array<Vertex> =>
 export const curledConeHat = (input: BuildInput): BuildResult => {
   const { head, ease, tip, length, bend, sections } = input.dims;
   const tabs = Boolean(input.options.tabs);
-  const headRadius = radiusOf(head + ease);
+  const headRadius = headRadiusOf(input);
   const sides = brimHasSides(input);
   // The horn takes joins 1 to 2 × sections − 1: its seams, then its joints.
   const parts = 2 * sections;
@@ -277,11 +277,7 @@ export const curledConeHat = (input: BuildInput): BuildResult => {
     ok: true,
     pattern: {
       pieces: [...horn.pieces, ...brimPart.pieces],
-      facts: [
-        ...horn.facts,
-        { label: 'Head opening', lengths: [TAU * headRadius] },
-        ...brimPart.facts,
-      ],
+      facts: [...horn.facts, openingFact(headRadius), ...brimPart.facts],
       notes: [HORN_NOTE, ...brimPart.notes, ...(tabs ? [TABS_NOTE] : [])],
       model: {
         kind: 'solid',

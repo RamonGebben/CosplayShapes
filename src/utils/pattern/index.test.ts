@@ -482,6 +482,42 @@ describe('buildPattern', () => {
     if (!result.ok) expect(result.field).toBe('head');
   });
 
+  it('refuses a helmet on an ellipsoid cut open at its full height', () => {
+    const result = buildPattern(
+      'ellipsoid',
+      input(
+        {
+          width: 400,
+          depth: 440,
+          height: 480,
+          cut: 480,
+          gores: 8,
+          head: 570,
+          ease: 50,
+        },
+        { options: { open: true, ends: true, helmet: true } },
+      ),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.field).toBe('cut');
+  });
+
+  it('gives a helmet its opening size and padding note once', () => {
+    const pattern = build(
+      'cylinder',
+      input(
+        { circumference: 900, height: 300, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    expect(
+      pattern.facts.filter(fact => fact.label === 'Head opening'),
+    ).toHaveLength(1);
+    expect(
+      pattern.notes.filter(note => note.includes('Pad the inside')),
+    ).toHaveLength(1);
+  });
+
   it('makes a hemisphere dome from a height equal to the radius', () => {
     const circumference = 600;
     const radius = circumference / (2 * Math.PI);
