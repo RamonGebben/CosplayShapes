@@ -89,6 +89,43 @@ describe('bodyGeometry', () => {
       );
     },
   );
+  it('leaves the head opening open in a dish cap worn as a helmet', () => {
+    const result = buildPattern('paraboloid-dish', {
+      dims: {
+        width: 400,
+        depth: 360,
+        height: 300,
+        gores: 8,
+        head: 570,
+        ease: 50,
+      },
+      options: { ends: true, helmet: true },
+      material: getMaterial('eva'),
+      thicknessMm: 0,
+      seamMm: 0,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const geometry = bodyGeometry(result.pattern.model);
+    const position = geometry.getAttribute('position');
+    const index = geometry.getIndex()!;
+    const hole = 620 / (2 * Math.PI);
+    // No triangle reaches into the opening: every corner is at least its
+    // radius from the axis, the pole of the dish aside.
+    const points = Array.from({ length: index.count }, (_, at) => {
+      const vertex = index.getX(at);
+      return [
+        position.getX(vertex),
+        position.getY(vertex),
+        position.getZ(vertex),
+      ];
+    });
+    const rimY = Math.min(...points.map(([, y]) => y));
+    points
+      .filter(([, y]) => Math.abs(y - rimY) < 1e-6)
+      .forEach(([x, , z]) =>
+        expect(Math.hypot(x, z)).toBeGreaterThanOrEqual(hole - 1e-3),
+      );
+  });
 });
 
 describe('zoom and pan', () => {

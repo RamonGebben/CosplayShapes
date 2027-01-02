@@ -5,6 +5,7 @@ import {
   ovalPattern,
   type SeamAt,
 } from './oval';
+import { isHelmet } from './helmet';
 import type { BuildInput, BuildResult } from './types';
 
 const seamAt = (input: BuildInput): SeamAt =>
@@ -40,6 +41,13 @@ export const ellipsoid = (input: BuildInput): BuildResult => {
       message: 'Keep more than the thickness of the material.',
     };
   const whole = cut >= height - WHOLE_MM;
+  if (whole && isHelmet(input))
+    return {
+      ok: false,
+      field: 'cut',
+      message:
+        'That keeps the whole height, so there is no bottom for the head opening. Make the cut height smaller.',
+    };
   const at = ellipsoidBody(width, depth, height, whole ? height : cut);
   const equator = ellipsoidEquator(height, whole ? height : cut);
   return ovalPattern(input, {
@@ -79,7 +87,8 @@ export const paraboloidDish = (input: BuildInput): BuildResult => {
     inside: at(thickness),
     gores,
     seamAt: seamAt(input),
-    poleAtTop: false,
+    // Worn as a helmet, it's turned over to sit on the head, rim down.
+    poleAtTop: isHelmet(input),
     rimKeys: ['width', 'depth'],
     cap: Boolean(input.options.ends),
     facts: (widest, length) => [

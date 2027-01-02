@@ -107,22 +107,34 @@ const smoothPole = (
 
 /**
  * A grid of rings, stitched round and down, with smooth shading. A flat cap
- * gets its own copy of the rim so the edge between them stays crisp.
+ * gets its own copy of the rim so the edge between them stays crisp; with a
+ * hole it runs from the rim in to a circle round the hole, not to a point.
  */
 const surfaceGeometry = (
   rows: Array<Array<readonly [number, number, number]>>,
   capped: boolean,
+  capHole?: number,
 ) => {
   const around = rows[0].length;
   const last = rows[rows.length - 1];
   const centre = last
     .reduce((sum, point) => sum.add(toVector(point)), new THREE.Vector3())
     .divideScalar(around);
+  // In the cap's middle: a point, or the ring round the hole.
+  const inner =
+    capHole === undefined
+      ? [centre.x, centre.y, centre.z]
+      : last.flatMap(point => {
+          const out = toVector(point).sub(centre).setY(0).normalize();
+          return [
+            centre.x + out.x * capHole,
+            centre.y,
+            centre.z + out.z * capHole,
+          ];
+        });
   const positions = [
     ...rows.flatMap(row => row.flatMap(point => [...point])),
-    ...(capped
-      ? [...last.flatMap(point => [...point]), centre.x, centre.y, centre.z]
-      : []),
+    ...(capped ? [...last.flatMap(point => [...point]), ...inner] : []),
   ];
   const at = (row: number, index: number) => row * around + (index % around);
   const quads = rows
@@ -139,12 +151,21 @@ const surfaceGeometry = (
     );
   const capRim = rows.length;
   const middle = (rows.length + 1) * around;
+  const hole = capRim + 1;
+  // A fan in to the middle point, or a quad in to the hole's ring.
+  const capTriangles = (index: number) =>
+    capHole === undefined
+      ? [at(capRim, index), at(capRim, index + 1), middle]
+      : [
+          at(capRim, index),
+          at(capRim, index + 1),
+          at(hole, index + 1),
+          at(capRim, index),
+          at(hole, index + 1),
+          at(hole, index),
+        ];
   const cap = capped
-    ? Array.from({ length: around }, (_, index) => [
-        at(capRim, index),
-        at(capRim, index + 1),
-        middle,
-      ]).flat()
+    ? Array.from({ length: around }, (_, index) => capTriangles(index)).flat()
     : [];
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
@@ -161,7 +182,7 @@ const surfaceGeometry = (
 
 export const bodyGeometry = (model: ModelSpec) => {
   if (model.kind === 'surface')
-    return surfaceGeometry(model.rows, model.capped);
+    return surfaceGeometry(model.rows, model.capped, model.capHole);
   if (model.kind === 'lathe')
     return new THREE.LatheGeometry(
       model.profile.map(

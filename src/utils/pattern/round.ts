@@ -16,6 +16,7 @@ import {
   ring,
   steps,
 } from './geometry';
+import { headOpening, openingCut } from './helmet';
 import {
   circular,
   elliptical,
@@ -53,26 +54,43 @@ export const meridian = (
 /** Closer than this, two ends take one cap shape. */
 const SAME_RADIUS_MM = 1e-6;
 
-/** Round end caps. Foam caps sit inside the wall, so they keep the inside size. */
+/** A round cap's radius: foam caps sit inside the wall and keep the inside size. */
+export const capRadiusOf = (input: BuildInput, radius: number) =>
+  input.material.join === 'butt' ? radius : radius + input.thicknessMm / 2;
+
+/**
+ * Round end caps. A cap with a hole is a ring round the head opening, so it
+ * never shares a shape with the other end's cap.
+ */
 export const caps = (
   input: BuildInput,
-  radii: Array<{ radius: number; key: string; name: string; join: number }>,
+  radii: Array<{
+    radius: number;
+    key: string;
+    name: string;
+    join: number;
+    hole?: number;
+  }>,
   firstIndex: number,
 ): Array<Piece> => {
-  const insideCap = input.material.join === 'butt';
   const merged =
     radii.length === 2 &&
+    radii.every(({ hole }) => hole === undefined) &&
     Math.abs(radii[0].radius - radii[1].radius) < SAME_RADIUS_MM;
   const list = merged ? [{ ...radii[0], name: 'End cap' }] : radii;
-  return list.map(({ radius, key, name, join }, index) => {
-    const capRadius = insideCap ? radius : radius + input.thicknessMm / 2;
-    const outline = circle(capRadius);
+  return list.map(({ radius, key, name, join, hole }, index) => {
+    const outline = circle(capRadiusOf(input, radius));
+    const opening = openingCut(hole);
     return makePiece({
       id: letter(firstIndex + index),
       name,
       cut: merged ? 2 : 1,
       outline,
-      edges: [{ keys: [key], points: [...outline, outline[0]], join }],
+      holes: opening.holes,
+      edges: [
+        { keys: [key], points: [...outline, outline[0]], join },
+        ...opening.edges,
+      ],
       notches: [0, 0.25, 0.5, 0.75].map(at =>
         notchAlong([...outline, outline[0]], at, outline),
       ),
@@ -80,6 +98,18 @@ export const caps = (
     });
   });
 };
+
+/** The head opening in a round bottom cap this wide, worn as a helmet. */
+export const capOpening = (input: BuildInput, bottomRadius: number) =>
+  headOpening(input, capRadiusOf(input, bottomRadius));
+
+/** A lathe profile's closed bottom: from the axis, or from the head opening. */
+const closedBottom = (ends: boolean, hole: number | undefined) =>
+  ends ? [[hole ?? 0, 0] as const] : [];
+
+/** The head opening's ring on the model, at the bottom. */
+const openingLines = (hole: number | undefined): Array<ModelLine> =>
+  hole === undefined ? [] : [{ keys: ['head'], points: ring(hole, 0) }];
 
 /**
  * Splits a straight edge into short spans so card patterns can carry a row of
@@ -96,6 +126,8 @@ export const cylinder = (input: BuildInput): BuildResult => {
   const midRadius = radius + input.thicknessMm / 2;
   const width = TAU * midRadius;
   const ends = Boolean(input.options.ends);
+  const { hole, error } = capOpening(input, radius);
+  if (error) return error;
   const tabbedEnds = ends && isTabbed(input);
   const top = tabbedEnds ? spans(0, width, 0) : rect(width, height).slice(0, 2);
   const bottom = tabbedEnds
@@ -111,8 +143,11 @@ export const cylinder = (input: BuildInput): BuildResult => {
           .map(index => top.length + index),
       ]
     : [];
-  // Both ends are the same size, so one cap shape, cut twice, closes them.
-  const endJoin = ends ? { join: 2 } : {};
+  // Both ends are the same size, so one cap shape, cut twice, closes them,
+  // unless the bottom one has a head opening.
+  const bottomCapJoin = hole === undefined ? 2 : 3;
+  const topJoin = ends ? { join: 2 } : {};
+  const bottomJoin = ends ? { join: bottomCapJoin } : {};
   const wrap = makePiece({
     id: 'A',
     name: 'Wrap',
@@ -122,12 +157,12 @@ export const cylinder = (input: BuildInput): BuildResult => {
       {
         keys: ['circumference'],
         points: [top[0], top[top.length - 1]],
-        ...endJoin,
+        ...topJoin,
       },
       {
         keys: ['circumference'],
         points: [bottom[0], bottom[bottom.length - 1]],
-        ...endJoin,
+        ...bottomJoin,
       },
       {
         keys: ['height', 'seam'],
@@ -148,7 +183,7 @@ export const cylinder = (input: BuildInput): BuildResult => {
     seamMm: input.seamMm,
   });
   const profile = [
-    ...(ends ? [[0, 0] as const] : []),
+    ...closedBottom(ends, hole),
     [radius, 0] as const,
     [radius, height] as const,
     ...(ends ? [[0, height] as const] : []),
@@ -167,7 +202,8 @@ export const cylinder = (input: BuildInput): BuildResult => {
                   radius,
                   key: 'circumference',
                   name: 'Bottom cap',
-                  join: 2,
+                  join: bottomCapJoin,
+                  hole,
                 },
               ],
               1,
@@ -183,6 +219,7 @@ export const cylinder = (input: BuildInput): BuildResult => {
         kind: 'lathe',
         profile,
         lines: [
+          ...openingLines(hole),
           { keys: ['circumference'], points: ring(radius, 0) },
           { keys: ['circumference'], points: ring(radius, height) },
           meridian(
@@ -238,6 +275,8 @@ export const cone = (input: BuildInput): BuildResult => {
   const sweep = (TAU * midRadius) / slant;
   const { outerArc, outline } = sector(slant, 0, sweep);
   const ends = Boolean(input.options.ends);
+  const { hole, error } = capOpening(input, radius);
+  if (error) return error;
   const wall = makePiece({
     id: 'A',
     name: 'Wall',
@@ -261,7 +300,7 @@ export const cone = (input: BuildInput): BuildResult => {
     seamMm: input.seamMm,
   });
   const profile = [
-    ...(ends ? [[0, 0] as const] : []),
+    ...closedBottom(ends, hole),
     [radius, 0] as const,
     [0, height] as const,
   ];
@@ -273,7 +312,15 @@ export const cone = (input: BuildInput): BuildResult => {
         ...(ends
           ? caps(
               input,
-              [{ radius, key: 'circumference', name: 'Base', join: 2 }],
+              [
+                {
+                  radius,
+                  key: 'circumference',
+                  name: 'Base',
+                  join: 2,
+                  hole,
+                },
+              ],
               1,
             )
           : []),
@@ -288,6 +335,7 @@ export const cone = (input: BuildInput): BuildResult => {
         kind: 'lathe',
         profile,
         lines: [
+          ...openingLines(hole),
           { keys: ['circumference'], points: ring(radius, 0) },
           meridian(
             [
@@ -331,6 +379,8 @@ export const truncatedCone = (input: BuildInput): BuildResult => {
   const wideKey = wideIsBottom ? 'bottom' : 'top';
   const narrowKey = wideIsBottom ? 'top' : 'bottom';
   const ends = Boolean(input.options.ends);
+  const { hole, error } = capOpening(input, bottomRadius);
+  if (error) return error;
   const joinOf: Record<string, number> = { top: 2, bottom: 3 };
   const wall = makePiece({
     id: 'A',
@@ -382,6 +432,7 @@ export const truncatedCone = (input: BuildInput): BuildResult => {
                   key: 'bottom',
                   name: 'Bottom cap',
                   join: 3,
+                  hole,
                 },
               ],
               1,
@@ -398,12 +449,13 @@ export const truncatedCone = (input: BuildInput): BuildResult => {
       model: {
         kind: 'lathe',
         profile: [
-          ...(ends ? [[0, 0] as const] : []),
+          ...closedBottom(ends, hole),
           [bottomRadius, 0] as const,
           [topRadius, height] as const,
           ...(ends ? [[0, height] as const] : []),
         ],
         lines: [
+          ...openingLines(hole),
           { keys: ['bottom'], points: ring(bottomRadius, 0) },
           { keys: ['top'], points: ring(topRadius, height) },
           meridian(
@@ -676,22 +728,44 @@ export const pointedDome = (input: BuildInput): BuildResult => {
   });
 };
 
+/**
+ * Where a ball's lower half ends: at the bottom pole, or worn as a helmet,
+ * where the ball is as wide as the head opening, leaving the gores' bottom
+ * edge free. `above` is how high the ball reaches over its lower centre;
+ * a helmet adds how far the opening is above the top, inside.
+ */
+const lowerEnd = (input: BuildInput, radius: number, above: number) => {
+  const { hole, error } = headOpening(input, radius);
+  if (error) return { error };
+  if (hole === undefined) return { end: Math.PI, rim: {}, facts: [] };
+  const drop = Math.sqrt(radius ** 2 - hole ** 2);
+  return {
+    end: Math.PI - Math.asin(hole / radius),
+    rim: { rimKey: 'head' },
+    facts: [{ label: 'Height above the opening', lengths: [above + drop] }],
+  };
+};
+
 export const sphere = (input: BuildInput): BuildResult => {
   const { circumference, gores } = input.dims;
   const radius = radiusOf(circumference);
   const centre = [0, radius] as const;
+  const bottom = lowerEnd(input, radius, radius);
+  if (bottom.error) return bottom.error;
   return goredPattern(input, {
     segments: [
       circular(centre, radius, 0, QUARTER),
-      circular(centre, radius, QUARTER, Math.PI),
+      circular(centre, radius, QUARTER, bottom.end),
     ],
     gores,
     sideKeys: ['seam'],
+    ...bottom.rim,
     across: [{ join: 0, keys: ['circumference'] }],
     facts: ({ length, widest }) => [
       { label: 'Gore length', lengths: [length] },
       { label: 'Widest point', lengths: [widest] },
       { label: 'Diameter', lengths: [radius * 2] },
+      ...bottom.facts,
     ],
   });
 };
@@ -706,16 +780,19 @@ export const capsule = (input: BuildInput): BuildResult => {
       message:
         'The length is no more than the diameter, so this is a sphere. Use the Sphere pattern instead.',
     };
+  const bottom = lowerEnd(input, radius, length - radius);
+  if (bottom.error) return bottom.error;
   const upper = [0, length - radius] as const;
   const lower = [0, radius] as const;
   return goredPattern(input, {
     segments: [
       circular(upper, radius, 0, QUARTER),
       line([radius, length - radius], [radius, radius]),
-      circular(lower, radius, QUARTER, Math.PI),
+      circular(lower, radius, QUARTER, bottom.end),
     ],
     gores,
     sideKeys: ['seam', 'length'],
+    ...bottom.rim,
     across: [
       { join: 0, keys: ['circumference'] },
       { join: 1, keys: ['circumference'] },
@@ -725,6 +802,7 @@ export const capsule = (input: BuildInput): BuildResult => {
       { label: 'Gore length', lengths: [gore.length] },
       { label: 'Widest point', lengths: [gore.widest] },
       { label: 'Straight middle', lengths: [length - radius * 2] },
+      ...bottom.facts,
     ],
   });
 };

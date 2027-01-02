@@ -338,7 +338,9 @@ export const toBuildInput = (
 ): { input: BuildInput; errors: FieldErrors } => {
   const shape = getShape(state.slug);
   const material = getMaterial(state.material);
-  const shown = shape.fields.filter(field => isShown(field, state.options));
+  // A field is in use only while its option is, and that option's own, on.
+  const options = resolveOptions(shape, state.options);
+  const shown = shape.fields.filter(field => isShown(field, options));
   const dimErrors = shown
     .filter(field =>
       field.kind === 'count'
@@ -373,12 +375,12 @@ export const toBuildInput = (
         : typedLength(state, field.key)) ?? Number.NaN,
     ]),
   );
-  const dims = resolveDims(shape, read, state.options);
-  const choices = resolveChoices(shape, state.choices, state.options);
+  const dims = resolveDims(shape, read, options);
+  const choices = resolveChoices(shape, state.choices, options);
   return {
     input: {
       dims,
-      options: resolveOptions(shape, state.options),
+      options,
       choices,
       material,
       thicknessMm: state.compensate ? (thickness ?? 0) : 0,

@@ -239,6 +239,35 @@ const headFields: Array<LengthField> = [
   },
 ];
 
+/**
+ * Wearing a shape as a helmet: an opening in its bottom for the head, shown
+ * while the bottom is closed when the shape has an option for that.
+ */
+const helmetOption = (hint: string, when?: string): ShapeOption => ({
+  key: 'helmet',
+  label: 'Wear it as a helmet',
+  hint,
+  example: false,
+  ...(when ? { when } : {}),
+});
+
+/**
+ * The head fields for wearing a shape as a helmet: the hat's, shown by the
+ * helmet option. The opening is pulled over the head, so it needs more room.
+ */
+const helmetFields: Array<LengthField> = headFields.map(field => ({
+  ...field,
+  when: 'helmet',
+  ...(field.key === 'head'
+    ? {
+        hint: 'Around the widest part of your head, just above the eyebrows and ears.',
+      }
+    : {
+        example: 50,
+        hint: 'Added to your head size. The opening is round and a head is longer than it is wide, so allow more than for a hat to pull it over.',
+      }),
+}));
+
 const brimFields: Array<ShapeField> = [
   {
     kind: 'length',
@@ -303,8 +332,15 @@ export const SHAPES: Array<Shape> = [
         example: 60,
         edge: 'height',
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a round cap for each end.')],
+    options: [
+      endsOption('Adds a round cap for each end.'),
+      helmetOption(
+        'Cuts an opening for your head in the bottom cap, for tin can heads and marshmallows.',
+        'ends',
+      ),
+    ],
   },
   {
     slug: 'angled-cylinder',
@@ -338,10 +374,15 @@ export const SHAPES: Array<Shape> = [
         edge: 'tall',
         hint: 'Height straight across from the short side, where the top is highest.',
       },
+      ...helmetFields,
     ],
     options: [
       endsOption(
         'Adds a round cap for the bottom and an oval one for the top.',
+      ),
+      helmetOption(
+        'Cuts an opening for your head in the round bottom cap.',
+        'ends',
       ),
     ],
   },
@@ -476,8 +517,12 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: SLOPE_HINT,
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a round cap for the base.')],
+    options: [
+      endsOption('Adds a round cap for the base.'),
+      helmetOption('Cuts an opening for your head in the base.', 'ends'),
+    ],
   },
   {
     slug: 'truncated-cone',
@@ -511,8 +556,12 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: SLOPE_HINT,
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a round cap for each end.')],
+    options: [
+      endsOption('Adds a round cap for each end.'),
+      helmetOption('Cuts an opening for your head in the bottom cap.', 'ends'),
+    ],
   },
   {
     slug: 'cone-hat',
@@ -832,8 +881,13 @@ export const SHAPES: Array<Shape> = [
         edge: 'circumference',
       },
       goresField('sphere'),
+      ...helmetFields,
     ],
-    options: [],
+    options: [
+      helmetOption(
+        'Stops the gores short of the bottom, leaving an opening for your head, for eyeball and bobble heads.',
+      ),
+    ],
   },
   {
     slug: 'ellipsoid',
@@ -854,6 +908,7 @@ export const SHAPES: Array<Shape> = [
         when: 'open',
       },
       goresByFour('ellipsoid'),
+      ...helmetFields,
     ],
     options: [
       {
@@ -863,6 +918,10 @@ export const SHAPES: Array<Shape> = [
         example: false,
       },
       { ...endsOption('Adds a flat oval cap on the cut edge.'), when: 'open' },
+      helmetOption(
+        'Cuts an opening for your head in the cap, for rounded bobbleheads.',
+        'ends',
+      ),
     ],
     choices: [seamAtChoice],
     measure: 'outside',
@@ -892,8 +951,13 @@ export const SHAPES: Array<Shape> = [
         hint: 'End to end, including both rounded ends.',
       },
       goresField('capsule'),
+      ...helmetFields,
     ],
-    options: [],
+    options: [
+      helmetOption(
+        'Stops the gores short of the bottom end, leaving an opening for your head.',
+      ),
+    ],
   },
   {
     slug: 'paraboloid-dish',
@@ -910,8 +974,12 @@ export const SHAPES: Array<Shape> = [
         70,
       ),
       goresByFour('dish'),
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a flat oval cap across the rim.')],
+    options: [
+      endsOption('Adds a flat oval cap across the rim.'),
+      helmetOption('Cuts an opening for your head in the cap.', 'ends'),
+    ],
     choices: [seamAtChoice],
     measure: 'outside',
   },
@@ -944,6 +1012,7 @@ export const SHAPES: Array<Shape> = [
         example: 90,
         edge: 'height',
       },
+      ...helmetFields,
     ],
     options: [
       {
@@ -952,6 +1021,9 @@ export const SHAPES: Array<Shape> = [
         hint: 'Leave off for an open-topped box.',
         example: true,
       },
+      helmetOption(
+        'Cuts an opening for your head in the bottom, for TV and box heads.',
+      ),
     ],
   },
   {
@@ -984,6 +1056,7 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: SLOPE_HINT,
       },
+      ...helmetFields,
     ],
     options: [
       {
@@ -992,6 +1065,7 @@ export const SHAPES: Array<Shape> = [
         hint: 'Leave off when the pyramid sits on armour.',
         example: false,
       },
+      helmetOption('Cuts an opening for your head in the base.', 'base'),
     ],
   },
   {
@@ -1027,8 +1101,15 @@ export const SHAPES: Array<Shape> = [
         example: 160,
         edge: 'length',
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a flat cap for each end.')],
+    options: [
+      endsOption('Adds a flat cap for each end.'),
+      helmetOption(
+        'Stands it on one end and cuts an opening for your head in that cap.',
+        'ends',
+      ),
+    ],
   },
   {
     slug: 'tapered-prism',
@@ -1072,8 +1153,12 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: SLOPE_HINT,
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a flat cap for each end.')],
+    options: [
+      endsOption('Adds a flat cap for each end.'),
+      helmetOption('Cuts an opening for your head in the bottom cap.', 'ends'),
+    ],
   },
   {
     slug: 'bipyramid',
@@ -1562,17 +1647,23 @@ export const resolveDims = (
   );
 };
 
-/** The options a shape is built with: off while the option showing it is. */
+/**
+ * The options a shape is built with: off while the option showing it is,
+ * all the way up, so a helmet under the ends under cutting it open is off
+ * while the shape isn't cut open.
+ */
 export const resolveOptions = (
   shape: Shape,
   options: Record<string, boolean>,
-): Record<string, boolean> =>
-  Object.fromEntries(
-    shape.options.map(option => [
-      option.key,
-      Boolean(options[option.key]) && isShown(option, options),
-    ]),
+): Record<string, boolean> => {
+  const isOn = (key: string): boolean => {
+    const when = shape.options.find(option => option.key === key)?.when;
+    return Boolean(options[key]) && (when === undefined || isOn(when));
+  };
+  return Object.fromEntries(
+    shape.options.map(option => [option.key, isOn(option.key)]),
   );
+};
 
 /** The choices a shape is built with: the example for a hidden one. */
 export const resolveChoices = (

@@ -9,7 +9,13 @@ import {
 describe('generatorReducer', () => {
   it('starts from the shape’s example measurements in cm', () => {
     const state = initialState('truncated-cone');
-    expect(state.dims).toEqual({ top: '26.0', bottom: '32.0', height: '18.0' });
+    expect(state.dims).toEqual({
+      top: '26.0',
+      bottom: '32.0',
+      height: '18.0',
+      head: '57.0',
+      ease: '5.0',
+    });
     expect(state.thickness).toBe('6');
   });
 
@@ -152,6 +158,19 @@ describe('toBuildInput', () => {
       'height',
       'thickness',
     ]);
+  });
+
+  it('leaves out the fields of an option whose own option is off', () => {
+    const helmet = [
+      { type: 'option', key: 'ends', value: true },
+      { type: 'option', key: 'helmet', value: true },
+      { type: 'dim', key: 'head', value: '' },
+      { type: 'option', key: 'ends', value: false },
+    ] as const;
+    const state = helmet.reduce(generatorReducer, initialState('cylinder'));
+    const { input, errors } = toBuildInput(state);
+    expect(errors).toEqual({});
+    expect(input.options.helmet).toBe(false);
   });
 
   it('ignores thickness when compensation is off', () => {

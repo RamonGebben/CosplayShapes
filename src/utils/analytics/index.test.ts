@@ -65,6 +65,7 @@ describe('downloadSettings', () => {
       seam: false,
       seamMm: 0,
       'option.ends': false,
+      'option.helmet': false,
     });
   });
 

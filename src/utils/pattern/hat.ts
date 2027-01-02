@@ -9,6 +9,7 @@ import {
   rect,
   ring,
 } from './geometry';
+import { MIN_RING_MM, headRadiusOf, openingFact } from './helmet';
 import { circular, profileGore } from './profile';
 import { domeProfile, meridian, sector } from './round';
 import type {
@@ -18,9 +19,6 @@ import type {
   Piece,
   Polyline,
 } from './types';
-
-/** Narrower than this, the base ring is too thin to cut or hold its shape. */
-export const MIN_RING_MM = 10;
 
 /**
  * The lip: the rim carried on under the cap in one arc, leaving the rim at
@@ -95,7 +93,7 @@ const headOpeningError = (curl: boolean, clearOfRim: boolean) =>
  * grip the head.
  */
 export const hatDome = (input: BuildInput): BuildResult => {
-  const { circumference, height, gores, head, ease, ringParts } = input.dims;
+  const { circumference, height, gores, ringParts } = input.dims;
   const { thicknessMm: thickness, seamMm } = input;
   const curl = Boolean(input.options.curl);
   const band = Boolean(input.options.band);
@@ -110,7 +108,7 @@ export const hatDome = (input: BuildInput): BuildResult => {
 
   // The head opening measures the inside, against the head. A band sits in
   // the opening, so the opening clears the band's thickness.
-  const headRadius = radiusOf(head + ease);
+  const headRadius = headRadiusOf(input);
   const holeRadius = headRadius + (band ? thickness : 0);
   // A rolled rim ends flat, so the ring meets it end on. Without one the ring
   // closes the rim like an end cap: foam inside the wall, the rest under it.
@@ -300,7 +298,7 @@ export const hatDome = (input: BuildInput): BuildResult => {
         { label: 'Gore length', lengths: [length] },
         { label: 'Widest point', lengths: [widest] },
         { label: 'Ring width', lengths: [ringOuter - holeRadius] },
-        { label: 'Head opening', lengths: [TAU * headRadius] },
+        openingFact(headRadius),
       ],
       notes: [
         ...(curl

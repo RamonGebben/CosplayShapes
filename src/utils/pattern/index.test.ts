@@ -238,6 +238,286 @@ describe('buildPattern', () => {
     expect(pattern.pieces[0].cut).toBe(8);
   });
 
+  it('leaves a head opening at the bottom of a sphere worn as a helmet', () => {
+    const helmet = { options: { helmet: true } };
+    const pattern = build(
+      'sphere',
+      input({ circumference: 900, gores: 8, head: 570, ease: 50 }, helmet),
+    );
+    // Every gore's bottom edge together goes once round the opening.
+    expect(edgeLength(pattern, 'head') * 8).toBeCloseTo(620, 0);
+    const radius = 900 / (2 * Math.PI);
+    const headRadius = 620 / (2 * Math.PI);
+    const above = pattern.facts.find(
+      fact => fact.label === 'Height above the opening',
+    );
+    expect(above?.lengths?.[0]).toBeCloseTo(
+      radius + Math.sqrt(radius ** 2 - headRadius ** 2),
+      6,
+    );
+    expect(pattern.notes.some(note => note.includes('Pad the inside'))).toBe(
+      true,
+    );
+  });
+
+  it('keeps a sphere closed unless it is worn as a helmet', () => {
+    const pattern = build(
+      'sphere',
+      input({ circumference: 900, gores: 8, head: 570, ease: 50 }),
+    );
+    expect(Number.isNaN(edgeLength(pattern, 'head'))).toBe(true);
+    const { height } = bounds(pattern.pieces[0].outline);
+    expect(height).toBeCloseTo(450, 6);
+  });
+
+  it('refuses a head opening as wide as the sphere', () => {
+    const result = buildPattern(
+      'sphere',
+      input(
+        { circumference: 600, gores: 8, head: 570, ease: 50 },
+        { options: { helmet: true } },
+      ),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.field).toBe('head');
+  });
+
+  it('leaves a head opening at the bottom end of a capsule worn as a helmet', () => {
+    const pattern = build(
+      'capsule',
+      input(
+        { circumference: 900, length: 500, gores: 8, head: 570, ease: 30 },
+        { options: { helmet: true } },
+      ),
+    );
+    expect(edgeLength(pattern, 'head') * 8).toBeCloseTo(600, 0);
+  });
+
+  it('cuts the head opening in a cylinder’s bottom cap and keeps the top closed', () => {
+    const pattern = build(
+      'cylinder',
+      input(
+        { circumference: 900, height: 300, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    const [wrap, top, bottom] = pattern.pieces;
+    expect(pattern.pieces.map(piece => [piece.name, piece.cut])).toEqual([
+      ['Wrap', 1],
+      ['Top cap', 1],
+      ['Bottom cap', 1],
+    ]);
+    expect(top.holes).toEqual([]);
+    expect(bottom.holes).toHaveLength(1);
+    expect(edgeLength(pattern, 'head', 2)).toBeCloseTo(620, 0);
+    // The wrap's ends go to different caps now.
+    const wrapJoins = wrap.edges
+      .filter(edge => edge.keys.includes('circumference'))
+      .map(edge => edge.join);
+    expect(wrapJoins).toEqual([top.edges[0].join, bottom.edges[0].join]);
+    expect(top.edges[0].join).not.toBe(bottom.edges[0].join);
+  });
+
+  it('leaves a head opening uncut while the ends are open', () => {
+    const pattern = build(
+      'cylinder',
+      input(
+        { circumference: 900, height: 300, head: 570, ease: 50 },
+        { options: { helmet: true } },
+      ),
+    );
+    expect(pattern.pieces).toHaveLength(1);
+  });
+
+  it.each([
+    ['cylinder', { circumference: 600, height: 300 }],
+    ['cone', { circumference: 600, height: 300 }],
+    ['truncated-cone', { top: 300, bottom: 600, height: 300 }],
+    ['angled-cylinder', { circumference: 600, short: 200, tall: 300 }],
+  ] as const)(
+    'refuses a %s bottom too small for the head opening',
+    (slug, dims) => {
+      const result = buildPattern(
+        slug,
+        input(
+          { ...dims, head: 570, ease: 50 },
+          { options: { ends: true, helmet: true } },
+        ),
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.field).toBe('head');
+    },
+  );
+
+  it.each([
+    ['cone', { circumference: 900, height: 400 }],
+    ['truncated-cone', { top: 700, bottom: 900, height: 300 }],
+    ['angled-cylinder', { circumference: 900, short: 250, tall: 350 }],
+  ] as const)('cuts the head opening in a %s’s bottom', (slug, dims) => {
+    const pattern = build(
+      slug,
+      input(
+        { ...dims, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    const withHole = pattern.pieces.filter(piece => piece.holes.length > 0);
+    expect(withHole).toHaveLength(1);
+    expect(pattern.facts).toContainEqual({
+      label: 'Head opening',
+      lengths: [expect.closeTo(620, 6)],
+    });
+  });
+
+  it('splits a box’s bottom from its lid to cut the head opening in the middle of it', () => {
+    const pattern = build(
+      'box',
+      input(
+        { width: 300, depth: 280, height: 300, head: 570, ease: 50 },
+        { options: { lid: true, helmet: true } },
+      ),
+    );
+    const names = pattern.pieces.map(piece => [piece.name, piece.cut]);
+    expect(names).toEqual([
+      ['Front and back', 2],
+      ['Sides', 2],
+      ['Bottom', 1],
+      ['Lid', 1],
+    ]);
+    const bottom = pattern.pieces[2];
+    const piece = bounds(bottom.outline);
+    const hole = bounds(bottom.holes[0].outline);
+    const middle = (box: ReturnType<typeof bounds>) => [
+      box.minX + box.width / 2,
+      box.minY + box.height / 2,
+    ];
+    middle(hole).forEach((at, index) =>
+      expect(at).toBeCloseTo(middle(piece)[index], 6),
+    );
+    expect(edgeLength(pattern, 'head', 2)).toBeCloseTo(620, 0);
+  });
+
+  it('cuts a card box net’s head opening in its bottom square', () => {
+    const [net] = build(
+      'box',
+      input(
+        { width: 300, depth: 280, height: 300, head: 570, ease: 50 },
+        { options: { helmet: true }, material: getMaterial('paper') },
+      ),
+    ).pieces;
+    const hole = bounds(net.holes[0].outline);
+    const outline = bounds(net.outline);
+    // The net is as tall as the walls round the bottom: height, depth, height.
+    expect(hole.minX + hole.width / 2 - outline.minX).toBeCloseTo(300 + 150, 6);
+    expect(hole.minY + hole.height / 2 - outline.minY).toBeCloseTo(
+      300 + 140,
+      6,
+    );
+  });
+
+  it('refuses a box too narrow for the head opening', () => {
+    const result = buildPattern(
+      'box',
+      input(
+        { width: 200, depth: 400, height: 300, head: 570, ease: 50 },
+        { options: { helmet: true } },
+      ),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.field).toBe('head');
+  });
+
+  it('gives a prism worn as a helmet a top cap and a bottom cap with the opening', () => {
+    const pattern = build(
+      'prism',
+      input(
+        { sides: 6, face: 200, length: 400, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    expect(
+      pattern.pieces.slice(1).map(piece => [piece.name, piece.holes.length]),
+    ).toEqual([
+      ['Top cap', 0],
+      ['Bottom cap', 1],
+    ]);
+  });
+
+  it.each([
+    [
+      'paraboloid-dish',
+      { width: 400, depth: 360, height: 300, gores: 8 },
+      { ends: true, helmet: true },
+    ],
+    [
+      'ellipsoid',
+      { width: 400, depth: 440, height: 480, cut: 400, gores: 8 },
+      { open: true, ends: true, helmet: true },
+    ],
+  ] as const)('cuts the head opening in the %s cap', (slug, dims, options) => {
+    const pattern = build(
+      slug,
+      input({ ...dims, head: 570, ease: 50 }, { options }),
+    );
+    const cap = pattern.pieces[pattern.pieces.length - 1];
+    expect(cap.name).toBe('Cap');
+    expect(cap.holes).toHaveLength(1);
+    const opening = cap.edges.find(edge => edge.keys.includes('head'));
+    expect(opening?.join).toBeUndefined();
+    expect(pattern.model).toMatchObject({
+      capped: true,
+      capHole: 620 / (2 * Math.PI),
+    });
+  });
+
+  it('refuses a dish rim too narrow for the head opening', () => {
+    const result = buildPattern(
+      'paraboloid-dish',
+      input(
+        { width: 400, depth: 200, height: 300, gores: 8, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.field).toBe('head');
+  });
+
+  it('refuses a helmet on an ellipsoid cut open at its full height', () => {
+    const result = buildPattern(
+      'ellipsoid',
+      input(
+        {
+          width: 400,
+          depth: 440,
+          height: 480,
+          cut: 480,
+          gores: 8,
+          head: 570,
+          ease: 50,
+        },
+        { options: { open: true, ends: true, helmet: true } },
+      ),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.field).toBe('cut');
+  });
+
+  it('gives a helmet its opening size and padding note once', () => {
+    const pattern = build(
+      'cylinder',
+      input(
+        { circumference: 900, height: 300, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    expect(
+      pattern.facts.filter(fact => fact.label === 'Head opening'),
+    ).toHaveLength(1);
+    expect(
+      pattern.notes.filter(note => note.includes('Pad the inside')),
+    ).toHaveLength(1);
+  });
+
   it('makes a hemisphere dome from a height equal to the radius', () => {
     const circumference = 600;
     const radius = circumference / (2 * Math.PI);
