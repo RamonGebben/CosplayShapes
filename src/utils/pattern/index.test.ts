@@ -369,6 +369,80 @@ describe('buildPattern', () => {
     });
   });
 
+  it('splits a box’s bottom from its lid to cut the head opening in the middle of it', () => {
+    const pattern = build(
+      'box',
+      input(
+        { width: 300, depth: 280, height: 300, head: 570, ease: 50 },
+        { options: { lid: true, helmet: true } },
+      ),
+    );
+    const names = pattern.pieces.map(piece => [piece.name, piece.cut]);
+    expect(names).toEqual([
+      ['Front and back', 2],
+      ['Sides', 2],
+      ['Bottom', 1],
+      ['Lid', 1],
+    ]);
+    const bottom = pattern.pieces[2];
+    const piece = bounds(bottom.outline);
+    const hole = bounds(bottom.holes[0].outline);
+    const middle = (box: ReturnType<typeof bounds>) => [
+      box.minX + box.width / 2,
+      box.minY + box.height / 2,
+    ];
+    middle(hole).forEach((at, index) =>
+      expect(at).toBeCloseTo(middle(piece)[index], 6),
+    );
+    expect(edgeLength(pattern, 'head', 2)).toBeCloseTo(620, 0);
+  });
+
+  it('cuts a card box net’s head opening in its bottom square', () => {
+    const [net] = build(
+      'box',
+      input(
+        { width: 300, depth: 280, height: 300, head: 570, ease: 50 },
+        { options: { helmet: true }, material: getMaterial('paper') },
+      ),
+    ).pieces;
+    const hole = bounds(net.holes[0].outline);
+    const outline = bounds(net.outline);
+    // The net is as tall as the walls round the bottom: height, depth, height.
+    expect(hole.minX + hole.width / 2 - outline.minX).toBeCloseTo(300 + 150, 6);
+    expect(hole.minY + hole.height / 2 - outline.minY).toBeCloseTo(
+      300 + 140,
+      6,
+    );
+  });
+
+  it('refuses a box too narrow for the head opening', () => {
+    const result = buildPattern(
+      'box',
+      input(
+        { width: 200, depth: 400, height: 300, head: 570, ease: 50 },
+        { options: { helmet: true } },
+      ),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.field).toBe('head');
+  });
+
+  it('gives a prism worn as a helmet a top cap and a bottom cap with the opening', () => {
+    const pattern = build(
+      'prism',
+      input(
+        { sides: 6, face: 200, length: 400, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    expect(
+      pattern.pieces.slice(1).map(piece => [piece.name, piece.holes.length]),
+    ).toEqual([
+      ['Top cap', 0],
+      ['Bottom cap', 1],
+    ]);
+  });
+
   it('makes a hemisphere dome from a height equal to the radius', () => {
     const circumference = 600;
     const radius = circumference / (2 * Math.PI);

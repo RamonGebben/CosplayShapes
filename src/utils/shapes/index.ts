@@ -1008,6 +1008,7 @@ export const SHAPES: Array<Shape> = [
         example: 90,
         edge: 'height',
       },
+      ...helmetFields,
     ],
     options: [
       {
@@ -1016,6 +1017,9 @@ export const SHAPES: Array<Shape> = [
         hint: 'Leave off for an open-topped box.',
         example: true,
       },
+      helmetOption(
+        'Cuts an opening for your head in the bottom, for TV and box heads.',
+      ),
     ],
   },
   {
@@ -1048,6 +1052,7 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: SLOPE_HINT,
       },
+      ...helmetFields,
     ],
     options: [
       {
@@ -1056,6 +1061,7 @@ export const SHAPES: Array<Shape> = [
         hint: 'Leave off when the pyramid sits on armour.',
         example: false,
       },
+      helmetOption('Cuts an opening for your head in the base.', 'base'),
     ],
   },
   {
@@ -1091,8 +1097,15 @@ export const SHAPES: Array<Shape> = [
         example: 160,
         edge: 'length',
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a flat cap for each end.')],
+    options: [
+      endsOption('Adds a flat cap for each end.'),
+      helmetOption(
+        'Stands it on one end and cuts an opening for your head in that cap.',
+        'ends',
+      ),
+    ],
   },
   {
     slug: 'tapered-prism',
@@ -1136,8 +1149,12 @@ export const SHAPES: Array<Shape> = [
         edge: 'height',
         hint: SLOPE_HINT,
       },
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a flat cap for each end.')],
+    options: [
+      endsOption('Adds a flat cap for each end.'),
+      helmetOption('Cuts an opening for your head in the bottom cap.', 'ends'),
+    ],
   },
   {
     slug: 'bipyramid',

@@ -1,6 +1,15 @@
 import {
+  HELMET_NOTE,
+  headRadiusOf,
+  isHelmet,
+  openingFact,
+  openingFits,
+  openingTooWide,
+} from './helmet';
+import {
   TAU,
   arc,
+  circle,
   letter,
   makePiece,
   notch,
@@ -53,21 +62,117 @@ interface FacePiece {
   /** Join numbers edge by edge, like keys; leave out an edge left free. */
   joins?: Array<number | undefined>;
   tabs?: Array<number>;
+  /** The head opening cut out of the face, when worn as a helmet. */
+  hole?: Polyline;
 }
 
+/** The edge round a head opening: left free, it joins nothing. */
+const openingEdge = (hole: Polyline): PatternEdge => ({
+  keys: ['head'],
+  points: [...hole, hole[0]],
+});
+
 const facePieces = (input: BuildInput, faces: Array<FacePiece>) =>
-  faces.map(({ name, cut, outline, keys, joins, tabs }, index): Piece =>
+  faces.map(({ name, cut, outline, keys, joins, tabs, hole }, index): Piece =>
     makePiece({
       id: letter(index),
       name,
       cut,
       outline,
-      edges: tagEdges(outline, keys, joins),
+      holes: hole ? [hole] : [],
+      edges: [
+        ...tagEdges(outline, keys, joins),
+        ...(hole ? [openingEdge(hole)] : []),
+      ],
       notches: midNotches(outline),
       tabs,
       seamMm: input.seamMm,
     }),
   );
+
+/**
+ * The head opening's radius when the shape is worn as a helmet and its
+ * bottom is closed, or an error naming `what` when the bottom, `room` from
+ * its middle to its nearest edge, is too small for it.
+ */
+const bottomOpening = (
+  input: BuildInput,
+  closed: boolean,
+  room: number,
+  what: string,
+): { hole?: number; error?: BuildResult } => {
+  if (!closed || !isHelmet(input)) return {};
+  const hole = headRadiusOf(input);
+  return openingFits(hole, room) ? { hole } : { error: openingTooWide(what) };
+};
+
+/** The head opening's fact and the padding note, or nothing. */
+const openingExtras = (hole: number | undefined) =>
+  hole === undefined
+    ? { facts: [], notes: [] }
+    : { facts: [openingFact(hole)], notes: [HELMET_NOTE] };
+
+/** Model samples along each side of a face with a hole in it. */
+const PER_SIDE = 16;
+
+/**
+ * A flat bottom face round a head opening, for the model: the face's sides
+ * sampled and joined by quads to a circle at the same angles. The face is
+ * centred on the axis and `corners` run the way its face winds; the new
+ * vertices are numbered from `offset`.
+ */
+const holedFace = (corners: Array<Vertex>, hole: number, offset: number) => {
+  const rim = corners.flatMap((from, index) => {
+    const to = corners[(index + 1) % corners.length];
+    return range(PER_SIDE).map((step): Vertex => {
+      const t = step / PER_SIDE;
+      return [
+        from[0] + (to[0] - from[0]) * t,
+        from[1] + (to[1] - from[1]) * t,
+        from[2] + (to[2] - from[2]) * t,
+      ];
+    });
+  });
+  const inner = rim.map(([x, y, z]): Vertex => {
+    const distance = Math.hypot(x, z);
+    return [(x / distance) * hole, y, (z / distance) * hole];
+  });
+  const count = rim.length;
+  return {
+    vertices: [...rim, ...inner],
+    faces: range(count).map(index => {
+      const next = (index + 1) % count;
+      return [
+        offset + index,
+        offset + next,
+        offset + count + next,
+        offset + count + index,
+      ];
+    }),
+    line: { keys: ['head'], points: [...inner, inner[0]] } as ModelLine,
+  };
+};
+
+/** The bottom face of a model, whole or round a head opening. */
+const bottomFace = (
+  vertices: Array<Vertex>,
+  corners: Array<number>,
+  hole: number | undefined,
+) =>
+  hole === undefined
+    ? { vertices: [], faces: [corners], lines: [] }
+    : (() => {
+        const holed = holedFace(
+          corners.map(index => vertices[index]),
+          hole,
+          vertices.length,
+        );
+        return {
+          vertices: holed.vertices,
+          faces: holed.faces,
+          lines: [holed.line],
+        };
+      })();
 
 const segmentLines = (
   vertices: Array<Vertex>,
@@ -89,11 +194,51 @@ const flatNotes = (input: BuildInput) =>
 export const box = (input: BuildInput): BuildResult => {
   const { width, depth, height } = input.dims;
   const lid = Boolean(input.options.lid);
+  const { hole, error } = bottomOpening(
+    input,
+    true,
+    Math.min(width, depth) / 2,
+    'box',
+  );
+  if (error) return error;
   const w = width + input.thicknessMm;
   const d = depth + input.thicknessMm;
   const h = height + input.thicknessMm;
+  // A bottom with a head opening no longer matches the lid, so each is its own piece.
+  const bottomAndLid: Array<FacePiece> =
+    hole === undefined
+      ? [
+          {
+            name: lid ? 'Bottom and lid' : 'Bottom',
+            cut: lid ? 2 : 1,
+            outline: rect(w, d),
+            keys: [['width'], ['depth']],
+            joins: [3, 4],
+          },
+        ]
+      : [
+          {
+            name: 'Bottom',
+            cut: 1,
+            outline: rect(w, d),
+            keys: [['width'], ['depth']],
+            joins: [3, 4],
+            hole: shift(circle(hole), w / 2, d / 2),
+          },
+          ...(lid
+            ? [
+                {
+                  name: 'Lid',
+                  cut: 1,
+                  outline: rect(w, d),
+                  keys: [['width'], ['depth']],
+                  joins: [3, 4],
+                },
+              ]
+            : []),
+        ];
   const pieces = isTabbed(input)
-    ? [boxNet(input, w, d, h, lid)]
+    ? [boxNet(input, w, d, h, lid, hole)]
     : facePieces(input, [
         // Edges run top, right, bottom, left. Going round the box, a
         // front's right meets a side's left and that side's right the back's
@@ -112,13 +257,7 @@ export const box = (input: BuildInput): BuildResult => {
           keys: [['depth'], ['height']],
           joins: [lid ? 4 : undefined, 1, 4, 2],
         },
-        {
-          name: lid ? 'Bottom and lid' : 'Bottom',
-          cut: lid ? 2 : 1,
-          outline: rect(w, d),
-          keys: [['width'], ['depth']],
-          joins: [3, 4],
-        },
+        ...bottomAndLid,
       ]);
   const [x, z] = [width / 2, depth / 2];
   const vertices: Array<Vertex> = [
@@ -131,6 +270,8 @@ export const box = (input: BuildInput): BuildResult => {
     [x, height, -z],
     [-x, height, -z],
   ];
+  const bottom = bottomFace(vertices, [3, 2, 1, 0], hole);
+  const extras = openingExtras(hole);
   return {
     ok: true,
     pattern: {
@@ -138,14 +279,18 @@ export const box = (input: BuildInput): BuildResult => {
       facts: [
         { label: 'Front and back', lengths: [w, h] },
         { label: 'Sides', lengths: [d, h] },
-        { label: lid ? 'Bottom and lid' : 'Bottom', lengths: [w, d] },
+        {
+          label: lid && hole === undefined ? 'Bottom and lid' : 'Bottom',
+          lengths: [w, d],
+        },
+        ...extras.facts,
       ],
-      notes: flatNotes(input),
+      notes: [...flatNotes(input), ...extras.notes],
       model: {
         kind: 'solid',
-        vertices,
+        vertices: [...vertices, ...bottom.vertices],
         faces: [
-          [3, 2, 1, 0],
+          ...bottom.faces,
           [0, 1, 5, 4],
           [2, 3, 7, 6],
           [3, 0, 4, 7],
@@ -165,7 +310,7 @@ export const box = (input: BuildInput): BuildResult => {
           [1, 5, ['height']],
           [2, 6, ['height']],
           [3, 7, ['height']],
-        ]),
+        ]).concat(bottom.lines),
       },
     },
   };
@@ -181,8 +326,12 @@ const boxNet = (
   d: number,
   h: number,
   lid: boolean,
+  hole: number | undefined,
 ): Piece => {
   const backEnd = 2 * h + d;
+  // The bottom is the middle square.
+  const opening =
+    hole === undefined ? undefined : shift(circle(hole), h + w / 2, h + d / 2);
   const end = lid ? backEnd + d : backEnd;
   const lidEnd: Polyline = lid
     ? [
@@ -366,7 +515,9 @@ const boxNet = (
             },
           ]
         : []),
+      ...(opening ? [openingEdge(opening)] : []),
     ],
+    holes: opening ? [opening] : [],
     folds,
     tabs,
     seamMm: input.seamMm,
@@ -382,6 +533,13 @@ const triangle = (base: number, altitude: number): Polyline => [
 export const pyramid = (input: BuildInput): BuildResult => {
   const { width, depth, height } = input.dims;
   const withBase = Boolean(input.options.base);
+  const { hole, error } = bottomOpening(
+    input,
+    withBase,
+    Math.min(width, depth) / 2,
+    'base',
+  );
+  if (error) return error;
   const w = width + input.thicknessMm;
   const d = depth + input.thicknessMm;
   const h = (height * (w / width + d / depth)) / 2;
@@ -401,6 +559,9 @@ export const pyramid = (input: BuildInput): BuildResult => {
           keys: [['width'], ['depth']],
           joins: baseJoins,
           tabs: isTabbed(input) ? [0, 1, 2, 3] : [],
+          ...(hole === undefined
+            ? {}
+            : { hole: shift(circle(hole), w / 2, d / 2) }),
         },
       ]
     : [];
@@ -451,6 +612,10 @@ export const pyramid = (input: BuildInput): BuildResult => {
     [-x, 0, -z],
     [0, height, 0],
   ];
+  const bottom = withBase
+    ? bottomFace(vertices, [3, 2, 1, 0], hole)
+    : { vertices: [], faces: [], lines: [] };
+  const extras = openingExtras(hole);
   return {
     ok: true,
     pattern: {
@@ -459,18 +624,13 @@ export const pyramid = (input: BuildInput): BuildResult => {
         { label: 'Corner edge', lengths: [slantEdge] },
         { label: 'Front face height', lengths: [frontAltitude] },
         { label: 'Side face height', lengths: [sideAltitude] },
+        ...extras.facts,
       ],
-      notes: flatNotes(input),
+      notes: [...flatNotes(input), ...extras.notes],
       model: {
         kind: 'solid',
-        vertices,
-        faces: [
-          ...(withBase ? [[3, 2, 1, 0]] : []),
-          [0, 1, 4],
-          [1, 2, 4],
-          [2, 3, 4],
-          [3, 0, 4],
-        ],
+        vertices: [...vertices, ...bottom.vertices],
+        faces: [...bottom.faces, [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]],
         lines: segmentLines(vertices, [
           [0, 1, ['width']],
           [3, 2, ['width']],
@@ -480,7 +640,7 @@ export const pyramid = (input: BuildInput): BuildResult => {
           [1, 4, ['height']],
           [2, 4, ['height']],
           [3, 4, ['height']],
-        ]),
+        ]).concat(bottom.lines),
       },
     },
   };
@@ -538,6 +698,8 @@ export const prism = (input: BuildInput): BuildResult => {
   const { sides, face, length } = input.dims;
   const ends = Boolean(input.options.ends);
   const inradius = face / (2 * Math.tan(Math.PI / sides));
+  const { hole, error } = bottomOpening(input, ends, inradius, 'prism');
+  if (error) return error;
   const midFace =
     2 * (inradius + input.thicknessMm / 2) * Math.tan(Math.PI / sides);
   const capSide = input.material.join === 'butt' ? face : midFace;
@@ -549,10 +711,19 @@ export const prism = (input: BuildInput): BuildResult => {
     joins: [2],
     tabs: isTabbed(input) ? range(sides) : [],
   };
+  // A bottom cap with a head opening no longer matches the top one.
+  const endCaps: Array<FacePiece> = !ends
+    ? []
+    : hole === undefined
+      ? [cap]
+      : [
+          { ...cap, name: 'Top cap', cut: 1 },
+          { ...cap, name: 'Bottom cap', cut: 1, hole: circle(hole) },
+        ];
   const pieces = isTabbed(input)
     ? [
         prismStrip(input, sides, midFace, length, ends),
-        ...(ends ? facePieces(input, [cap]) : []),
+        ...facePieces(input, endCaps),
       ]
     : facePieces(input, [
         {
@@ -563,7 +734,7 @@ export const prism = (input: BuildInput): BuildResult => {
           // Faces join side to side along 1; the caps go on along 2.
           joins: [ends ? 2 : undefined, 1],
         },
-        ...(ends ? [cap] : []),
+        ...endCaps,
       ]);
   const relettered = pieces.map((piece, index) => ({
     ...piece,
@@ -579,6 +750,10 @@ export const prism = (input: BuildInput): BuildResult => {
     ...range(sides).map(index => corner(index, length)),
   ];
   const next = (index: number) => (index + 1) % sides;
+  const bottom = ends
+    ? bottomFace(vertices, range(sides).reverse(), hole)
+    : { vertices: [], faces: [], lines: [] };
+  const extras = openingExtras(hole);
   return {
     ok: true,
     pattern: {
@@ -586,11 +761,12 @@ export const prism = (input: BuildInput): BuildResult => {
       facts: [
         { label: 'Face', lengths: [midFace, length] },
         { label: 'Across the flats', lengths: [inradius * 2] },
+        ...extras.facts,
       ],
-      notes: flatNotes(input),
+      notes: [...flatNotes(input), ...extras.notes],
       model: {
         kind: 'solid',
-        vertices,
+        vertices: [...vertices, ...bottom.vertices],
         faces: [
           ...range(sides).map(index => [
             index,
@@ -598,9 +774,8 @@ export const prism = (input: BuildInput): BuildResult => {
             sides + next(index),
             sides + index,
           ]),
-          ...(ends
-            ? [range(sides).reverse(), range(sides).map(index => sides + index)]
-            : []),
+          ...bottom.faces,
+          ...(ends ? [range(sides).map(index => sides + index)] : []),
         ],
         lines: segmentLines(vertices, [
           ...range(sides).map(
@@ -623,7 +798,7 @@ export const prism = (input: BuildInput): BuildResult => {
                 Array<string>,
               ],
           ),
-        ]),
+        ]).concat(bottom.lines),
       },
     },
   };
@@ -688,6 +863,13 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
     };
   const ends = Boolean(input.options.ends);
   const toInradius = (face: number) => face / (2 * Math.tan(Math.PI / sides));
+  const { hole, error } = bottomOpening(
+    input,
+    ends,
+    toInradius(bottom),
+    'bottom',
+  );
+  if (error) return error;
   const toFace = (inradius: number) => 2 * inradius * Math.tan(Math.PI / sides);
   const wideIsBottom = bottom > top;
   const wide = toInradius(Math.max(top, bottom));
@@ -707,13 +889,14 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
     midFace: number,
     key: string,
     name: string,
-  ) => ({
+  ): FacePiece => ({
     name,
     cut: 1,
     outline: regularPolygon(sides, insideCap ? face : midFace),
     keys: [[key]],
     joins: [capJoin(key)],
     tabs: isTabbed(input) ? range(sides) : [],
+    ...(key === 'bottom' && hole !== undefined ? { hole: circle(hole) } : {}),
   });
   const caps: Array<FacePiece> = ends
     ? [
@@ -777,6 +960,10 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
     height,
     circumradius(midWide) - circumradius(midNarrow),
   );
+  const bottomCap = ends
+    ? bottomFace(vertices, range(sides).reverse(), hole)
+    : { vertices: [], faces: [], lines: [] };
+  const extras = openingExtras(hole);
   return {
     ok: true,
     pattern: {
@@ -788,11 +975,12 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
           label: 'Across the flats',
           lengths: [2 * toInradius(bottom), 2 * toInradius(top)],
         },
+        ...extras.facts,
       ],
-      notes: flatNotes(input),
+      notes: [...flatNotes(input), ...extras.notes],
       model: {
         kind: 'solid',
-        vertices,
+        vertices: [...vertices, ...bottomCap.vertices],
         faces: [
           ...range(sides).map(index => [
             index,
@@ -800,9 +988,8 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
             sides + next(index),
             sides + index,
           ]),
-          ...(ends
-            ? [range(sides).reverse(), range(sides).map(index => sides + index)]
-            : []),
+          ...bottomCap.faces,
+          ...(ends ? [range(sides).map(index => sides + index)] : []),
         ],
         lines: segmentLines(vertices, [
           ...range(sides).map(
@@ -829,7 +1016,7 @@ export const taperedPrism = (input: BuildInput): BuildResult => {
                 Array<string>,
               ],
           ),
-        ]),
+        ]).concat(bottomCap.lines),
       },
     },
   };
