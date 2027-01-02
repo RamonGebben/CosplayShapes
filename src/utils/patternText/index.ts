@@ -45,7 +45,7 @@ export const patternSummary = (
   const { input } = toBuildInput(state);
   const sizes = getShape(state.slug)
     .fields.filter(
-      field => field.kind === 'length' && isShown(field, state.options),
+      field => field.kind === 'length' && isShown(field, input.options),
     )
     .map(field => input.dims[field.key])
     .filter(Number.isFinite)

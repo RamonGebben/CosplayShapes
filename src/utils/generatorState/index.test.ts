@@ -160,6 +160,19 @@ describe('toBuildInput', () => {
     ]);
   });
 
+  it('leaves out the fields of an option whose own option is off', () => {
+    const helmet = [
+      { type: 'option', key: 'ends', value: true },
+      { type: 'option', key: 'helmet', value: true },
+      { type: 'dim', key: 'head', value: '' },
+      { type: 'option', key: 'ends', value: false },
+    ] as const;
+    const state = helmet.reduce(generatorReducer, initialState('cylinder'));
+    const { input, errors } = toBuildInput(state);
+    expect(errors).toEqual({});
+    expect(input.options.helmet).toBe(false);
+  });
+
   it('ignores thickness when compensation is off', () => {
     const state = generatorReducer(initialState('cone'), {
       type: 'compensate',
