@@ -28,14 +28,47 @@ const build = (
   return result.pattern.pieces;
 };
 
-/** Every option on, so every cap, lid and base is in the pattern. */
+/**
+ * Every option on, so every cap, lid and base is in the pattern. Wearing it
+ * as a helmet adds no pieces, and most examples are smaller than a head, so
+ * that one is tested on its own.
+ */
 const allOn = (slug: ShapeSlug) =>
   Object.fromEntries(
-    SHAPES.find(item => item.slug === slug)!.options.map(({ key }) => [
-      key,
-      true,
+    SHAPES.find(item => item.slug === slug)!
+      .options.filter(({ key }) => key !== 'helmet')
+      .map(({ key }) => [key, true]),
+  );
+
+const HEAD_KEYS = ['head', 'ease'];
+
+/** Every option on, helmet too, at five times the example size to fit a head. */
+const buildHelmet = (slug: ShapeSlug, material: 'eva' | 'paper' = 'eva') => {
+  const shape = SHAPES.find(item => item.slug === slug)!;
+  const options = { ...allOn(slug), helmet: true };
+  const scaled = Object.fromEntries(
+    shape.fields.map(field => [
+      field.key,
+      field.kind === 'length' && !HEAD_KEYS.includes(field.key)
+        ? field.example * 5
+        : field.example,
     ]),
   );
+  const result = buildPattern(slug, {
+    dims: resolveDims(shape, scaled, options),
+    options,
+    choices: getExampleChoices(shape),
+    material: getMaterial(material),
+    thicknessMm: 0,
+    seamMm: 0,
+  });
+  if (!result.ok) throw new Error(result.message);
+  return result.pattern;
+};
+
+const HELMETS = SHAPES.filter(shape =>
+  shape.options.some(({ key }) => key === 'helmet'),
+).map(({ slug }) => slug);
 
 const joins = (pieces: Array<Piece>) =>
   pieces.flatMap(piece =>
@@ -68,6 +101,42 @@ describe('joins', () => {
       ].sort((a, b) => a - b);
       expect(numbers).toEqual(numbers.map((_, index) => index + 1));
     });
+  });
+});
+
+describe('helmets', () => {
+  it.each(
+    HELMETS.flatMap(slug =>
+      (['eva', 'paper'] as const).map(material => [slug, material] as const),
+    ),
+  )(
+    'leave the %s head opening (in %s) free and join the rest',
+    (slug, material) => {
+      const { pieces } = buildHelmet(slug, material);
+      const opening = pieces.flatMap(piece =>
+        piece.edges.filter(edge => edge.keys.includes('head')),
+      );
+      const holes = pieces.flatMap(piece => piece.holes);
+      expect(opening.length + holes.length).toBeGreaterThan(0);
+      opening.forEach(edge => expect(edge.join).toBeUndefined());
+      const all = joins(pieces);
+      [...new Set(all.map(({ join }) => join))].forEach(join => {
+        const copies = all
+          .filter(item => item.join === join)
+          .reduce((sum, { piece }) => sum + piece.cut, 0);
+        expect(copies).toBeGreaterThanOrEqual(2);
+      });
+    },
+  );
+
+  it('set every edge mark inside its piece', () => {
+    HELMETS.forEach(slug =>
+      buildHelmet(slug).pieces.forEach(piece =>
+        edgeMarks(piece).forEach(mark =>
+          expect(inside(mark.at, piece.outline)).toBe(true),
+        ),
+      ),
+    );
   });
 });
 

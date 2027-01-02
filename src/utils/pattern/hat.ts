@@ -9,6 +9,7 @@ import {
   rect,
   ring,
 } from './geometry';
+import { MIN_RING_MM } from './helmet';
 import { circular, profileGore } from './profile';
 import { domeProfile, meridian, sector } from './round';
 import type {
@@ -18,9 +19,6 @@ import type {
   Piece,
   Polyline,
 } from './types';
-
-/** Narrower than this, the base ring is too thin to cut or hold its shape. */
-export const MIN_RING_MM = 10;
 
 /**
  * The lip: the rim carried on under the cap in one arc, leaving the rim at

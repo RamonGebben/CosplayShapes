@@ -239,6 +239,40 @@ const headFields: Array<LengthField> = [
   },
 ];
 
+/**
+ * Wearing a shape as a helmet: an opening in its bottom for the head, shown
+ * while the bottom is closed when the shape has an option for that.
+ */
+const helmetOption = (hint: string, when?: string): ShapeOption => ({
+  key: 'helmet',
+  label: 'Wear it as a helmet',
+  hint,
+  example: false,
+  ...(when ? { when } : {}),
+});
+
+const helmetFields: Array<LengthField> = [
+  {
+    kind: 'length',
+    key: 'head',
+    label: 'Head circumference',
+    example: 570,
+    edge: 'head',
+    hint: 'Around the widest part of your head, just above the eyebrows and ears.',
+    when: 'helmet',
+  },
+  {
+    kind: 'length',
+    key: 'ease',
+    label: 'Room for padding',
+    example: 50,
+    edge: 'head',
+    hint: 'Added to your head size. The opening is round and a head is longer than it is wide, so allow more than for a hat to pull it over.',
+    min: 0,
+    when: 'helmet',
+  },
+];
+
 const brimFields: Array<ShapeField> = [
   {
     kind: 'length',
@@ -832,8 +866,13 @@ export const SHAPES: Array<Shape> = [
         edge: 'circumference',
       },
       goresField('sphere'),
+      ...helmetFields,
     ],
-    options: [],
+    options: [
+      helmetOption(
+        'Stops the gores short of the bottom, leaving an opening for your head, for eyeball and bobble heads.',
+      ),
+    ],
   },
   {
     slug: 'ellipsoid',
@@ -892,8 +931,13 @@ export const SHAPES: Array<Shape> = [
         hint: 'End to end, including both rounded ends.',
       },
       goresField('capsule'),
+      ...helmetFields,
     ],
-    options: [],
+    options: [
+      helmetOption(
+        'Stops the gores short of the bottom end, leaving an opening for your head.',
+      ),
+    ],
   },
   {
     slug: 'paraboloid-dish',

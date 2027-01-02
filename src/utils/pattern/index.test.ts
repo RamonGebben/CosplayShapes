@@ -238,6 +238,61 @@ describe('buildPattern', () => {
     expect(pattern.pieces[0].cut).toBe(8);
   });
 
+  it('leaves a head opening at the bottom of a sphere worn as a helmet', () => {
+    const helmet = { options: { helmet: true } };
+    const pattern = build(
+      'sphere',
+      input({ circumference: 900, gores: 8, head: 570, ease: 50 }, helmet),
+    );
+    // Every gore's bottom edge together goes once round the opening.
+    expect(edgeLength(pattern, 'head') * 8).toBeCloseTo(620, 0);
+    const radius = 900 / (2 * Math.PI);
+    const headRadius = 620 / (2 * Math.PI);
+    const above = pattern.facts.find(
+      fact => fact.label === 'Height above the opening',
+    );
+    expect(above?.lengths?.[0]).toBeCloseTo(
+      radius + Math.sqrt(radius ** 2 - headRadius ** 2),
+      6,
+    );
+    expect(pattern.notes.some(note => note.includes('Pad the inside'))).toBe(
+      true,
+    );
+  });
+
+  it('keeps a sphere closed unless it is worn as a helmet', () => {
+    const pattern = build(
+      'sphere',
+      input({ circumference: 900, gores: 8, head: 570, ease: 50 }),
+    );
+    expect(Number.isNaN(edgeLength(pattern, 'head'))).toBe(true);
+    const { height } = bounds(pattern.pieces[0].outline);
+    expect(height).toBeCloseTo(450, 6);
+  });
+
+  it('refuses a head opening as wide as the sphere', () => {
+    const result = buildPattern(
+      'sphere',
+      input(
+        { circumference: 600, gores: 8, head: 570, ease: 50 },
+        { options: { helmet: true } },
+      ),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.field).toBe('head');
+  });
+
+  it('leaves a head opening at the bottom end of a capsule worn as a helmet', () => {
+    const pattern = build(
+      'capsule',
+      input(
+        { circumference: 900, length: 500, gores: 8, head: 570, ease: 30 },
+        { options: { helmet: true } },
+      ),
+    );
+    expect(edgeLength(pattern, 'head') * 8).toBeCloseTo(600, 0);
+  });
+
   it('makes a hemisphere dome from a height equal to the radius', () => {
     const circumference = 600;
     const radius = circumference / (2 * Math.PI);

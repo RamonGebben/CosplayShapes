@@ -17,6 +17,14 @@ import {
   steps,
 } from './geometry';
 import {
+  HELMET_NOTE,
+  headRadiusOf,
+  isHelmet,
+  openingFact,
+  openingFits,
+  openingTooWide,
+} from './helmet';
+import {
   circular,
   elliptical,
   line,
@@ -676,22 +684,63 @@ export const pointedDome = (input: BuildInput): BuildResult => {
   });
 };
 
+/**
+ * Where a ball's lower half ends: at the bottom pole, or worn as a helmet,
+ * where the ball is as wide as the head opening. Returns the end angle and,
+ * for a helmet, the opening's radius and how far below the ball's centre it
+ * sits.
+ */
+const lowerEnd = (input: BuildInput, radius: number) => {
+  if (!isHelmet(input)) return { end: Math.PI };
+  const headRadius = headRadiusOf(input);
+  return {
+    end: Math.PI - Math.asin(Math.min(1, headRadius / radius)),
+    headRadius,
+    drop: Math.sqrt(Math.max(0, radius ** 2 - headRadius ** 2)),
+  };
+};
+
+/** A helmet's opening facts and note, or nothing for a closed shape. */
+const openingExtras = (
+  opening: { headRadius?: number },
+  heightAbove: number,
+) =>
+  opening.headRadius === undefined
+    ? { facts: [], notes: [] }
+    : {
+        facts: [
+          openingFact(opening.headRadius),
+          { label: 'Height above the opening', lengths: [heightAbove] },
+        ],
+        notes: [HELMET_NOTE],
+      };
+
 export const sphere = (input: BuildInput): BuildResult => {
   const { circumference, gores } = input.dims;
   const radius = radiusOf(circumference);
   const centre = [0, radius] as const;
+  const opening = lowerEnd(input, radius);
+  if (
+    opening.headRadius !== undefined &&
+    !openingFits(opening.headRadius, radius)
+  )
+    return openingTooWide('sphere');
+  const extras = openingExtras(opening, radius + (opening.drop ?? 0));
   return goredPattern(input, {
     segments: [
       circular(centre, radius, 0, QUARTER),
-      circular(centre, radius, QUARTER, Math.PI),
+      circular(centre, radius, QUARTER, opening.end),
     ],
     gores,
     sideKeys: ['seam'],
+    ...(opening.headRadius === undefined ? {} : { rimKey: 'head' }),
     across: [{ join: 0, keys: ['circumference'] }],
+    notes: extras.notes,
     facts: ({ length, widest }) => [
       { label: 'Gore length', lengths: [length] },
       { label: 'Widest point', lengths: [widest] },
       { label: 'Diameter', lengths: [radius * 2] },
+      ...extras.facts,
     ],
   });
 };
@@ -706,25 +755,35 @@ export const capsule = (input: BuildInput): BuildResult => {
       message:
         'The length is no more than the diameter, so this is a sphere. Use the Sphere pattern instead.',
     };
+  const opening = lowerEnd(input, radius);
+  if (
+    opening.headRadius !== undefined &&
+    !openingFits(opening.headRadius, radius)
+  )
+    return openingTooWide('capsule');
+  const extras = openingExtras(opening, length - radius + (opening.drop ?? 0));
   const upper = [0, length - radius] as const;
   const lower = [0, radius] as const;
   return goredPattern(input, {
     segments: [
       circular(upper, radius, 0, QUARTER),
       line([radius, length - radius], [radius, radius]),
-      circular(lower, radius, QUARTER, Math.PI),
+      circular(lower, radius, QUARTER, opening.end),
     ],
     gores,
     sideKeys: ['seam', 'length'],
+    ...(opening.headRadius === undefined ? {} : { rimKey: 'head' }),
     across: [
       { join: 0, keys: ['circumference'] },
       { join: 1, keys: ['circumference'] },
     ],
     notchJoins: true,
+    notes: extras.notes,
     facts: gore => [
       { label: 'Gore length', lengths: [gore.length] },
       { label: 'Widest point', lengths: [gore.widest] },
       { label: 'Straight middle', lengths: [length - radius * 2] },
+      ...extras.facts,
     ],
   });
 };
