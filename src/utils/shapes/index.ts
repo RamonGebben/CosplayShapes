@@ -913,6 +913,7 @@ export const SHAPES: Array<Shape> = [
         when: 'open',
       },
       goresByFour('ellipsoid'),
+      ...helmetFields,
     ],
     options: [
       {
@@ -922,6 +923,10 @@ export const SHAPES: Array<Shape> = [
         example: false,
       },
       { ...endsOption('Adds a flat oval cap on the cut edge.'), when: 'open' },
+      helmetOption(
+        'Cuts an opening for your head in the cap, for rounded bobbleheads.',
+        'ends',
+      ),
     ],
     choices: [seamAtChoice],
     measure: 'outside',
@@ -974,8 +979,12 @@ export const SHAPES: Array<Shape> = [
         70,
       ),
       goresByFour('dish'),
+      ...helmetFields,
     ],
-    options: [endsOption('Adds a flat oval cap across the rim.')],
+    options: [
+      endsOption('Adds a flat oval cap across the rim.'),
+      helmetOption('Cuts an opening for your head in the cap.', 'ends'),
+    ],
     choices: [seamAtChoice],
     measure: 'outside',
   },
@@ -1643,17 +1652,23 @@ export const resolveDims = (
   );
 };
 
-/** The options a shape is built with: off while the option showing it is. */
+/**
+ * The options a shape is built with: off while the option showing it is,
+ * all the way up, so a helmet under the ends under cutting it open is off
+ * while the shape isn't cut open.
+ */
 export const resolveOptions = (
   shape: Shape,
   options: Record<string, boolean>,
-): Record<string, boolean> =>
-  Object.fromEntries(
-    shape.options.map(option => [
-      option.key,
-      Boolean(options[option.key]) && isShown(option, options),
-    ]),
+): Record<string, boolean> => {
+  const isOn = (key: string): boolean => {
+    const when = shape.options.find(option => option.key === key)?.when;
+    return Boolean(options[key]) && (when === undefined || isOn(when));
+  };
+  return Object.fromEntries(
+    shape.options.map(option => [option.key, isOn(option.key)]),
   );
+};
 
 /** The choices a shape is built with: the example for a hidden one. */
 export const resolveChoices = (

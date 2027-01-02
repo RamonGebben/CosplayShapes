@@ -443,6 +443,45 @@ describe('buildPattern', () => {
     ]);
   });
 
+  it.each([
+    [
+      'paraboloid-dish',
+      { width: 400, depth: 360, height: 300, gores: 8 },
+      { ends: true, helmet: true },
+    ],
+    [
+      'ellipsoid',
+      { width: 400, depth: 440, height: 480, cut: 400, gores: 8 },
+      { open: true, ends: true, helmet: true },
+    ],
+  ] as const)('cuts the head opening in the %s cap', (slug, dims, options) => {
+    const pattern = build(
+      slug,
+      input({ ...dims, head: 570, ease: 50 }, { options }),
+    );
+    const cap = pattern.pieces[pattern.pieces.length - 1];
+    expect(cap.name).toBe('Cap');
+    expect(cap.holes).toHaveLength(1);
+    const opening = cap.edges.find(edge => edge.keys.includes('head'));
+    expect(opening?.join).toBeUndefined();
+    expect(pattern.model).toMatchObject({
+      capped: true,
+      capHole: 620 / (2 * Math.PI),
+    });
+  });
+
+  it('refuses a dish rim too narrow for the head opening', () => {
+    const result = buildPattern(
+      'paraboloid-dish',
+      input(
+        { width: 400, depth: 200, height: 300, gores: 8, head: 570, ease: 50 },
+        { options: { ends: true, helmet: true } },
+      ),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.field).toBe('head');
+  });
+
   it('makes a hemisphere dome from a height equal to the radius', () => {
     const circumference = 600;
     const radius = circumference / (2 * Math.PI);

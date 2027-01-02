@@ -5,7 +5,12 @@ import {
   ovalPattern,
   type SeamAt,
 } from './oval';
+import { headRadiusOf, isHelmet } from './helmet';
 import type { BuildInput, BuildResult } from './types';
+
+/** The head opening's radius, when the shape is worn as a helmet. */
+const holeOf = (input: BuildInput) =>
+  isHelmet(input) ? { hole: headRadiusOf(input) } : {};
 
 const seamAt = (input: BuildInput): SeamAt =>
   input.choices?.seamAt === 'gore' ? 'gore' : 'seam';
@@ -56,6 +61,7 @@ export const ellipsoid = (input: BuildInput): BuildResult => {
         ? ['cut', 'width', 'depth']
         : ['cut'],
     cap: !whole && Boolean(input.options.ends),
+    ...holeOf(input),
     across:
       equator === undefined
         ? undefined
@@ -79,9 +85,11 @@ export const paraboloidDish = (input: BuildInput): BuildResult => {
     inside: at(thickness),
     gores,
     seamAt: seamAt(input),
-    poleAtTop: false,
+    // Worn as a helmet, it's turned over to sit on the head, rim down.
+    poleAtTop: isHelmet(input) && Boolean(input.options.ends),
     rimKeys: ['width', 'depth'],
     cap: Boolean(input.options.ends),
+    ...holeOf(input),
     facts: (widest, length) => [
       { label: 'Gore length', lengths: [length] },
       { label: 'Widest gore', lengths: [widest] },

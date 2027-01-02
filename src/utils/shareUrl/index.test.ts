@@ -177,15 +177,19 @@ describe('fields an option reveals', () => {
     const state = [
       { type: 'option', key: 'open', value: true },
       { type: 'option', key: 'ends', value: true },
+      { type: 'option', key: 'helmet', value: true },
       { type: 'option', key: 'open', value: false },
     ]
       .map(action => action as GeneratorAction)
       .reduce(generatorReducer, initialState('ellipsoid'));
+    // Two levels down, the helmet goes off with cutting it open too.
     expect(toBuildInput(state).input.options).toEqual({
       open: false,
       ends: false,
+      helmet: false,
     });
     expect(parse(toSearch(state)).ends).toBe('0');
+    expect(parse(toSearch(state)).helmet).toBe('0');
   });
 });
 

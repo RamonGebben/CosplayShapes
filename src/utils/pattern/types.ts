@@ -98,6 +98,8 @@ export type ModelSpec =
       rows: Array<Array<readonly [number, number, number]>>;
       /** Close the last ring with a flat cap. */
       capped: boolean;
+      /** The radius of a round opening in the middle of that cap. */
+      capHole?: number;
       lines: Array<ModelLine>;
     }
   | {
