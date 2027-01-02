@@ -10,8 +10,9 @@ const hostOf = (baseURL = 'http://localhost:3000') => {
   return url.href;
 };
 
+// Every setting the cone writes, the helmet's too, so it reads back the same.
 const CONE =
-  'v=1&unit=cm&circumference=22.0&height=15.0&ends=0&material=eva&thickness=6&seamAmount=1.0&compensate=1&seam=0&paper=a4';
+  'v=1&unit=cm&circumference=22.0&height=15.0&head=57.0&ease=5.0&ends=0&helmet=0&material=eva&thickness=6&seamAmount=1.0&compensate=1&seam=0&paper=a4';
 
 interface Heard {
   type: string;
